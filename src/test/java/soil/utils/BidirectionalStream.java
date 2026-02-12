@@ -1,0 +1,81 @@
+package soil.utils;
+
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import soil.stream.StreamConnection;
+import soil.stream.StreamReceiver;
+
+/**
+ * A test class that simulates a stream connection between two parties.
+ */
+public final class BidirectionalStream {
+
+    public final Connection one;
+    public final Connection two;
+
+    public BidirectionalStream() {
+        this.one = new Connection();
+        this.two = new Connection();
+
+        // Connect the two endpoints
+        one.setRemote(two);
+        two.setRemote(one);
+    }
+
+    public void resetCounters() {
+        one.resetCounters();
+        two.resetCounters();
+    }
+
+    /**
+     * Represents one side of the stream connection.
+     */
+    public static final class Connection implements StreamConnection, StreamReceiver {
+
+        private StreamReceiver receiver;
+        private StreamReceiver remote;
+
+        private final AtomicInteger sentBytes = new AtomicInteger(0);
+        private final AtomicInteger receivedBytes = new AtomicInteger(0);
+
+        public Connection() { }
+
+        public CompletableFuture<Void> send(byte[] bytes) {
+            return CompletableFuture.runAsync(() -> {
+                if (remote != null) {
+                    remote.didReceive(bytes);
+                }
+                sentBytes.addAndGet(bytes.length);
+            });
+        }
+
+        public void setReceiver(StreamReceiver receiver) {
+            this.receiver = receiver;
+        }
+
+        void setRemote(StreamReceiver remote) {
+            this.remote = remote;
+        }
+
+        public void didReceive(byte[] bytes) {
+            if (receiver != null) {
+                receiver.didReceive(bytes);
+            }
+            receivedBytes.addAndGet(bytes.length);
+        }
+
+        public void resetCounters() {
+            sentBytes.set(0);
+            receivedBytes.set(0);
+        }
+
+        public int getSentBytes() {
+            return sentBytes.get();
+        }
+
+        public int getReceivedBytes() {
+            return receivedBytes.get();
+        }
+    }
+}

@@ -1,0 +1,149 @@
+package soil.connection;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import soil.primitives.Message;
+import soil.primitives.MutableSampleTree;
+import soil.primitives.Path;
+import soil.primitives.Sample;
+import soil.primitives.SampleTree;
+
+/**
+ * A request for data that is not yet completed.
+ */
+public final class DataRequest {
+
+    private final Path path;
+    private final Instant start;
+    private final Instant end;
+    private final Long depth;
+
+    /** The tree containing the received samples while waiting for more responses */
+    private final MutableSampleTree tree = new MutableSampleTree();
+
+    /** The future to complete when the request finishes */
+    private final CompletableFuture<SampleTree> continuation;
+
+    /** Timeout task to cancel if the request completes early */
+    private final CompletableFuture<Void> timeout;
+
+    /** The expected number of response messages */
+    private Long expectedMessages;
+
+    /** The number of already received messages */
+    private final AtomicInteger receivedMessages = new AtomicInteger(0);
+
+    public DataRequest(Path path,
+                       Instant start,
+                       Instant end,
+                       Long depth,
+                       Long limit,
+                       CompletableFuture<SampleTree> continuation,
+                       CompletableFuture<Void> timeout) {
+        this.path = path;
+        this.start = start;
+        this.end = end;
+        this.depth = depth;
+        this.continuation = continuation;
+        this.timeout = timeout;
+    }
+
+    /**
+     * Complete the request.
+     * Cancels the timeout and completes the continuation with the collected tree.
+     */
+    public void finish() {
+        timeout.cancel(true);
+        continuation.complete(tree.toImmutable());
+    }
+
+    /**
+     * Check if a path matches this request.
+     * For value requests with depth, sub-paths are allowed.
+     */
+    private boolean matches(Path other) {
+        if (!other.hasPrefix(path)) {
+            return false;
+        }
+        if (depth == null) {
+            return true;
+        }
+        int remainingDepth = other.size() - path.size();
+        return remainingDepth <= depth;
+    }
+
+    /**
+     * Update the active request with a response message.
+     *
+     * @param response The message to process
+     * @return true if the message matched and was processed
+     */
+    public boolean update(Message response) {
+        if (!matches(response.path())) {
+            return false;
+        }
+
+        updateExpectedMessageCount(response.count());
+        receivedMessages.incrementAndGet();
+
+        insert(response.allSamples(), response.path());
+        return true;
+    }
+
+    /**
+     * Restrict samples to the requested interval.
+     */
+    private List<Sample> limit(List<Sample> samples) {
+        if (start == null) {
+            if (end == null) return samples;
+            return samples.stream().filter(s -> s.timestamp().compareTo(end) <= 0).toList();
+        }
+
+        if (end == null) {
+            return samples.stream().filter(s -> s.timestamp().compareTo(start) > 0).toList();
+        }
+
+        if (start.compareTo(end) >= 0) {
+            return samples.stream().filter(s -> s.timestamp().compareTo(start) < 0
+                    && s.timestamp().compareTo(end) >= 0).toList();
+        }
+
+        return samples.stream().filter(s -> s.timestamp().compareTo(start) > 0
+                && s.timestamp().compareTo(end) <= 0).toList();
+    }
+
+    /**
+     * Insert samples into the tree at the relative path of the request.
+     */
+    private void insert(List<Sample> samples, Path fullPath) {
+        List<Sample> relevant = limit(samples);
+        if (relevant.isEmpty()) return;
+
+        Path relative = fullPath.removingPrefix(path);
+        tree.insert(relevant, relative);
+    }
+
+    /**
+     * Update the expected number of messages for this request.
+     */
+    private void updateExpectedMessageCount(Long count) {
+        if (count == null) return;
+
+        if (expectedMessages == null) {
+            expectedMessages = count;
+            return;
+        }
+
+        if (!count.equals(expectedMessages) && count > expectedMessages) {
+            expectedMessages = count;
+        }
+    }
+
+    /** Indicates if the request has received all expected messages */
+    public boolean hasReceivedAllExpectedMessages() {
+        return expectedMessages != null && receivedMessages.get() == expectedMessages;
+    }
+}

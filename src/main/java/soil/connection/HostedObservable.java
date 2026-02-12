@@ -1,0 +1,105 @@
+package soil.connection;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+
+import soil.components.Observable;
+import soil.components.Receiver;
+import soil.components.Subscription;
+import soil.primitives.Message;
+import soil.primitives.Path;
+import soil.primitives.Sample;
+import soil.transport.MessageConnection;
+import soil.transport.MessageReceiver;
+
+/**
+ * Provides access to an Observable over a transport interface.
+ */
+public class HostedObservable implements MessageReceiver, Receiver {
+
+    /** The component being observed */
+    private final Observable observable;
+
+    /** The connection used to expose the observable */
+    private final MessageConnection connection;
+
+    /** Subscriptions keyed by subscription id */
+    private final Map<Long, Subscription> subscriptions = new ConcurrentHashMap<>();
+
+    /**
+     * Create a hosted observable over a connection.
+     *
+     * @param observable The component to expose
+     * @param connection The transport connection to use
+     */
+    public HostedObservable(Observable observable, MessageConnection connection) {
+        this.observable = observable;
+        this.connection = connection;
+
+        // Register to receive messages from the connection
+        connection.setReceiver(this);
+    }
+
+    // ---------------- Subscription handling ----------------
+
+    /**
+     * Handle subscription messages received over the connection.
+     *
+     * @param request The subscription request message
+     */
+    private CompletableFuture<Void> handleSubscriptionRequest(Message request) {
+        return CompletableFuture.runAsync(() -> {
+            Subscription subscription = getOrCreateSubscription(request.id() != null ? request.id() : 0);
+            switch (request.type()) {
+                case SUBSCRIPTION_INCLUSION -> subscription.include(request.path(), request.depth());
+                case SUBSCRIPTION_EXCLUSION -> subscription.exclude(request.path(), request.depth());
+                case SUBSCRIPTION_DELETION -> subscription.deleteRules(request.path(), request.depth());
+                default -> {
+                    // Non-subscription messages are handled elsewhere
+                }
+            }
+        });
+    }
+
+    /**
+     * Get an existing subscription or create a new one.
+     *
+     * @param id The subscription id
+     * @return The existing or newly created subscription
+     */
+    private Subscription getOrCreateSubscription(long id) {
+        Subscription subscription = subscriptions.get(id);
+        if (subscription != null) {
+            return subscription;
+        }
+        subscription = observable.subscribe(this);
+        subscriptions.put(id, subscription);
+        return subscription;
+    }
+
+    /** Returns the number of active subscriptions */
+    public int numberOfSubscriptions() {
+        return subscriptions.size();
+    }
+
+    // ---------------- MessageReceiver ----------------
+
+    @Override
+    public CompletableFuture<Void> didReceive(Message message) {
+        switch (message.type()) {
+            case DATA, REQUEST, DELETION_REQUEST: return CompletableFuture.completedFuture(null);
+            case SUBSCRIPTION_INCLUSION, SUBSCRIPTION_EXCLUSION, SUBSCRIPTION_DELETION:
+                return handleSubscriptionRequest(message);
+            default:
+                return CompletableFuture.completedFuture(null);
+        }
+    }
+
+    // ---------------- Receiver ----------------
+
+    @Override
+    public CompletableFuture<Void> receive(List<Sample> samples, Path path) {
+        return connection.receive(samples, path);
+    }
+}

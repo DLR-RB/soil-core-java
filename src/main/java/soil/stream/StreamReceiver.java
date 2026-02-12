@@ -1,0 +1,16 @@
+package soil.stream;
+
+/**
+ * A type that can receive bytes from a binary stream for processing.
+ */
+public interface StreamReceiver {
+
+    /**
+     * Process received bytes from the stream.
+     *
+     * Each call to this function can contain an arbitrary number of bytes.
+     *
+     * @param bytes The received bytes to process
+     */
+    void didReceive(byte[] bytes);
+}
