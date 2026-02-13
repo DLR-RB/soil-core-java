@@ -94,12 +94,8 @@ public class RemoteStorage implements MessageReceiver, Storage {
     }
 
     @Override
-    public CompletableFuture<SampleTree> tree(Path path, Instant start, Instant end,
-                                               Long depth, Long limitPerNode) {
+    public CompletableFuture<SampleTree> tree(Path path, Instant start, Instant end, Long depth, Long limitPerNode) {
         long id = nextRequestId();
-
-        // Send request message to remote
-        send(Message.request(path, start, end, limitPerNode, depth, id));
 
         CompletableFuture<Void> timeoutTask = startRequestTimeout(id);
 
@@ -107,6 +103,8 @@ public class RemoteStorage implements MessageReceiver, Storage {
         DataRequest request = new DataRequest(path, start, end, depth, limitPerNode, future, timeoutTask);
         requests.add(id, request);
 
+        // Send request message to remote
+        send(Message.request(path, start, end, limitPerNode, depth, id));
         return future;
     }
 

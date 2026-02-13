@@ -112,7 +112,6 @@ public class SoilMessageDeserializer extends ValueDeserializer<Message> {
         while (json.nextToken() != JsonToken.END_ARRAY) {
             components.add(json.getString());
         }
-        //List<String> components = json.readValueAs(new TypeReference<List<String>>() {});
         return new Path(components);
     }
 
@@ -152,7 +151,7 @@ public class SoilMessageDeserializer extends ValueDeserializer<Message> {
                     String v = s.value();
                     try {
                         byte[] data = Base64.getDecoder().decode(v);
-                        value = new Value.DataValue(data);
+                        return new Value.DataValue(data);
                     } catch (IllegalArgumentException e) {
                         throw new IllegalStateException("Found 'valueType' = DATA, but 'value' is not base64: " + value);
                     }
@@ -172,7 +171,7 @@ public class SoilMessageDeserializer extends ValueDeserializer<Message> {
                     if (rounded != v) {
                         throw new IllegalStateException("Found 'valueType' = INTEGER, but 'value' is not representable as an integer: "  + value);
                     }
-                    value = new Value.IntegerValue((long) v);
+                    return new Value.IntegerValue((long) v);
                 } else {
                     throw new IllegalStateException("Found 'valueType' = INTEGER, but 'value' is " + value);
                 }
@@ -241,7 +240,7 @@ public class SoilMessageDeserializer extends ValueDeserializer<Message> {
             // Note: if fields are present multiple times, then the last value wins
             switch (fieldName) {
                 case "value" -> value = readValueWithoutType();
-                case "valueType" -> valueType = readValueType();
+                case "type" -> valueType = readValueType();
                 case "time" -> time = readInstant();
                 // Ignore unknown fields
                 default -> json.skipChildren();

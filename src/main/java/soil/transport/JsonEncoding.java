@@ -8,6 +8,8 @@ import soil.primitives.Message;
 
 import java.io.IOException;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * JSON implementation of the MessageEncoding interface.
  *
@@ -31,7 +33,10 @@ public class JsonEncoding implements MessageEncoding {
     }
 
     @Override
-    public byte[] encode(Message message) throws IOException {
+    public @NotNull byte[] encode(@NotNull Message message) throws IOException {
+        if (message == null) {
+            throw new NullPointerException("No message provided to JSON encoding");
+        }
         try {
             return mapper.writeValueAsBytes(message);
         } catch (JacksonException e) {
@@ -40,7 +45,10 @@ public class JsonEncoding implements MessageEncoding {
     }
 
     @Override
-    public Message decode(byte[] data) throws IOException {
+    public @NotNull Message decode(@NotNull byte[] data) throws IOException {
+        if (data == null) {
+            throw new NullPointerException("No data provided to JSON decoding");
+        }
         try {
             return mapper.readValue(data, Message.class);
         } catch (JacksonException e) {

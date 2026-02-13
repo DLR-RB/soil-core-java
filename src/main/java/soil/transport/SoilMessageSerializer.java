@@ -35,7 +35,7 @@ public class SoilMessageSerializer extends StdSerializer<Message> {
 
         writeType(message.type());
         writePath(message.path(), "path");
-        writeValue(message.value());
+        writeValue(message.value(), "valueType");
         writeInstant(message.time(), "time");
         writeSamples(message.samples());
         writeInteger(message.count(), "count");
@@ -71,7 +71,7 @@ public class SoilMessageSerializer extends StdSerializer<Message> {
     }
 
     /** Add the value if not null, as an array with the type */
-    private void writeValue(@Nullable Value value) {
+    private void writeValue(@Nullable Value value, String typeField) {
         if (value == null) {
             return;
         }
@@ -81,7 +81,7 @@ public class SoilMessageSerializer extends StdSerializer<Message> {
             // We only need to add the value type for integers and data,
             // to distinguish them from doubles and strings
             // All other types can be identified from the JSON representation without an explicit type.
-            json.writeNumberProperty("valueType", type.getValue());
+            json.writeNumberProperty(typeField, type.getValue());
         }
 
         switch (value) {
@@ -102,7 +102,7 @@ public class SoilMessageSerializer extends StdSerializer<Message> {
         for (Sample sample : samples) {
             json.writeStartObject();
 
-            writeValue(sample.value());
+            writeValue(sample.value(), "type");
             writeInstant(sample.timestamp(), "time");
 
             json.writeEndObject();

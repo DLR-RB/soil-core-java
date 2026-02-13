@@ -24,12 +24,22 @@ public sealed interface Value
         public ValueType getValueType() {
             return ValueType.NULL;
         }
+
+        @Override
+        public String toString() {
+            return "null";
+        }
     }
 
     record IntegerValue(long value) implements Value {
         @Override
         public ValueType getValueType() {
             return ValueType.INTEGER;
+        }
+
+        @Override
+        public String toString() {
+            return value + " (int)";
         }
     }
 
@@ -38,12 +48,22 @@ public sealed interface Value
         public ValueType getValueType() {
             return ValueType.DOUBLE;
         }
+
+        @Override
+        public String toString() {
+            return value + " (double)";
+        }
     }
 
     record StringValue(@NotNull String value) implements Value {
         @Override
         public ValueType getValueType() {
             return ValueType.STRING;
+        }
+
+        @Override
+        public String toString() {
+            return "'" + value + "'";
         }
     }
 
@@ -60,6 +80,11 @@ public sealed interface Value
         @Override
         public ValueType getValueType() {
             return ValueType.DATA;
+        }
+
+        @Override
+        public String toString() {
+            return value.toString();
         }
     }
 

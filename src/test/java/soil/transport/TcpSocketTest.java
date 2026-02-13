@@ -3,7 +3,6 @@ package soil.transport;
 import org.junit.jupiter.api.Test;
 
 import soil.components.ObservableStorage;
-import soil.components.Storage;
 import soil.connection.HostedObservableStorage;
 import soil.connection.RemoteObservableStorage;
 import soil.primitives.Path;
@@ -13,11 +12,10 @@ import soil.primitives.Value;
 import soil.socket.TcpSocketClient;
 import soil.socket.TcpSocketServer;
 import soil.socket.TcpSocketServer.ConnectionHandler;
-import soil.socket.TcpSocketClient.SocketStreamConnection;
-import soil.storage.InMemoryStorage;
+import soil.socket.SocketStreamConnection;
 import soil.storage.ObservingStorage;
-import soil.stream.StreamConnection;
 import soil.stream.SyncByteLengthFraming;
+import soil.utils.TestStorage;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -32,37 +30,14 @@ import static org.junit.jupiter.api.Assertions.fail;
 public class TcpSocketTest {
 
     @Test
-    void testRemoteStorageWriteRead() {
-        int port = 0;
-
-        TcpSocketServer server = new TcpSocketServer(port);
+    void testRemoteStorageWriteRead() throws InterruptedException {
+        TcpSocketServer server = new TcpSocketServer(0);
         TestServer serverHandler = new TestServer();
+        assertTrue(server.start(serverHandler));
+        int port = server.waitForPort();
+        assertTrue(port >= 0);
 
-        Thread.startVirtualThread(() -> {
-            try {
-                server.start(serverHandler);
-            } catch (IOException e) {
-                fail("Failed to start server: " + e);
-            }
-        });
-
-        // Wait for server to start
-        {
-            int tries = 50;
-            while (tries > 0) {
-                tries -= 1;
-                try {
-                    Thread.sleep(200);
-                    port = server.getLocalPort();
-                    break;
-                } catch (IllegalStateException e) {
-
-                } catch (InterruptedException e) {
-
-                }
-            }
-            assertTrue(tries > 0);
-        }
+        Thread.sleep(1000);
 
         Path path = new Path("a", "b", "c");
 
@@ -71,25 +46,21 @@ public class TcpSocketTest {
             SocketStreamConnection socket = client.connect();
             MessageConnection conn = socket.apply(new SyncByteLengthFraming()).apply(new JsonEncoding());
             RemoteObservableStorage remote = new RemoteObservableStorage(conn);
-
             remote.receive(Value.of(123), path).join();
 
+            assertTrue(serverHandler.storage.waitForWrite());
+            serverHandler.storage.resetWaiting();
             socket.shutdown();
         } catch (IOException e) {
             fail("Failed to create client or write: " + e);
         }
 
-        try {
-            Thread.sleep(500);
-        } catch (InterruptedException e) {
-            fail("Failed to wait: " + e);
-        }
-
-        // Check that its in the storage
+        // Check that it's in the storage
         {
-            Sample sample = serverHandler.storage.currentSample(path).join();
-            assertNotNull(sample);
-            assertEquals(sample.value(), Value.of(123));
+            List<Sample> samples = serverHandler.storage.samples(path).join();
+            assertNotNull(samples);
+            assertFalse(samples.isEmpty());
+            assertEquals(samples.getFirst().value(), Value.of(123));
         }
 
         try {
@@ -109,7 +80,6 @@ public class TcpSocketTest {
             e.printStackTrace();
         }
 
-        System.out.println("Shutting down server");
         try {
             server.stop();
         } catch (IOException e) {
@@ -120,20 +90,31 @@ public class TcpSocketTest {
 
 class TestServer implements ConnectionHandler {
 
-    final Storage storage;
+    final TestStorage storage;
 
-    private List<HostedObservableStorage> clients;
+    private List<SocketStreamConnection> clients;
+
+    private List<HostedObservableStorage> storages;
 
     TestServer() {
-        storage = new InMemoryStorage();
+        storage = new TestStorage();
         clients = new ArrayList<>();
+        storages = new ArrayList<>();
     }
 
     @Override
-    public void onConnection(StreamConnection connection) {
+    public void onConnection(SocketStreamConnection connection) {
         MessageConnection messageConnection = connection.apply(new SyncByteLengthFraming()).apply(new JsonEncoding());
         ObservableStorage observableStorage = new ObservingStorage(storage);
         HostedObservableStorage clientConnection = new HostedObservableStorage(observableStorage, messageConnection);
-        clients.add(clientConnection);
+        storages.add(clientConnection);
+        clients.add(connection);
+    }
+
+    SocketStreamConnection getMostRecentConnection() {
+        if (clients.isEmpty()) {
+            return null;
+        }
+        return clients.getLast();
     }
 }

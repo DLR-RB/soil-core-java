@@ -1,18 +1,11 @@
 package soil.socket;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.jetbrains.annotations.Nullable;
-
-import soil.stream.StreamConnection;
-import soil.stream.StreamReceiver;
 
 /** TCP server exposing each connection as a StreamConnection */
 public class TcpSocketServer {
@@ -20,7 +13,6 @@ public class TcpSocketServer {
     private final int requestedPort;
     private @Nullable ServerSocket serverSocket;
     private final AtomicBoolean running = new AtomicBoolean(false);
-    private final CopyOnWriteArrayList<Socket> clientSockets = new CopyOnWriteArrayList<>();
 
     public TcpSocketServer(int port) {
         this.requestedPort = port;
@@ -34,30 +26,92 @@ public class TcpSocketServer {
         return serverSocket.getLocalPort();
     }
 
+    /**
+     * Wait for the local port until the socket is bound.
+     * @return The local port, or -1 if the server did not start.
+     */
+    public int waitForPort() {
+        int tries = 10;
+        while (tries > 0) {
+            if (serverSocket != null) {
+                int port = serverSocket.getLocalPort();
+                if (port >= 0) {
+                    return port;
+                }
+            }
+            try { Thread.sleep(50); }
+            catch (InterruptedException e) { }
+            tries -= 1;
+        }
+        return -1;
+    }
+
     /** Indicatre if the server is running */
     public boolean isRunning() {
         return running.get();
     }
 
-    /** Start the server and handle connections via the provided handler */
-    public void start(ConnectionHandler handler) throws IOException {
-        if (running.get()) {
+    /**
+     * Start the server on a virtual thread and handle connections via the provided handler.
+     * @param handler The handler to call for new client connections
+     */
+    public boolean start(ConnectionHandler handler) {
+        if (!start()) {
+            return false;
+        }
+        Thread.startVirtualThread(() -> {
+            waitForConnections(handler);
+        });
+        return true;
+    }
+
+    /**
+     * Start the server on a virtual thread and handle connections via the provided handler.
+     * @param handler The handler to call for new client connections
+     */
+    private boolean start() {
+        if (isRunning()) {
+            return true;
+        }
+        try {
+            serverSocket = new ServerSocket(requestedPort);
+        } catch (IOException e) {
+            System.out.println("Failed to start server: " + e);
+            return false;
+        }
+        running.set(true);
+        return true;
+    }
+
+    /**
+     * Start the server and continuously handle new connections via the provided handler.
+     *
+     * @param handler The handler to call for new client connections
+     * The handler will be called with each new connection.
+     * The handler must not block, or no additional connections will be accepted until the handler finishes.
+     */
+    public void startAndWaitForConnections(ConnectionHandler handler) {
+        if (!start()) {
             return;
         }
-        serverSocket = new ServerSocket(requestedPort);
-        running.set(true);
+        waitForConnections(handler);
+    }
 
-        while (running.get()) {
+    /**
+     * Continuously handle new connections via the provided handler.
+     *
+     * @param handler The handler to call for new client connections
+     * The handler will be called with each new connection.
+     * The handler must not block, or no additional connections will be accepted until the handler finishes.
+     */
+    private void waitForConnections(ConnectionHandler handler) {
+        while (isRunning()) {
             try {
                 Socket socket = serverSocket.accept();
-                clientSockets.add(socket);
-
-                Thread.startVirtualThread(() -> {
-                    StreamConnection connection = new SocketStreamConnection(socket);
-                    handler.onConnection(connection);
-                });
+                SocketStreamConnection connection = new SocketStreamConnection(socket);
+                handler.onConnection(connection);
             } catch (IOException e) {
-                if (running.get()) {
+                if (isRunning()) {
                     e.printStackTrace();
                 }
             }
@@ -66,77 +120,17 @@ public class TcpSocketServer {
 
     /** Gracefully stops the server and closes all client connections */
     public void stop() throws IOException {
+        if (!isRunning()) {
+            return;
+        }
         running.set(false);
         if (serverSocket != null) {
             serverSocket.close();
         }
-        for (Socket s : clientSockets) {
-            try {
-                s.close();
-            } catch (IOException ignored) {
-
-            }
-        }
-        clientSockets.clear();
     }
 
     /** Callback for new connections */
     public interface ConnectionHandler {
-        void onConnection(StreamConnection connection);
-    }
-
-    /** StreamConnection implementation backed by a Socket */
-    public static class SocketStreamConnection implements StreamConnection {
-
-        private final Socket socket;
-        private volatile StreamReceiver receiver;
-        private final AtomicBoolean running = new AtomicBoolean(true);
-
-        public SocketStreamConnection(Socket socket) {
-            this.socket = socket;
-            startReading();
-        }
-
-        @Override
-        public CompletableFuture<Void> send(byte[] bytes) {
-            return CompletableFuture.runAsync(() -> {
-                try {
-                    OutputStream out = socket.getOutputStream();
-                    out.write(bytes);
-                    out.flush();
-                } catch (IOException e) {
-                    throw new RuntimeException(e);
-                }
-            });
-        }
-
-        @Override
-        public void setReceiver(StreamReceiver receiver) {
-            this.receiver = receiver;
-        }
-
-        private void startReading() {
-            Thread.startVirtualThread(() -> {
-                try (InputStream in = socket.getInputStream()) {
-                    byte[] buffer = new byte[1024];
-                    int read;
-                    while (running.get() && (read = in.read(buffer)) != -1) {
-                        StreamReceiver r = receiver;
-                        if (r != null) {
-                            byte[] actual = new byte[read];
-                            System.arraycopy(buffer, 0, actual, 0, read);
-                            r.didReceive(actual);
-                        }
-                    }
-                } catch (IOException ignored) {}
-                finally { shutdown(); }
-            });
-        }
-
-        /** Gracefully close this connection */
-        public void shutdown() {
-            running.set(false);
-            try { socket.close(); } catch (IOException ignored) {}
-        }
+        void onConnection(SocketStreamConnection connection);
     }
 }

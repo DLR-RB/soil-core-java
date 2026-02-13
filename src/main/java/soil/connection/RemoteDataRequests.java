@@ -48,6 +48,7 @@ public final class RemoteDataRequests {
 
         DataRequest request = activeRequests.get(id);
         if (request == null) {
+            System.out.println("Remote Data Requests: No active request " + id);
             return false; // No active request
         }
 
@@ -69,7 +70,7 @@ public final class RemoteDataRequests {
      * @return true if the request was found and canceled
      */
     public boolean cancel(long id) {
-        DataRequest request = activeRequests.remove(id);
+         DataRequest request = activeRequests.remove(id);
         if (request == null) {
             return false; // No active request
         }

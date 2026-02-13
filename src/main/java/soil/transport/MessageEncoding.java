@@ -2,6 +2,8 @@ package soil.transport;
 
 import java.io.IOException;
 
+import org.jetbrains.annotations.NotNull;
+
 import soil.primitives.Message;
 
 /**
@@ -16,7 +18,7 @@ public interface MessageEncoding {
      * @return The binary data of the encoded message
      * @throws IOException If the message could not be encoded
      */
-    byte[] encode(Message message) throws IOException;
+    @NotNull byte[] encode(@NotNull Message message) throws IOException;
 
     /**
      * Extract a message from binary data.
@@ -25,5 +27,5 @@ public interface MessageEncoding {
      * @return The decoded message
      * @throws IOException If the message could not be decoded
      */
-    Message decode(byte[] data) throws IOException;
+    @NotNull Message decode(@NotNull byte[] data) throws IOException;
 }

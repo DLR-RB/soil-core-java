@@ -50,6 +50,33 @@ public record Message(
         return all;
     }
 
+    @Override
+    public String toString() {
+        String result = type + "(path: " + path;
+        if (value != null) {
+            result += " value: " + value;
+        }
+        if (time != null) {
+            result += " time: " + time;
+        }
+        if (!samples.isEmpty()) {
+            result += " samples: " + samples.size();
+        }
+        if (count != null) {
+            result += " count: " + count;
+        }
+        if (depth != null) {
+            result += " depth: " + depth;
+        }
+        if (end != null) {
+            result += " end: " + end;
+        }
+        if (id != null) {
+            result += " id: " + id;
+        }
+        return result + ")";
+    }
+
     // ------------------------------------------------------------
     // Acknowledge
     // ------------------------------------------------------------
@@ -84,10 +111,7 @@ public record Message(
     /**
      * Overload without timestamp (uses null).
      */
-    public static Message acknowledge(
-        long request,
-        Path path
-    ) {
+    public static Message acknowledge(long request, Path path) {
         return acknowledge(request, path, null);
     }
 
@@ -98,13 +122,7 @@ public record Message(
     /**
      * Create a push message transmitting a single value.
      */
-    public static Message value(
-        Value value,
-        Path path,
-        @Nullable Instant timestamp,
-        @Nullable Long request,
-        @Nullable Long totalMessages
-    ) {
+    public static Message value(Value value, Path path, @Nullable Instant timestamp, @Nullable Long request, @Nullable Long totalMessages) {
         return new Message(
             MessageType.DATA,
             path,
@@ -151,10 +169,7 @@ public record Message(
         );
     }
 
-    public static Message samples(
-        List<Sample> samples,
-        Path path
-    ) {
+    public static Message samples(List<Sample> samples, Path path) {
         return samples(samples, path, null, null);
     }
 

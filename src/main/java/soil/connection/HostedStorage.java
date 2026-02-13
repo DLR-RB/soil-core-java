@@ -91,30 +91,37 @@ public class HostedStorage implements MessageReceiver, Storage {
     // ---------------------------------------------------------------------
 
     private void handleData(Message message) {
-
+        // Collect all samples (from the value field and samples field)
         List<Sample> samples = message.allSamples();
+        Path path = message.path();
+        Long id = message.id();
 
         if (samples.isEmpty()) {
+            // Even if the message contains no samples, we still send an acknowledgement
+            if (id != null) {
+                send(Message.acknowledge(id, path));
+            }
             return;
         }
 
-        // Schedule insert
-        CompletableFuture<Void> request =
-            storage.receive(samples, message.path());
+        CompletableFuture<Void> request = storage.receive(samples, path);
 
-        Long id = message.id();
+        // Check if the message contains an id,
+        // which means that an acknowledgement is expected
         if (id == null) {
             return;
         }
 
-        // Wait + acknowledge (async on VT)
-        Thread.ofVirtual().start(() -> {
+        // Wait for the + acknowledge
+        CompletableFuture.runAsync(() -> {
             try {
                 request.get();
+                send(Message.acknowledge(id, path));
             } catch (Exception e) {
                 // TODO: Handle exception
+                System.out.println("HostedStorage: Wrapped storage failed to receive samples (path " + message.path() + "): " + e);
+                // We don't acknowledge the message on error
             }
-            send(Message.acknowledge(id, message.path()));
         });
     }
 
@@ -123,77 +130,42 @@ public class HostedStorage implements MessageReceiver, Storage {
     // ---------------------------------------------------------------------
 
     private void handleRequest(Message message) {
-
-        try {
-            storage.tree(
-                message.path(),
-                message.time(),
-                message.end(),
-                message.depth(),
-                message.count()
-            ).thenAccept(tree -> {
-
+        Path path = message.path();
+        storage.tree(path, message.time(), message.end(), message.depth(), message.count())
+            .thenAccept(tree -> {
                 Long id = message.id();
-
                 if (id == null) {
-                    sendTree(tree, message.path(), null, null);
+                    // If no request id is given, then we just send the tree without counting the samples
+                    sendTree(tree, path, null, null);
                     return;
                 }
 
                 long count = tree.numberOfNodesWithSamples();
 
                 if (count == 0) {
-                    send(Message.samples(
-                        List.of(),
-                        message.path(),
-                        id,
-                        Long.valueOf(1)
-                    ));
+                    // If no samples are available, send an empty message to complete the request
+                    send(Message.samples(List.of(), path, id, 1l));
                     return;
                 }
-
-                sendTree(tree, message.path(), id, count);
+                // Send the tree with the completed count
+                sendTree(tree, path, id, count);
             });
-        } catch (Exception e) {
-            // TODO: Handle error
-        }
     }
 
     // ---------------------------------------------------------------------
     // Tree sending
     // ---------------------------------------------------------------------
 
-    private void sendTree(
-        SampleTree tree,
-        Path path,
-        Long request,
-        Long count
-    ) {
-
+    private void sendTree(SampleTree tree, Path path, Long request, Long count) {
         if (!tree.samples().isEmpty()) {
-
-            Message message =
-                Message.samples(
-                    tree.samples(),
-                    path,
-                    request,
-                    count
-                );
-
+            Message message = Message.samples(tree.samples(), path, request, count);
             send(message);
         }
 
-        for (Map.Entry<String, SampleTree> entry
-                : tree.children().entrySet()) {
-
+        for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
             Path childPath = path.appending(entry.getKey());
 
-            sendTree(
-                entry.getValue(),
-                childPath,
-                request,
-                count
-            );
+            sendTree(entry.getValue(), childPath, request, count);
         }
     }
 
@@ -202,26 +174,23 @@ public class HostedStorage implements MessageReceiver, Storage {
     // ---------------------------------------------------------------------
 
     private void handleDeletion(Message message) {
+        Path path = message.path();
 
-        CompletableFuture<Void> request = storage.delete(
-            message.path(),
-            message.time(),
-            message.end(),
-            message.depth()
-        );
+        CompletableFuture<Void> request = storage.delete(path, message.time(), message.end(), message.depth());
 
         Long id = message.id();
         if (id == null) {
             return;
         }
 
-        Thread.ofVirtual().start(() -> {
+        CompletableFuture.runAsync(() -> {
             try {
                 request.get();
             } catch (Exception e) {
                 // TODO: Handle error
+                System.out.println("HostedStorage: Wrapped storage failed to delete at path " + path);
             }
-            send(Message.acknowledge(id, message.path()));
+            send(Message.acknowledge(id, path));
         });
     }
 
@@ -230,18 +199,12 @@ public class HostedStorage implements MessageReceiver, Storage {
     // ---------------------------------------------------------------------
 
     @Override
-    public CompletableFuture<Void> receive(
-        List<Sample> samples,
-        Path path
-    ) {
+    public CompletableFuture<Void> receive(List<Sample> samples, Path path) {
         return storage.receive(samples, path);
     }
 
     @Override
-    public CompletableFuture<Void> receive(
-        SampleTree tree,
-        Path path
-    ) {
+    public CompletableFuture<Void> receive(SampleTree tree, Path path) {
         return storage.receive(tree, path);
     }
 
@@ -253,13 +216,7 @@ public class HostedStorage implements MessageReceiver, Storage {
         Long depth,
         Long limitPerNode
     ) {
-        return storage.tree(
-            path,
-            start,
-            end,
-            depth,
-            limitPerNode
-        );
+        return storage.tree(path, start, end, depth, limitPerNode);
     }
 
     @Override

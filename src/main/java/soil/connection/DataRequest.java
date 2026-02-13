@@ -83,6 +83,7 @@ public final class DataRequest {
      */
     public boolean update(Message response) {
         if (!matches(response.path())) {
+            System.out.println("Message path does not match request");
             return false;
         }
 
@@ -130,7 +131,9 @@ public final class DataRequest {
      * Update the expected number of messages for this request.
      */
     private void updateExpectedMessageCount(Long count) {
-        if (count == null) return;
+        if (count == null) {
+            return;
+        }
 
         if (expectedMessages == null) {
             expectedMessages = count;

@@ -40,27 +40,14 @@ public interface Provider {
      * Get the values of a path at a specific point in time,
      * including sub-paths.
      */
-    default CompletableFuture<SampleTree> tree(
-        @NotNull Path path,
-        @Nullable Instant beforeOrAt,
-        @Nullable Long depth
-    ) {
-        return tree(
-            path,
-            null,
-            beforeOrAt,
-            depth,
-            1l
-        );
+    default CompletableFuture<SampleTree> tree(@NotNull Path path, @Nullable Instant beforeOrAt, @Nullable Long depth) {
+        return tree(path, null, beforeOrAt, depth,1l);
     }
 
     /**
      * Overload with depth = null
      */
-    default CompletableFuture<SampleTree> tree(
-        Path path,
-        Instant beforeOrAt
-    ) {
+    default CompletableFuture<SampleTree> tree(Path path, Instant beforeOrAt) {
         return tree(path, beforeOrAt, null);
     }
 
@@ -73,14 +60,8 @@ public interface Provider {
         @Nullable Instant to,
         @Nullable Long limit
     ) {
-
-        return tree(
-            path,
-            from,
-            to,
-            0l,
-            limit
-        ).thenApply(SampleTree::samples);
+        return tree(path, from, to, 0l, limit)
+            .thenApply(SampleTree::samples);
     }
 
     /**
@@ -90,11 +71,7 @@ public interface Provider {
         return samples(path, null, null, null);
     }
 
-    default CompletableFuture<List<Sample>> samples(
-        @NotNull Path path,
-        @Nullable Instant from,
-        @Nullable Instant to
-    ) {
+    default CompletableFuture<List<Sample>> samples(@NotNull Path path, @Nullable Instant from, @Nullable Instant to) {
         return samples(path, from, to, null);
     }
 
@@ -102,19 +79,11 @@ public interface Provider {
      * Get the value for a path at a specific point in time.
      */
     default CompletableFuture<Sample> sample(@NotNull Path path, @Nullable Instant beforeOrAt) {
-
-        return tree(
-            path,
-            null,
-            beforeOrAt,
-            0l,
-            1l
-        ).thenApply(tree -> {
-
-            var samples = tree.samples();
-            return samples.isEmpty() ? null : samples.getFirst();
-
-        });
+        return tree(path, null, beforeOrAt, 0l, 1l)
+            .thenApply(tree -> {
+                List<Sample> samples = tree.samples();
+                return samples.isEmpty() ? null : samples.getFirst();
+            });
     }
 
     /**
@@ -128,13 +97,7 @@ public interface Provider {
      * Get the current values of a path, including sub-paths.
      */
     default CompletableFuture<SampleTree> currentTree(@NotNull Path path, @Nullable Long depth) {
-        return tree(
-            path,
-            null,
-            Instant.now(),
-            depth,
-            1l
-        );
+        return tree(path, null, Instant.now(), depth, 1l);
     }
 
     /**

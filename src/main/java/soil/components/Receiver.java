@@ -42,30 +42,18 @@ public interface Receiver {
      * @return A request handle to wait until the tree is stored
      */
     default CompletableFuture<Void> receive(SampleTree tree, Path path) {
+        return CompletableFuture.runAsync(() -> {
+            // Insert samples at this node
+            if (!tree.samples().isEmpty()) {
+                receive(tree.samples(), path).join();
+            }
 
-        CompletableFuture<Void> future = new CompletableFuture<>();
-
-        // Run asynchronously
-        Thread.ofVirtual().start(() -> {
-            try {
-                // Insert samples at this node
-                if (!tree.samples().isEmpty()) {
-                    receive(tree.samples(), path).get();
-                }
-
-                // Recursively insert children
-                for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
-                    Path childPath = path.appending(entry.getKey());
-                    receive(entry.getValue(), childPath).get();
-                }
-
-                future.complete(null);
-            } catch (Exception e) {
-                future.completeExceptionally(e);
+            // Recursively insert children
+            for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
+                Path childPath = path.appending(entry.getKey());
+                receive(entry.getValue(), childPath).join();
             }
         });
-
-        return future;
     }
 
     /**
@@ -77,10 +65,7 @@ public interface Receiver {
      * @return A request handle.
      */
     default CompletableFuture<Void> receive(Value value, Path path, Instant timestamp) {
-        return receive(
-            new Sample(value, timestamp),
-            path
-        );
+        return receive(new Sample(value, timestamp), path);
     }
 
     /**
@@ -98,9 +83,6 @@ public interface Receiver {
      * @return A request handle.
      */
     default CompletableFuture<Void> receive(Sample sample, Path path) {
-        return receive(
-            List.of(sample),
-            path
-        );
+        return receive(List.of(sample), path);
     }
 }

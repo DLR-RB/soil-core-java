@@ -5,24 +5,23 @@ import java.util.concurrent.CompletableFuture;
 import soil.transport.EncodedMessageConnection;
 
 /**
- * A connection to a component that transmits and receives encoded messages.
+ * A connection to a component that transmits and receives bytes.
  */
 public interface StreamConnection {
 
     /**
-     * Send a message to the component via the underlying transport layer.
+     * Send bytes to the component via the underlying transport layer.
      *
-     * @param bytes The message to send
+     * @param bytes The bytes to send
      * @return A CompletableFuture representing the transmission request.
-     *         Note: Does not guarantee delivery, only that the message was transmitted.
+     *         Note: Does not guarantee delivery, only that the bytes handled.
      */
     CompletableFuture<Void> send(byte[] bytes);
 
     /**
-     * Set the receiver for encoded messages from this connection.
+     * Set the receiver for encoded data from this connection.
      *
-     * @param receiver The receiver of the encoded messages coming in over this connection
-     * @return A CompletableFuture that completes when the receiver has been set
+     * @param receiver The receiver of the data coming in over this connection
      */
     void setReceiver(StreamReceiver receiver);
 

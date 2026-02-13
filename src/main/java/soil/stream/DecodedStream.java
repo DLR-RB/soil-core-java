@@ -63,25 +63,30 @@ public class DecodedStream implements StreamReceiver, EncodedMessageConnection {
             // Extract messages from the incoming stream bytes
             messages = framing.processStreamBytes(bytes);
         } catch (Exception e) {
+            System.out.println("DecodedStream: Failed to process bytes with framing: " + e);
             // TODO: propagate or log error
             return;
         }
 
-        if (messages.isEmpty()) return;
+        if (messages.isEmpty()) {
+            return;
+        }
 
         EncodedMessageReceiver localReceiver = receiver;
-        if (localReceiver == null) return;
+        if (localReceiver == null) {
+            return;
+        }
 
-        // Forward each decoded message to the receiver in a virtual thread
+        // Forward each decoded message to the receiver
         for (byte[] msg : messages) {
-            byte[] finalMsg = msg; // effectively final for lambda
-            Thread.startVirtualThread(() -> localReceiver.didReceive(finalMsg).join());
+            localReceiver.didReceive(msg);
         }
     }
 
     // --------------------------
     // EncodedMessageConnection implementation
     // --------------------------
+
     @Override
     public CompletableFuture<Void> send(byte[] message) {
         return sendBytes(message);
