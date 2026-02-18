@@ -30,12 +30,15 @@ public interface Receiver {
      *
      * @param samples the samples to store
      * @param path the path associated with the samples
-     * @return a Request that can be awaited for completion
+     * @return a future that can be awaited for completion of the reception
      */
     CompletableFuture<Void> receive(List<Sample> samples, Path path);
 
     /**
-     * Default implementation: Receive a tree of samples recursively.
+     * Receive a tree of samples.
+     *
+     * This function is implemented with a default function
+     * that traverses the tree and stores all encountered samples.
      *
      * @param tree The tree to store
      * @param path The root path of the tree

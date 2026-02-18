@@ -20,8 +20,7 @@ import soil.transport.MessageReceiver;
  * Incoming data messages are inserted into the storage.
  * Deletion requests are executed.
  *
- * This class emulates Swift actor semantics using a
- * single-thread executor to guarantee serialized access.
+ * This class also implements the storage interface locally, forwarding all actions to the underlying storage.
  */
 public class HostedStorage implements MessageReceiver, Storage {
 

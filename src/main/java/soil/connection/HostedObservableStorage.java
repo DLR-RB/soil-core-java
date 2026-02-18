@@ -21,13 +21,16 @@ import soil.transport.MessageReceiver;
  */
 public class HostedObservableStorage implements MessageReceiver, Storage {
 
+    /** The observable exposed over the connection */
     private final HostedObservable observable;
+
+    /** The storage exposed over the connection */
     private final HostedStorage storage;
 
     /**
      * Host an observable storage over a connection.
      *
-     * @param observable The observable storage to expose (must implement both Observable & Storage)
+     * @param observable The observable storage to expose
      * @param connection The connection over which the storage should be exposed
      */
     public HostedObservableStorage(ObservableStorage observable, MessageConnection connection) {
@@ -43,8 +46,20 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
         return observable.numberOfSubscriptions();
     }
 
-    // ---------------- MessageReceiver ----------------
+    // MARK: Message Receiver
 
+    /**
+     * Process a received message.
+     *
+     * This function is called automatically by the connection, and should not be called manually.
+     *
+     * If the message is data, a request, or a deletion, then it is forwarded to the underlying storage.
+     * If it is a subscription message, then it is handled by the underlying observable.
+     *
+     * @param message The message to receive.
+     * @return A future that completes once the message
+     *         has been fully processed.
+     */
     @Override
     public CompletableFuture<Void> didReceive(Message message) {
         return switch (message.type()) {
@@ -54,25 +69,68 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
         };
     }
 
-    // ---------------- Storage ----------------
+    // MARK: Transmission
 
+    /**
+     * Send samples for a path over the connection.
+     *
+     * This function does not forward the data to the underlying storage.
+     * It can be used to send non-observed data to the connected remote.
+     *
+     * @param samples the samples to send
+     * @param path the path associated with the samples
+     * @return A future to wait until the samples are sent.
+     */
+    public CompletableFuture<Void> send(List<Sample> samples, Path path) {
+        return observable.receive(samples, path);
+    }
+
+    // MARK: Storage
+
+    /**
+     * Receive samples for a path.
+     * Returns a future that completes when the underlying storage received the samples,
+     * and the observable has checked for matching subscriptions
+     *
+     * @param samples the samples to store
+     * @param path the path associated with the samples
+     * @return A future to wait until the samples are stored and subscriptions are checked.
+     */
     @Override
     public CompletableFuture<Void> receive(List<Sample> samples, Path path) {
+        // We only forward the data to the storage,
+        // since the storage will forward the data to triggered subscriptions,
+        // which will in turn send the data over the connection.
         return storage.receive(samples, path);
     }
 
+    /**
+     * Receive a tree of samples recursively.
+     *
+     * The tree is forwarded to the underlying storage,
+     * and then the observable is called to inform subscribers.
+     *
+     * @param tree The tree to store
+     * @param path The root path of the tree
+     * @return A future to wait until the tree is stored and subscriptions are checked
+     */
     @Override
     public CompletableFuture<Void> receive(SampleTree tree, Path path) {
+        // We only forward the data to the storage,
+        // since the storage will forward the data to triggered subscriptions,
+        // which will in turn send the data over the connection.
         return storage.receive(tree, path);
     }
 
     @Override
     public CompletableFuture<SampleTree> tree(Path path, Instant start, Instant end, Long depth, Long limitPerNode) {
+        // The hosted observable does not care about retrieval from storage
         return storage.tree(path, start, end, depth, limitPerNode);
     }
 
     @Override
     public CompletableFuture<Void> delete(Path path, Instant start, Instant end, Long depth) {
+        // The hosted observable does not care about deletion
         return storage.delete(path, start, end, depth);
     }
 }

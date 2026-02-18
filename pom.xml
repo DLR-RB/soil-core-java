@@ -5,11 +5,10 @@
 
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>soil</groupId>
+    <groupId>de.dlr.soil</groupId>
     <artifactId>soil-core</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
-
     <name>SOIL Core</name>
     <description>Core API, interfaces, and primitives for SOIL</description>
 
@@ -27,7 +26,7 @@
             <scope>compile</scope>
         </dependency>
 
-        <!-- Jackson core library -->
+        <!-- Jackson core library for JSON encoding -->
         <dependency>
             <groupId>tools.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>

@@ -15,6 +15,8 @@ import soil.transport.MessageReceiver;
 
 /**
  * Provides access to an Observable over a transport interface.
+ *
+ * A hosted observable also implements the Receiver interface, sending all received messages over the connection.
  */
 public class HostedObservable implements MessageReceiver, Receiver {
 
@@ -98,6 +100,16 @@ public class HostedObservable implements MessageReceiver, Receiver {
 
     // ---------------- Receiver ----------------
 
+    /**
+     * Send samples for a path over the connection.
+     *
+     * This function is also called when the hosted observable produces updates for subscriptions,
+     * which are linked to the hosted observable.
+     *
+     * @param samples the samples to send
+     * @param path the path associated with the samples
+     * @return A future that can be awaited for completion of the transmission
+     */
     @Override
     public CompletableFuture<Void> receive(List<Sample> samples, Path path) {
         return connection.receive(samples, path);
