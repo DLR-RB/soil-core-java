@@ -86,4 +86,12 @@
 
         </plugins>
     </build>
+
+	<distributionManagement>
+		<repository>
+			<id>central</id>
+			<name>RB Artifactory-releases</name>
+			<url>https://artifactory.gsoc.dlr.de/artifactory/luna-maven-local</url>
+		</repository>
+	</distributionManagement>
 </project>
