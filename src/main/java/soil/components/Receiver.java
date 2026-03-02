@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * A component that can receive values.
  *
@@ -32,7 +34,7 @@ public interface Receiver {
      * @param path the path associated with the samples
      * @return a future that can be awaited for completion of the reception
      */
-    CompletableFuture<Void> receive(List<Sample> samples, Path path);
+    CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path);
 
     /**
      * Receive a tree of samples.
@@ -44,7 +46,7 @@ public interface Receiver {
      * @param path The root path of the tree
      * @return A request handle to wait until the tree is stored
      */
-    default CompletableFuture<Void> receive(SampleTree tree, Path path) {
+    default CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
         return CompletableFuture.runAsync(() -> {
             // Insert samples at this node
             if (!tree.samples().isEmpty()) {
@@ -67,14 +69,14 @@ public interface Receiver {
      * @param timestamp The timestamp associated with the value.
      * @return A request handle.
      */
-    default CompletableFuture<Void> receive(Value value, Path path, Instant timestamp) {
+    default CompletableFuture<Void> receive(@NotNull Value value, @NotNull Path path, @NotNull Instant timestamp) {
         return receive(new Sample(value, timestamp), path);
     }
 
     /**
      * Overload with default timestamp = current().
      */
-    default CompletableFuture<Void> receive(Value value, Path path) {
+    default CompletableFuture<Void> receive(@NotNull Value value, @NotNull Path path) {
         return receive(value, path, Instant.now());
     }
 
@@ -85,7 +87,7 @@ public interface Receiver {
      * @param path   The path of the value.
      * @return A request handle.
      */
-    default CompletableFuture<Void> receive(Sample sample, Path path) {
+    default CompletableFuture<Void> receive(@NotNull Sample sample, @NotNull Path path) {
         return receive(List.of(sample), path);
     }
 }
