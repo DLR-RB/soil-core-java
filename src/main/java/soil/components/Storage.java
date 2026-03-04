@@ -1,11 +1,25 @@
 package soil.components;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
-
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import soil.log.HierarchicalLogger;
+import soil.log.Logger;
+import soil.nodes.storage.StorageNode;
+import soil.nodes.storage.defaults.DefaultDataStorageNode;
+import soil.nodes.storage.defaults.DefaultDoubleStorageNode;
+import soil.nodes.storage.defaults.DefaultIntStorageNode;
+import soil.nodes.storage.defaults.DefaultPathStorageNode;
+import soil.nodes.storage.defaults.DefaultStorageNode;
+import soil.nodes.storage.defaults.DefaultStringStorageNode;
+import soil.nodes.storage.typed.DataStorageNode;
+import soil.nodes.storage.typed.DoubleStorageNode;
+import soil.nodes.storage.typed.IntStorageNode;
+import soil.nodes.storage.typed.PathStorageNode;
+import soil.nodes.storage.typed.StringStorageNode;
 import soil.primitives.Path;
 
 /**
@@ -22,4 +36,95 @@ public interface Storage extends Provider, Receiver {
      * @return A future that can be awaited for completion.
      */
     CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth);
+
+    /**
+     * Delete all history for a path.
+     * @param path The path of the node targeted for the delete.
+     * @return A future that can be awaited for completion.
+     */
+    default CompletableFuture<Void> deleteHistory(@NotNull Path path) {
+        return delete(path, null, null, 0L);
+    }
+
+    /**
+     * Delete all history of the complete subtree.
+     * @param path The path of the node targeted for the delete.
+     * @return A future that can be awaited for completion.
+     */
+    default CompletableFuture<Void> deleteTree(@NotNull Path path) {
+        return delete(path, null, null, null);
+    }
+
+    // MARK: Nodes
+
+    default StorageNode at(Path path) {
+        return new DefaultStorageNode(this, path);
+    }
+
+    default StorageNode at(String... elements) {
+        return at(Path.of(elements));
+    }
+
+    default StorageNode root() {
+        return at(new Path());
+    }
+
+    default IntStorageNode intNode(@NotNull String... elements) {
+        return new DefaultIntStorageNode(this, Path.of(elements));
+    }
+
+    default DoubleStorageNode doubleNode(@NotNull String... elements) {
+        return new DefaultDoubleStorageNode(this, Path.of(elements));
+    }
+
+    default StringStorageNode stringNode(@NotNull String... elements) {
+        return new DefaultStringStorageNode(this, Path.of(elements));
+    }
+
+    default DataStorageNode dataNode(@NotNull String... elements) {
+        return new DefaultDataStorageNode(this, Path.of(elements));
+    }
+
+    default PathStorageNode pathNode(@NotNull String... elements) {
+        return new DefaultPathStorageNode(this, Path.of(elements));
+    }
+
+    // MARK: Logging
+
+    /**
+     * Create a hierarchical logger that forwards log entries to the receiver as strings,
+     * and gets the log level from this storage, or from a parent logger.
+     * <br>
+     * The log entries for the different levels are saved on sub-paths of the provided path,
+     * with the node name equal to the log level string.
+     * @param level The log level
+     * @param path The path under which the logs should be saved
+     * @return The logger for the path
+     */
+    default Logger logger(@NotNull String... path) {
+        return logger(path);
+    }
+
+    /**
+     * Create a hierarchical logger that forwards log entries to the receiver as strings,
+     * and gets the log level from this storage, or from a parent logger.
+     * <br>
+     * The log entries for the different levels are saved on sub-paths of the provided path,
+     * with the node name equal to the log level string.
+     * @param level The log level
+     * @param path The path under which the logs should be saved
+     * @return The logger for the path
+     */
+    default Logger logger(@NotNull Path path) {
+        return logger(path.getComponents());
+    }
+
+    private Logger logger(@NotNull List<String> path) {
+        HierarchicalLogger current = new HierarchicalLogger(this);
+        // Create the chain of loggers to allow hierarchical log levels
+        for (String component: path) {
+            current = current.child(component);
+        }
+        return current;
+    }
 }

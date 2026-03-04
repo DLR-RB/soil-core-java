@@ -1,0 +1,154 @@
+package soil.log;
+
+import java.util.concurrent.CompletableFuture;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import soil.components.Storage;
+import soil.primitives.Path;
+import soil.primitives.Value;
+import soil.nodes.storage.StorageNode;
+import soil.nodes.storage.defaults.DefaultStringStorageNode;
+import soil.nodes.storage.typed.StringStorageNode;
+
+
+/**
+ * A hierarchical logger class that uses the log level from the data model,
+ * or from parent loggers.
+ *
+ * For logging to a pure receiver with fixed log levels, see `Logger`.
+ */
+public class HierarchicalLogger extends DefaultStringStorageNode implements Logger {
+
+    /** The logger of the parent node (null for the root node) */
+    private final @Nullable HierarchicalLogger parent;
+
+    private final StringStorageNode levelNode;
+
+    /**
+     * Constructor for root or child loggers.
+     *
+     * @param path The path of the logging node in the tree
+     * @param receiver The backend consumer; never null
+     * @param level The initial log level threshold for this node
+     */
+    public HierarchicalLogger(@NotNull HierarchicalLogger parent, @NotNull Path path, @NotNull Storage storage) {
+        super(storage, path);
+        this.parent = parent;
+        levelNode = ((StorageNode) this).stringChild("level");
+    }
+
+    /**
+     * Constructor for the root logger.
+     *
+     * @param receiver The backend consumer; never null
+     * @param level The initial log level threshold for this node
+     */
+    public HierarchicalLogger(@NotNull Storage storage) {
+        super(storage, new Path());
+        this.parent = null;
+        levelNode = ((StorageNode) this).stringChild("level");
+    }
+
+    /**
+     * Updates the log level threshold for this logger.
+     *
+     * @param level The new log level
+     */
+    public CompletableFuture<Void> setLevel(@Nullable LogLevel level) {
+        if (level == null) {
+            // Ensure that the root node always has a level
+            return levelNode.setNull();
+        }
+        return levelNode.set(level.toString());
+    }
+
+    /**
+     * Returns the current log level threshold for this node
+     *
+     * @return Current log level
+     */
+    public CompletableFuture<@Nullable LogLevel> getLevel() {
+        return levelNode.get().thenApply(value -> {
+            return LogLevel.from(value);
+        });
+    }
+
+    public CompletableFuture<@NotNull LogLevel> getEffectiveLevel() {
+        return getLevel().thenCompose(value -> {
+            if (value != null) {
+                return CompletableFuture.completedFuture(value);
+            }
+            if (parent == null) {
+                return CompletableFuture.completedFuture(LogLevel.WARN);
+            }
+            // We know that parent must be non-null
+            // because only the root node can have a null parent,
+            // and it must have a level.
+            return parent.getEffectiveLevel();
+        });
+    }
+
+    /**
+     * Internal helper to log a message at the given level.
+     * Messages below the logger's level are ignored immediately.
+     *
+     * @param msgLevel The log level of the message; never null
+     * @param message  The log message; never null
+     */
+    private CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String message) {
+        return getEffectiveLevel().thenCompose(level -> {
+            if (msgLevel.priority() < level.priority()) {
+                // Early exit for messages below the threshold
+                return CompletableFuture.completedStage(null);
+            }
+
+            // Send message to backend receiver
+            Value value = Value.of(message);
+            return receiver().receive(value, path().appending(level.toString()));
+        });
+    }
+
+    public CompletableFuture<Void> trace(@NotNull String message) {
+        return log(LogLevel.TRACE, message);
+    }
+
+    public CompletableFuture<Void> debug(@NotNull String message) {
+        return log(LogLevel.DEBUG, message);
+    }
+
+    public CompletableFuture<Void> info(@NotNull String message)  {
+        return log(LogLevel.INFO, message);
+    }
+
+    public CompletableFuture<Void> warn(@NotNull String message)  {
+        return log(LogLevel.WARN, message);
+    }
+
+    public CompletableFuture<Void> error(@NotNull String message) {
+        return log(LogLevel.ERROR, message);
+    }
+
+    /**
+     * Creates a child logger under this logger hierarchy.
+     * The child inherits the parent's log level threshold.
+     *
+     * @param component The subcomponent name; never null
+     * @return A new Logger instance representing the child
+     */
+    public @NotNull HierarchicalLogger child(@NotNull String component) {
+        return new HierarchicalLogger(this, path().appending(component), storage());
+    }
+
+    /**
+     * Creates a child logger under this logger hierarchy.
+     * The child inherits the parent's log level threshold.
+     *
+     * @param component The subcomponent name; never null
+     * @param level The log level to set for the child
+     * @return A new Logger instance representing the child
+     */
+    public @NotNull HierarchicalLogger child(@NotNull String component, LogLevel level) {
+        return new HierarchicalLogger(this, path().appending(component), storage());
+    }
+}

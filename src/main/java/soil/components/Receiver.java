@@ -1,16 +1,31 @@
 package soil.components;
 
-import soil.primitives.Sample;
-import soil.primitives.SampleTree;
-import soil.primitives.Value;
-import soil.primitives.Path;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-
 import org.jetbrains.annotations.NotNull;
+
+import soil.nodes.receiver.typed.DataReceiverNode;
+import soil.nodes.receiver.typed.DoubleReceiverNode;
+import soil.nodes.receiver.defaults.DefaultDataReceiverNode;
+import soil.nodes.receiver.defaults.DefaultDoubleReceiverNode;
+import soil.nodes.receiver.defaults.DefaultIntReceiverNode;
+import soil.nodes.receiver.defaults.DefaultPathReceiverNode;
+import soil.nodes.receiver.defaults.DefaultReceiverNode;
+import soil.nodes.receiver.defaults.DefaultStringReceiverNode;
+import soil.log.DefaultLogger;
+import soil.log.LogLevel;
+import soil.log.Logger;
+import soil.nodes.receiver.ReceiverNode;
+import soil.nodes.receiver.typed.IntReceiverNode;
+import soil.nodes.receiver.typed.PathReceiverNode;
+import soil.nodes.receiver.typed.StringReceiverNode;
+import soil.primitives.Path;
+import soil.primitives.Sample;
+import soil.primitives.SampleTree;
+import soil.primitives.Value;
+
 
 /**
  * A component that can receive values.
@@ -89,5 +104,58 @@ public interface Receiver {
      */
     default CompletableFuture<Void> receive(@NotNull Sample sample, @NotNull Path path) {
         return receive(List.of(sample), path);
+    }
+
+    // MARK: Nodes
+
+    default ReceiverNode at(Path path) {
+        return new DefaultReceiverNode(this, path);
+    }
+
+    default ReceiverNode at(String... elements) {
+        return at(Path.of(elements));
+    }
+
+    default ReceiverNode root() {
+        return at(new Path());
+    }
+
+    default IntReceiverNode intNode(@NotNull String... elements) {
+        return new DefaultIntReceiverNode(this, Path.of(elements));
+    }
+
+    default DoubleReceiverNode doubleNode(@NotNull String... elements) {
+        return new DefaultDoubleReceiverNode(this, Path.of(elements));
+    }
+
+    default StringReceiverNode stringNode(@NotNull String... elements) {
+        return new DefaultStringReceiverNode(this, Path.of(elements));
+    }
+
+    default DataReceiverNode dataNode(@NotNull String... elements) {
+        return new DefaultDataReceiverNode(this, Path.of(elements));
+    }
+
+    default PathReceiverNode pathNode(@NotNull String... elements) {
+        return new DefaultPathReceiverNode(this, Path.of(elements));
+    }
+
+    // MARK: Logging
+
+    /**
+     * Create a logger that forwards log entries to the receiver as strings.
+     * <br>
+     * The log entries for the different levels are saved on sub-paths of the provided path,
+     * with the node name equal to the log level string.
+     * @param level The log level
+     * @param path The path under which the logs should be saved
+     * @return The logger for the path
+     */
+    default Logger logger(@NotNull LogLevel level, @NotNull String... path) {
+        return new DefaultLogger(Path.of(path), this, level);
+    }
+
+    default Logger logger(@NotNull LogLevel level, @NotNull Path path) {
+        return new DefaultLogger(path, this, level);
     }
 }

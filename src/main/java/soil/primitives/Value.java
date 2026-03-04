@@ -143,7 +143,7 @@ public sealed interface Value
         return new NullValue();
     }
 
-    static Value of(int value) {
+    static Value of(long value) {
         return new IntegerValue(value);
     }
 
@@ -152,14 +152,23 @@ public sealed interface Value
     }
 
     static Value of(@NotNull String value) {
+        if (value == null) {
+            return new NullValue();
+        }
         return new StringValue(value);
     }
 
     static Value of(@NotNull byte[] value) {
+        if (value == null) {
+            return new NullValue();
+        }
         return new DataValue(value);
     }
 
     static Value of(@NotNull Path value) {
+        if (value == null) {
+            return new NullValue();
+        }
         return new PathValue(value);
     }
 

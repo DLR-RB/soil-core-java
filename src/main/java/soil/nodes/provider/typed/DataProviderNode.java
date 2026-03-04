@@ -1,0 +1,21 @@
+package soil.nodes.provider.typed;
+
+import java.util.concurrent.CompletableFuture;
+import org.jetbrains.annotations.Nullable;
+
+import soil.nodes.provider.ProviderNode;
+
+public interface DataProviderNode extends ProviderNode {
+
+    /**
+     * Get the current data value, if it is data.
+     * <br>
+     * If the current value is not data, then `null` is returned,
+     * even if a previous data value exists.
+     */
+    default CompletableFuture<@Nullable byte[]> get() {
+        return currentValue().thenApply(value -> {
+            return value.dataValue();
+        });
+    }
+}

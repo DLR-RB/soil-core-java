@@ -2,16 +2,26 @@ package soil.components;
 
 import java.time.Instant;
 import java.util.concurrent.CompletableFuture;
-
+import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.List;
-
-
-import soil.primitives.SampleTree;
+import soil.nodes.provider.ProviderNode;
+import soil.nodes.provider.defaults.DefaultDataProviderNode;
+import soil.nodes.provider.defaults.DefaultDoubleProviderNode;
+import soil.nodes.provider.defaults.DefaultIntProviderNode;
+import soil.nodes.provider.defaults.DefaultPathProviderNode;
+import soil.nodes.provider.defaults.DefaultProviderNode;
+import soil.nodes.provider.defaults.DefaultStringProviderNode;
+import soil.nodes.provider.typed.DataProviderNode;
+import soil.nodes.provider.typed.DoubleProviderNode;
+import soil.nodes.provider.typed.IntProviderNode;
+import soil.nodes.provider.typed.PathProviderNode;
+import soil.nodes.provider.typed.StringProviderNode;
 import soil.primitives.Path;
 import soil.primitives.Sample;
+import soil.primitives.SampleTree;
+
 
 /**
  * A component that can provide values.
@@ -25,36 +35,41 @@ public interface Provider {
 
     /**
      * Retrieve a tree for a given path and interval.
-     * May take time; uses virtual threads or async internally.
      *
-     * @param path the requested path
-     * @param start the start of the interval (exclusive)
-     * @param end the end of the interval (inclusive)
-     * @param depth the number of levels to include below the path
-     * @param limitPerNode max samples per node
-     * @return a SampleTree
+     * @param path The requested path
+     * @param start The start of the interval (exclusive)
+     * @param end The end of the interval (inclusive)
+     * @param depth The number of levels to include below the path
+     * @param limitPerNode The maximum number of samples for each node in the tree
+     * @return The requested tree
      */
-    CompletableFuture<SampleTree> tree(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode);
+    CompletableFuture<@NotNull SampleTree> tree(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode);
 
     /**
-     * Get the values of a path at a specific point in time,
-     * including sub-paths.
+     * Get the values of a path at a specific point in time, including sub-paths.
+     * @param path The path of the sub-tree root
+     * @param beforeOrAt The point in time of interest
+     * @param depth The maximum depth of the sub-tree
+     * @return The full sub-tree at the path with the samples that were most recent at the specified time.
      */
-    default CompletableFuture<SampleTree> tree(@NotNull Path path, @Nullable Instant beforeOrAt, @Nullable Long depth) {
+    default CompletableFuture<@NotNull SampleTree> tree(@NotNull Path path, @Nullable Instant beforeOrAt, @Nullable Long depth) {
         return tree(path, null, beforeOrAt, depth,1l);
     }
 
     /**
-     * Overload with depth = null
+     * Get the values of a tree at a point in time.
+     * @param path The path of the sub-tree root
+     * @param beforeOrAt The point in time of interest
+     * @return The full sub-tree at the path with the samples that were most recent at the specified time.
      */
-    default CompletableFuture<SampleTree> tree(Path path, Instant beforeOrAt) {
+    default CompletableFuture<@NotNull SampleTree> tree(Path path, Instant beforeOrAt) {
         return tree(path, beforeOrAt, null);
     }
 
     /**
      * Provides the values in a date range for a path.
      */
-    default CompletableFuture<List<Sample>> samples(
+    default CompletableFuture<@NotNull List<Sample>> samples(
         @NotNull Path path,
         @Nullable Instant from,
         @Nullable Instant to,
@@ -67,43 +82,85 @@ public interface Provider {
     /**
      * Overloads for default parameters
      */
-    default CompletableFuture<List<Sample>> samples(@NotNull Path path) {
+    default CompletableFuture<@Nullable List<Sample>> samples(@NotNull Path path) {
         return samples(path, null, null, null);
     }
 
-    default CompletableFuture<List<Sample>> samples(@NotNull Path path, @Nullable Instant from, @Nullable Instant to) {
+    default CompletableFuture<@Nullable List<Sample>> samples(@NotNull Path path, @Nullable Instant from, @Nullable Instant to) {
         return samples(path, from, to, null);
     }
 
     /**
      * Get the value for a path at a specific point in time.
+     *
+     * The closest sample older than or equal to the provided timestamp is returned.
+     * @param path The path of the sample
+     * @param beforeOrAt The instant for which to get the value at the path.
+     * @return The sample containing the value of the path at the given time.
      */
-    default CompletableFuture<Sample> sample(@NotNull Path path, @Nullable Instant beforeOrAt) {
-        return tree(path, null, beforeOrAt, 0l, 1l)
-            .thenApply(tree -> {
-                List<Sample> samples = tree.samples();
-                return samples.isEmpty() ? null : samples.getFirst();
-            });
+    default CompletableFuture<@Nullable Sample> sample(@NotNull Path path, @Nullable Instant beforeOrAt) {
+        return tree(path, null, beforeOrAt, 0l, 1l).thenApply(tree -> {
+            List<Sample> samples = tree.samples();
+            return samples.isEmpty() ? null : samples.getFirst();
+        });
     }
 
     /**
      * Get the current value for a path.
      */
-    default CompletableFuture<Sample> currentSample(@NotNull Path path) {
+    default CompletableFuture<@Nullable Sample> currentSample(@NotNull Path path) {
         return sample(path, Instant.now());
     }
 
     /**
      * Get the current values of a path, including sub-paths.
+     * @param path The path of the sub-tree root
+     * @param depth The maximum depth of the sub-tree to include
+     * @return The specified sub-tree at the current point in time.
      */
-    default CompletableFuture<SampleTree> currentTree(@NotNull Path path, @Nullable Long depth) {
+    default CompletableFuture<@NotNull SampleTree> currentTree(@NotNull Path path, @Nullable Long depth) {
         return tree(path, null, Instant.now(), depth, 1l);
     }
 
     /**
      * Get the current values of a path, including all sub-paths.
+     * @return The full sub-tree at the current point in time.
      */
-    default CompletableFuture<SampleTree> currentTree(@NotNull Path path) {
+    default CompletableFuture<@NotNull SampleTree> currentTree(@NotNull Path path) {
         return currentTree(path, null);
+    }
+
+    // MARK: Nodes
+
+    default ProviderNode at(Path path) {
+        return new DefaultProviderNode(this, path);
+    }
+
+    default ProviderNode at(String... elements) {
+        return at(Path.of(elements));
+    }
+
+    default ProviderNode root() {
+        return at(new Path());
+    }
+
+    default IntProviderNode intNode(@NotNull String... elements) {
+        return new DefaultIntProviderNode(this, Path.of(elements));
+    }
+
+    default DoubleProviderNode doubleNode(@NotNull String... elements) {
+        return new DefaultDoubleProviderNode(this, Path.of(elements));
+    }
+
+    default StringProviderNode stringNode(@NotNull String... elements) {
+        return new DefaultStringProviderNode(this, Path.of(elements));
+    }
+
+    default DataProviderNode dataNode(@NotNull String... elements) {
+        return new DefaultDataProviderNode(this, Path.of(elements));
+    }
+
+    default PathProviderNode pathNode(@NotNull String... elements) {
+        return new DefaultPathProviderNode(this, Path.of(elements));
     }
 }

@@ -1,0 +1,22 @@
+package soil.nodes.provider.typed;
+
+import java.util.concurrent.CompletableFuture;
+import org.jetbrains.annotations.Nullable;
+
+import soil.nodes.provider.ProviderNode;
+import soil.primitives.Path;
+
+public interface PathProviderNode extends ProviderNode {
+
+    /**
+     * Get the current path value, if it is a path.
+     * <br>
+     * If the current value is not a path, then `null` is returned,
+     * even if a previous path value exists.
+     */
+    default CompletableFuture<@Nullable Path> get() {
+        return currentValue().thenApply(value -> {
+            return value.pathValue();
+        });
+    }
+}
