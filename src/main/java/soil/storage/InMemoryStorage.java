@@ -4,8 +4,6 @@ import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -18,11 +16,9 @@ import soil.primitives.SampleTree;
 /**
  * A simple in-memory storage that keeps all values in memory.
  */
-public class InMemoryStorage implements Storage {
+public class InMemoryStorage extends Actor implements Storage {
 
     private final MutableSampleTree root = new MutableSampleTree();
-
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     public InMemoryStorage() { }
 
@@ -31,35 +27,35 @@ public class InMemoryStorage implements Storage {
     // -----------------------
 
     public CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {
-        return CompletableFuture.runAsync(() -> {
+        return run(() -> {
             root.findOrCreateNode(path).save(samples);
-        }, executor);
+        });
     }
 
     public CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
-        return CompletableFuture.runAsync(() -> {
+        return run(() -> {
             root.findOrCreateNode(path).save(tree);
-        }, executor);
+        });
     }
 
     public CompletableFuture<SampleTree> tree(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
-        return CompletableFuture.supplyAsync(() -> {
+        return run(() -> {
             MutableSampleTree node = root.existingNode(path);
             if (node == null) {
                 return SampleTree.empty();
             }
             return node.tree(start, end, depth, limitPerNode);
-        }, executor);
+        });
     }
 
     public CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
-        return CompletableFuture.runAsync(() -> {
+        return run(() -> {
             MutableSampleTree node = root.existingNode(path);
             if (node == null) {
                 return;
             }
             node.delete(start, end, depth);
-        }, executor);
+        });
     }
 }
 

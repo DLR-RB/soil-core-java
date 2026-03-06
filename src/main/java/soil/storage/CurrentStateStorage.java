@@ -6,8 +6,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -20,43 +18,41 @@ import soil.primitives.SampleTree;
 /**
  * A storage implementation that only keeps the most recent value
  */
-public class CurrentStateStorage implements Storage {
+public class CurrentStateStorage extends Actor implements Storage {
 
-    private final MutableSampleTree root = new MutableSampleTree();
-
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final CurrentSampleTreeNode root = new CurrentSampleTreeNode();
 
     public CurrentStateStorage() { }
 
     public CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {
-        return CompletableFuture.runAsync(() -> {
+        return run(() -> {
             root.findOrCreateNode(path).save(samples);
-        }, executor);
+        });
     }
 
     public CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
-        return CompletableFuture.runAsync(() -> {
+        return run(() -> {
             root.findOrCreateNode(path).save(tree);
-        }, executor);
+        });
     }
 
     public CompletableFuture<SampleTree> tree(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
-        return CompletableFuture.supplyAsync(() -> {
-            MutableSampleTree node = root.existingNode(path);
+        return run(() -> {
+            CurrentSampleTreeNode node = root.existingNode(path);
             if (node == null) {
                 return SampleTree.empty();
             }
             return node.tree(start, end, depth, limitPerNode);
-        }, executor);
+        });
     }
 
     public CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
-        return CompletableFuture.runAsync(() -> {
-            MutableSampleTree node = root.existingNode(path);
+        return run(() -> {
+            CurrentSampleTreeNode node = root.existingNode(path);
             if (node != null) {
                 node.delete(start, end, depth);
             }
-        }, executor);
+        });
     }
 }
 
@@ -64,17 +60,17 @@ public class CurrentStateStorage implements Storage {
  * A node in the data tree of CurrentStateStorage.
  * The node only stores a single sample (the most recent one)
  */
-class MutableSampleTree {
+class CurrentSampleTreeNode {
 
-    private final Map<String, MutableSampleTree> children = new HashMap<>();
+    private final Map<String, CurrentSampleTreeNode> children = new HashMap<>();
     private @Nullable Sample sample;
 
     // -----------------------
     // Tree mutation methods
     // -----------------------
 
-    MutableSampleTree child(@NotNull String name) {
-        return children.computeIfAbsent(name, k -> new MutableSampleTree());
+    CurrentSampleTreeNode child(@NotNull String name) {
+        return children.computeIfAbsent(name, k -> new CurrentSampleTreeNode());
     }
 
     void save(@NotNull List<Sample> newSamples) {
@@ -104,16 +100,16 @@ class MutableSampleTree {
         this.sample = sample;
     }
 
-    MutableSampleTree findOrCreateNode(@NotNull Path path) {
-        MutableSampleTree node = this;
+    CurrentSampleTreeNode findOrCreateNode(@NotNull Path path) {
+        CurrentSampleTreeNode node = this;
         for (String p : path.getComponents()) {
             node = node.child(p);
         }
         return node;
     }
 
-    MutableSampleTree existingNode(@NotNull Path path) {
-        MutableSampleTree node = this;
+    CurrentSampleTreeNode existingNode(@NotNull Path path) {
+        CurrentSampleTreeNode node = this;
         for (String p : path.getComponents()) {
             node = node.children.get(p);
             if (node == null) {
@@ -132,7 +128,7 @@ class MutableSampleTree {
 
         Map<String, SampleTree> childTrees = new HashMap<>();
         Long newDepth = depth != null ? depth - 1 : null;
-        for (Map.Entry<String, MutableSampleTree> e : children.entrySet()) {
+        for (Map.Entry<String, CurrentSampleTreeNode> e : children.entrySet()) {
             childTrees.put(e.getKey(), e.getValue().tree(start, end, newDepth, limitPerNode));
         }
         return new SampleTree(filtered, childTrees);
@@ -155,7 +151,7 @@ class MutableSampleTree {
             sample = null;
         }
         Long newDepth = depth != null ? depth - 1 : null;
-        for (MutableSampleTree child : children.values()) {
+        for (CurrentSampleTreeNode child : children.values()) {
             child.delete(start, end, newDepth);
         }
     }
