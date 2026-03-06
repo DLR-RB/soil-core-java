@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -20,6 +22,8 @@ public class InMemoryStorage implements Storage {
 
     private final MutableSampleTree root = new MutableSampleTree();
 
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
     public InMemoryStorage() { }
 
     // -----------------------
@@ -29,13 +33,13 @@ public class InMemoryStorage implements Storage {
     public CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {
         return CompletableFuture.runAsync(() -> {
             root.findOrCreateNode(path).save(samples);
-        });
+        }, executor);
     }
 
     public CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
         return CompletableFuture.runAsync(() -> {
             root.findOrCreateNode(path).save(tree);
-        });
+        }, executor);
     }
 
     public CompletableFuture<SampleTree> tree(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
@@ -45,7 +49,7 @@ public class InMemoryStorage implements Storage {
                 return SampleTree.empty();
             }
             return node.tree(start, end, depth, limitPerNode);
-        });
+        }, executor);
     }
 
     public CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
@@ -55,7 +59,7 @@ public class InMemoryStorage implements Storage {
                 return;
             }
             node.delete(start, end, depth);
-        });
+        }, executor);
     }
 }
 
