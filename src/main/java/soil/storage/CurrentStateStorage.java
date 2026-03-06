@@ -94,7 +94,7 @@ class CurrentSampleTreeNode {
             this.sample = sample;
             return;
         }
-        if (this.sample.timestamp().isAfter(this.sample.timestamp())) {
+        if (this.sample.isAfter(sample)) {
             return;
         }
         this.sample = sample;

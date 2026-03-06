@@ -55,4 +55,16 @@ public record Sample(Value value, Instant timestamp) implements Comparable<Sampl
     public String toString() {
         return value + "(" + timestamp + ')';
     }
+
+    /**
+     * Checks if this instant is after the specified instant.
+     * The comparison is based on the time-line position of the instants.
+
+     * @param other the other instant to compare to, not null
+     * @return true if this sample timestamp is after the specified sample's timestamp
+     * @throws NullPointerException - if other is null
+     */
+    public boolean isAfter(Sample other) {
+        return timestamp.isAfter(other.timestamp);
+    }
 }
