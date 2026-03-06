@@ -2,12 +2,7 @@ package soil.transport;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
-
-import soil.primitives.Message;
-import soil.primitives.MessageType;
-import soil.primitives.Sample;
-import soil.primitives.Value;
-import soil.primitives.Path;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -15,7 +10,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 
-import static org.junit.jupiter.api.Assertions.*;
+import soil.primitives.Message;
+import soil.primitives.MessageType;
+import soil.primitives.Sample;
+import soil.primitives.Value;
+import soil.primitives.Path;
+
 
 class JsonEncodingTest {
 
