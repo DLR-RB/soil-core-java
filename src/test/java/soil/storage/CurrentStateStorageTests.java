@@ -64,6 +64,6 @@ public class CurrentStateStorageTests {
         storage.receive(samples, path).join();
         List<Sample> stored = storage.samples(path).join();
         assertNotNull(stored);
-        assertEquals(samples.size(), 1);
+        assertEquals(1, stored.size());
     }
 }
