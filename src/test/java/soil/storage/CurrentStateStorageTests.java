@@ -42,13 +42,14 @@ public class CurrentStateStorageTests {
     @Test
     void testRetainNewer() {
         CurrentStateStorage storage = new CurrentStateStorage();
-        Sample sample = new Sample(Value.of(3.14), Instant.now());
+        Sample newer = new Sample(Value.of(3.14), Instant.now());
+        Sample older = new Sample(Value.nullValue(), newer.timestamp().minus(1, ChronoUnit.SECONDS));
         Path path = new Path("some");
-        storage.receive(sample, path).join();
-        storage.receive(Value.nullValue(), path, sample.timestamp().minus(1, ChronoUnit.SECONDS)); // Value not stored
+        storage.receive(newer, path).join(); // Store newer sample
+        storage.receive(older, path).join(); // Value not stored
         Sample stored = storage.currentSample(path).join();
         assertNotNull(stored);
-        assertEquals(sample, stored);
+        assertEquals(newer, stored);
     }
 
     @Test
