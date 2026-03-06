@@ -102,7 +102,7 @@ public class InMemoryStorageTests {
         Path root = new Path();
         Instant start = Instant.ofEpochMilli(4000); // 4th item, exclusive
         Instant end = Instant.ofEpochMilli(2000); // 2nd item, inclusive
-        List<Sample> samples = storage.samples(root, end, start).join();
+        List<Sample> samples = storage.samples(root, start, end).join();
         assertEquals(samples.size(), 2);
         assertTrue(samples.get(0).timestamp().isAfter(samples.get(1).timestamp()));
     }
