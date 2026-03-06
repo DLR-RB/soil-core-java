@@ -1,6 +1,7 @@
 package soil.storage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
 import java.util.List;
@@ -13,11 +14,11 @@ import soil.primitives.Value;
 
 public class InMemoryStorageTests {
 
-    private InMemoryStorage createStorageWithSamples() {
+    private InMemoryStorage createStorageWithSamples(int count) {
         InMemoryStorage storage = new InMemoryStorage();
 
         Path root = new Path();
-        for (int i = 1; i <= 100; i += 1) {
+        for (int i = 1; i <= count; i += 1) {
             storage.receive(new Sample(Value.of(i), Instant.ofEpochMilli(i * 1000)), root);
         }
         return storage;
@@ -25,7 +26,7 @@ public class InMemoryStorageTests {
 
     @Test
     void testSelectNoStartNoEnd() {
-        InMemoryStorage storage = createStorageWithSamples();
+        InMemoryStorage storage = createStorageWithSamples(100);
         Path root = new Path();
 
         assertEquals(storage.samples(root).join().size(), 100);
@@ -33,75 +34,76 @@ public class InMemoryStorageTests {
 
     @Test
     void testSelectExactStartNoEnd() {
-        InMemoryStorage storage = createStorageWithSamples();
+        InMemoryStorage storage = createStorageWithSamples(2);
         Path root = new Path();
-        Instant start = Instant.ofEpochMilli(20000); // 20th item, excluded
+        Instant start = Instant.ofEpochMilli(1000); // 1st item, excluded
         List<Sample> samples = storage.samples(root, start, null).join();
-        assertEquals(samples.size(), 80);
+        assertEquals(samples.size(), 1);
     }
 
     @Test
     void testSelectBeforeStartNoEnd() {
-        InMemoryStorage storage = createStorageWithSamples();
+        InMemoryStorage storage = createStorageWithSamples(2);
         Path root = new Path();
-        Instant start = Instant.ofEpochMilli(20000 - 1); // Before 20th item
+        Instant start = Instant.ofEpochMilli(2000 - 1); // Before 2nd item
         List<Sample> samples = storage.samples(root, start, null).join();
-        assertEquals(samples.size(), 81);
+        assertEquals(samples.size(), 1);
     }
 
     @Test
     void testSelectAfterStartNoEnd() {
-        InMemoryStorage storage = createStorageWithSamples();
+        InMemoryStorage storage = createStorageWithSamples(2);
         Path root = new Path();
-        Instant start = Instant.ofEpochMilli(20000 + 1); // After 20th item
+        Instant start = Instant.ofEpochMilli(1000 + 1); // After 1st item
         List<Sample> samples = storage.samples(root, start, null).join();
-        assertEquals(samples.size(), 80);
+        assertEquals(samples.size(), 1);
     }
 
     @Test
     void testSelectNoStartWithEnd() {
-        InMemoryStorage storage = createStorageWithSamples();
+        InMemoryStorage storage = createStorageWithSamples(3);
         Path root = new Path();
-        Instant end = Instant.ofEpochMilli(80000); // 80th item, included
+        Instant end = Instant.ofEpochMilli(2000); // 2nd item, included
         List<Sample> samples = storage.samples(root, null, end).join();
-        assertEquals(samples.size(), 80);
+        assertEquals(samples.size(), 2);
     }
 
     @Test
     void testSelectNoStartBeforeEnd() {
-        InMemoryStorage storage = createStorageWithSamples();
+        InMemoryStorage storage = createStorageWithSamples(3);
         Path root = new Path();
-        Instant end = Instant.ofEpochMilli(80000 - 1); // Before 80th item
+        Instant end = Instant.ofEpochMilli(3000 - 1); // Before 3rd item
         List<Sample> samples = storage.samples(root, null, end).join();
-        assertEquals(samples.size(), 79);
+        assertEquals(samples.size(), 2);
     }
 
     @Test
     void testSelectNoStartAfterEnd() {
-        InMemoryStorage storage = createStorageWithSamples();
+        InMemoryStorage storage = createStorageWithSamples(3);
         Path root = new Path();
-        Instant end = Instant.ofEpochMilli(80000 + 1); // After 80th item
+        Instant end = Instant.ofEpochMilli(2000 + 1); // After 2nd item
         List<Sample> samples = storage.samples(root, null, end).join();
-        assertEquals(samples.size(), 80);
+        assertEquals(samples.size(), 2);
     }
 
     @Test
     void testSelectStartAndEnd() {
-        InMemoryStorage storage = createStorageWithSamples();
+        InMemoryStorage storage = createStorageWithSamples(4);
         Path root = new Path();
-        Instant start = Instant.ofEpochMilli(20000); // 20th item, exclusive
-        Instant end = Instant.ofEpochMilli(80000); // 80th item, inclusive
+        Instant start = Instant.ofEpochMilli(1000); // 1st item, exclusive
+        Instant end = Instant.ofEpochMilli(3000); // 3nd item, inclusive
         List<Sample> samples = storage.samples(root, start, end).join();
-        assertEquals(samples.size(), 60);
+        assertEquals(samples.size(), 2);
     }
 
     @Test
     void testSelectStartAndEndReversed() {
-        InMemoryStorage storage = createStorageWithSamples();
+        InMemoryStorage storage = createStorageWithSamples(4);
         Path root = new Path();
-        Instant start = Instant.ofEpochMilli(20000); // 20th item, exclusive
-        Instant end = Instant.ofEpochMilli(80000); // 80th item, inclusive
+        Instant start = Instant.ofEpochMilli(4000); // 4th item, exclusive
+        Instant end = Instant.ofEpochMilli(2000); // 2nd item, inclusive
         List<Sample> samples = storage.samples(root, end, start).join();
-        assertEquals(samples.size(), 60);
+        assertEquals(samples.size(), 2);
+        assertTrue(samples.get(0).timestamp().isAfter(samples.get(1).timestamp()));
     }
 }
