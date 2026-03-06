@@ -62,20 +62,32 @@ public interface Provider {
      * @param beforeOrAt The point in time of interest
      * @return The full sub-tree at the path with the samples that were most recent at the specified time.
      */
-    default CompletableFuture<@NotNull SampleTree> tree(Path path, Instant beforeOrAt) {
+    default CompletableFuture<@NotNull SampleTree> tree(@NotNull Path path, @Nullable Instant beforeOrAt) {
         return tree(path, beforeOrAt, null);
     }
 
     /**
      * Provides the values in a date range for a path.
+     *
+     * The sort order of the result is:
+     * - ascending, if `end = nil`
+     * - descending, if `end != nil` and `start = nil`
+     * - ascending, if `start < end`
+     * - descending, if `start > end`
+     *
+     * @param path The requested path.
+     * @param start The start of the requested interval (exclusive, `null` indicates from beginning of time)
+     * @param end The end of the requested interval (inclusive, `null` indicates to end of time)
+     * @param limit The maximum number of values to return (defaults to `nil`, e.g. no limit), applied in sort order
+     * @return The values in the range, limit to the maximum count
      */
     default CompletableFuture<@NotNull List<Sample>> samples(
         @NotNull Path path,
-        @Nullable Instant from,
-        @Nullable Instant to,
+        @Nullable Instant start,
+        @Nullable Instant end,
         @Nullable Long limit
     ) {
-        return tree(path, from, to, 0l, limit)
+        return tree(path, start, end, 0l, limit)
             .thenApply(SampleTree::samples);
     }
 
@@ -86,8 +98,22 @@ public interface Provider {
         return samples(path, null, null, null);
     }
 
-    default CompletableFuture<@Nullable List<Sample>> samples(@NotNull Path path, @Nullable Instant from, @Nullable Instant to) {
-        return samples(path, from, to, null);
+    /**
+     * Provides the values in a date range for a path.
+     *
+     * The sort order of the result is:
+     * - ascending, if `end = nil`
+     * - descending, if `end != nil` and `start = nil`
+     * - ascending, if `start < end`
+     * - descending, if `start > end`
+     *
+     * @param path The requested path.
+     * @param start The start of the requested interval (exclusive, `null` indicates from beginning of time)
+     * @param end The end of the requested interval (inclusive, `null` indicates to end of time)
+     * @return The values in the range, limit to the maximum count
+     */
+    default CompletableFuture<@Nullable List<Sample>> samples(@NotNull Path path, @Nullable Instant start, @Nullable Instant end) {
+        return samples(path, start, end, null);
     }
 
     /**
@@ -132,7 +158,7 @@ public interface Provider {
 
     // MARK: Nodes
 
-    default ProviderNode at(Path path) {
+    default ProviderNode at(@NotNull Path path) {
         return new DefaultProviderNode(this, path);
     }
 

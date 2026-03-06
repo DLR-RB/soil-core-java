@@ -3,6 +3,8 @@ package soil.primitives;
 import java.time.Instant;
 import java.util.Objects;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * Represents a timestamped value in the system.
  * <p>
@@ -18,7 +20,7 @@ public record Sample(Value value, Instant timestamp) implements Comparable<Sampl
      *
      * @param value the value to store
      */
-    public Sample(Value value) {
+    public Sample(@NotNull Value value) {
         this(value, Instant.now());
     }
 
