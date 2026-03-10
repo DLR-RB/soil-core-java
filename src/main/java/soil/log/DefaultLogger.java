@@ -14,6 +14,7 @@ import soil.nodes.receiver.defaults.DefaultStringReceiverNode;
  */
 public class DefaultLogger extends DefaultStringReceiverNode implements Logger {
 
+    /// The log level of this logger
     private @NotNull LogLevel level;
 
     /**
@@ -43,6 +44,7 @@ public class DefaultLogger extends DefaultStringReceiverNode implements Logger {
      * Updates the log level threshold for this logger.
      *
      * @param level The new log level
+     * @return A future to wait for completion
      */
     public CompletableFuture<Void> setLevel(@NotNull LogLevel level) {
         this.level = level;
@@ -59,42 +61,58 @@ public class DefaultLogger extends DefaultStringReceiverNode implements Logger {
     }
 
     /**
-     * Internal helper to log a message at the given level.
-     * Messages below the logger's level are ignored immediately.
+     * Check if a log level is disabled
+     * @param level The level to check
+     * @return `true`, if messages with the given log level are ignored
+     */
+    public boolean isDisabled(@NotNull LogLevel level) {
+        return level.priority() < this.level.priority();
+    }
+
+    /**
+     * Log a message at the given level.
+     * Messages below the logger's level are ignored.
      *
      * @param msgLevel The log level of the message; never null
      * @param message  The log message; never null
      */
-    private CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String message) {
-        if (msgLevel.priority() < level.priority()) {
+    public CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String message) {
+        if (isDisabled(msgLevel)) {
             // Early exit for messages below the threshold
             return CompletableFuture.completedFuture(null);
         }
+        return logUnconditionally(msgLevel, message);
+    }
 
+    /**
+     * Log a formatted string at the given level.
+     * Messages below the logger's level are ignored.
+     *
+     * @param msgLevel The log level of the message; never null
+     * @param format  The log message; never null
+     * @param args The arguments for the format string
+     */
+    public CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String format, Object... args) {
+        // Note: We override the default implementation,
+        // because we don't want to create the format string
+        // if the message is ignored
+
+        if (isDisabled(msgLevel)) {
+            // Early exit for messages below the threshold
+            return CompletableFuture.completedFuture(null);
+        }
+        return logUnconditionally(msgLevel, String.format(format, args));
+    }
+
+    // MARK: Internal functions
+
+    private CompletableFuture<Void> logUnconditionally(@NotNull LogLevel msgLevel, @NotNull String message) {
         // Send message to backend receiver
         Value value = Value.of(message);
-        return receiver().receive(value, path().appending(level.toString()));
+        return receiver().receive(value, path().appending(msgLevel.toString()));
     }
 
-    public CompletableFuture<Void> trace(@NotNull String message) {
-        return log(LogLevel.TRACE, message);
-    }
-
-    public CompletableFuture<Void> debug(@NotNull String message) {
-        return log(LogLevel.DEBUG, message);
-    }
-
-    public CompletableFuture<Void> info(@NotNull String message)  {
-        return log(LogLevel.INFO, message);
-    }
-
-    public CompletableFuture<Void> warn(@NotNull String message)  {
-        return log(LogLevel.WARN, message);
-    }
-
-    public CompletableFuture<Void> error(@NotNull String message) {
-        return log(LogLevel.ERROR, message);
-    }
+    // MARK: Child loggers
 
     /**
      * Creates a child logger under this logger hierarchy.

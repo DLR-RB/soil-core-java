@@ -90,44 +90,52 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
     }
 
     /**
-     * Internal helper to log a message at the given level.
+     * Log a message at the given level.
      * Messages below the logger's level are ignored immediately.
      *
      * @param msgLevel The log level of the message; never null
      * @param message  The log message; never null
      */
-    private CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String message) {
+    public CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String message) {
         return getEffectiveLevel().thenCompose(level -> {
             if (msgLevel.priority() < level.priority()) {
                 // Early exit for messages below the threshold
                 return CompletableFuture.completedStage(null);
             }
-
-            // Send message to backend receiver
-            Value value = Value.of(message);
-            return receiver().receive(value, path().appending(level.toString()));
+            return logUnconditionally(msgLevel, message);
         });
     }
 
-    public CompletableFuture<Void> trace(@NotNull String message) {
-        return log(LogLevel.TRACE, message);
+    /**
+     * Log a formatted string at the given level.
+     * Messages below the logger's level are ignored.
+     *
+     * @param msgLevel The log level of the message; never null
+     * @param format  The log message; never null
+     * @param args The arguments for the format string
+     */
+    public CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String format, Object... args) {
+        // Note: We override the default implementation,
+        // because we don't want to create the format string
+        // if the message is ignored
+        return getEffectiveLevel().thenCompose(level -> {
+            if (msgLevel.priority() < level.priority()) {
+                // Early exit for messages below the threshold
+                return CompletableFuture.completedStage(null);
+            }
+            return logUnconditionally(msgLevel, String.format(format, args));
+        });
     }
 
-    public CompletableFuture<Void> debug(@NotNull String message) {
-        return log(LogLevel.DEBUG, message);
+    // MARK: Internal functions
+
+    private CompletableFuture<Void> logUnconditionally(@NotNull LogLevel msgLevel, @NotNull String message) {
+        // Send message to backend receiver
+        Value value = Value.of(message);
+        return receiver().receive(value, path().appending(msgLevel.toString()));
     }
 
-    public CompletableFuture<Void> info(@NotNull String message)  {
-        return log(LogLevel.INFO, message);
-    }
-
-    public CompletableFuture<Void> warn(@NotNull String message)  {
-        return log(LogLevel.WARN, message);
-    }
-
-    public CompletableFuture<Void> error(@NotNull String message) {
-        return log(LogLevel.ERROR, message);
-    }
+    // MARK: Child loggers
 
     /**
      * Creates a child logger under this logger hierarchy.

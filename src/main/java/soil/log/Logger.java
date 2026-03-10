@@ -18,15 +18,118 @@ public interface Logger extends StringReceiverNode {
      */
     public CompletableFuture<Void> setLevel(@NotNull LogLevel level);
 
-    CompletableFuture<Void> trace(@NotNull String message);
+    /**
+     * Log a message at the given level.
+     * Messages below the logger's level are ignored.
+     *
+     * @param msgLevel The log level of the message; never null
+     * @param message  The log message; never null
+     */
+    CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String message);
 
-    CompletableFuture<Void> debug(@NotNull String message);
+    /**
+     * Log a formatted string at the given level.
+     * Messages below the logger's level are ignored.
+     *
+     * @param level The log level of the message; never null
+     * @param format  The log message; never null
+     * @param args The arguments for the format string
+     */
+    default CompletableFuture<Void> log(@NotNull LogLevel level, @NotNull String format, Object... args) {
+        // The default implementation is not efficient,
+        // because the format string is constructed even if the message is ignored
+        return log(level, String.format(format, args));
+    }
 
-    CompletableFuture<Void> info(@NotNull String message);
+    /**
+     * Log a trace message
+     * @param message The message to log
+     * @return A future to wait for completion
+     */
+    default CompletableFuture<Void> trace(@NotNull String message) {
+        return log(LogLevel.TRACE, message);
+    }
 
-    CompletableFuture<Void> warn(@NotNull String message);
+    /**
+     * Log a debug message
+     * @param message The message to log
+     * @return A future to wait for completion
+     */
+    default CompletableFuture<Void> debug(@NotNull String message) {
+        return log(LogLevel.DEBUG, message);
+    }
 
-    CompletableFuture<Void> error(@NotNull String message);
+    /**
+     * Log an info message
+     * @param message The message to log
+     * @return A future to wait for completion
+     */
+    default CompletableFuture<Void> info(@NotNull String message)  {
+        return log(LogLevel.INFO, message);
+    }
+
+    /**
+     * Log a warning message
+     * @param message The message to log
+     * @return A future to wait for completion
+     */
+    default CompletableFuture<Void> warn(@NotNull String message)  {
+        return log(LogLevel.WARN, message);
+    }
+
+    /**
+     * Log an error message
+     * @param message The message to log
+     * @return A future to wait for completion
+     */
+    default CompletableFuture<Void> error(@NotNull String message) {
+        return log(LogLevel.ERROR, message);
+    }
+
+    /**
+     * Log a trace format string
+     * @param message The message to log
+     * @return A future to wait for completion
+     */
+    default CompletableFuture<Void> trace(@NotNull String message, Object... args) {
+        return log(LogLevel.TRACE, message, args);
+    }
+
+    /**
+     * Log a debug format string
+     * @param message The message to log
+     * @return A future to wait for completion
+     */
+    default CompletableFuture<Void> debug(@NotNull String message, Object... args) {
+        return log(LogLevel.DEBUG, message, args);
+    }
+
+    /**
+     * Log an info format string
+     * @param message The message to log
+     * @return A future to wait for completion
+     */
+    default CompletableFuture<Void> info(@NotNull String message, Object... args)  {
+        return log(LogLevel.INFO, message, args);
+    }
+
+    /**
+     * Log a warning format string
+     * @param message The message to log
+     * @return A future to wait for completion
+     */
+    default CompletableFuture<Void> warn(@NotNull String message, Object... args)  {
+        return log(LogLevel.WARN, message, args);
+    }
+
+    /**
+     * Log an error format string
+     * @param message The message to log
+     * @return A future to wait for completion
+     */
+    default CompletableFuture<Void> error(@NotNull String message, Object... args) {
+        return log(LogLevel.ERROR, message, args);
+    }
 
     /**
      * Creates a child logger under this logger hierarchy.
