@@ -1,6 +1,8 @@
 package soil.primitives;
 
 import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.stream.Collectors;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -84,7 +86,7 @@ public sealed interface Value
 
         @Override
         public String toString() {
-            return value.toString();
+            return "0x" + HexFormat.of().formatHex(value);
         }
     }
 
@@ -97,6 +99,13 @@ public sealed interface Value
         @Override
         public ValueType getValueType() {
             return ValueType.PATH;
+        }
+
+        @Override
+        public String toString() {
+            return value.getComponents().stream()
+                .map(s -> "\"" + s + "\"")
+                .collect(Collectors.joining(", ", "[", "]"));
         }
     }
 
