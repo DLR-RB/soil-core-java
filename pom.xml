@@ -78,8 +78,8 @@
                         <Bundle-SymbolicName>${project.artifactId}</Bundle-SymbolicName>
                         <!-- Packages exported for OSGi consumers -->
                         <Export-Package>soil.*</Export-Package>
-                        <!-- Import all other packages automatically -->
-                        <Import-Package>*</Import-Package>
+                        <!-- Import all other packages automatically, except own packages -->
+                        <Import-Package>!soil.*,* </Import-Package>
                     </instructions>
                 </configuration>
             </plugin>
