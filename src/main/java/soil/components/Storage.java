@@ -1,6 +1,7 @@
 package soil.components;
 
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.NotNull;
@@ -102,7 +103,7 @@ public interface Storage extends Provider, Receiver {
      * @return The logger for the path
      */
     default Logger logger(@NotNull String... path) {
-        return logger(path);
+        return logger(Arrays.asList(path));
     }
 
     /**
