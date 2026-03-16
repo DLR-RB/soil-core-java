@@ -31,7 +31,7 @@ public enum LogLevel {
         return name().toLowerCase();
     }
 
-    public static @Nullable LogLevel from(String s) {
+    public static @Nullable LogLevel from(@NotNull String s) {
         try {
             return LogLevel.valueOf(s.toUpperCase());
         } catch (IllegalArgumentException e) {

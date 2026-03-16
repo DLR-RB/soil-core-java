@@ -53,7 +53,7 @@ public record Sample(Value value, Instant timestamp) implements Comparable<Sampl
      */
     @Override
     public String toString() {
-        return value + "(" + timestamp + ')';
+        return value + " (" + timestamp + ')';
     }
 
     /**

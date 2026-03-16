@@ -20,6 +20,11 @@ import soil.nodes.storage.typed.StringStorageNode;
  */
 public class HierarchicalLogger extends DefaultStringStorageNode implements Logger {
 
+    /**
+     * The default log level used when no log level exists for any node in the path.
+     */
+    public static final LogLevel defaultLevel = LogLevel.WARN;
+
     /** The logger of the parent node (null for the root node) */
     private final @Nullable HierarchicalLogger parent;
 
@@ -55,7 +60,7 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
      *
      * @param level The new log level
      */
-    public CompletableFuture<Void> setLevel(@Nullable LogLevel level) {
+    public @NotNull CompletableFuture<Void> setLevel(@Nullable LogLevel level) {
         if (level == null) {
             // Ensure that the root node always has a level
             return levelNode.setNull();
@@ -68,19 +73,22 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
      *
      * @return Current log level
      */
-    public CompletableFuture<@Nullable LogLevel> getLevel() {
+    public @NotNull CompletableFuture<@Nullable LogLevel> getLevel() {
         return levelNode.get().thenApply(value -> {
+            if (value == null) {
+                return null;
+            }
             return LogLevel.from(value);
         });
     }
 
-    public CompletableFuture<@NotNull LogLevel> getEffectiveLevel() {
+    public @NotNull CompletableFuture<@NotNull LogLevel> getEffectiveLevel() {
         return getLevel().thenCompose(value -> {
             if (value != null) {
                 return CompletableFuture.completedFuture(value);
             }
             if (parent == null) {
-                return CompletableFuture.completedFuture(LogLevel.WARN);
+                return CompletableFuture.completedFuture(defaultLevel);
             }
             // We know that parent must be non-null
             // because only the root node can have a null parent,
@@ -96,7 +104,7 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
      * @param msgLevel The log level of the message; never null
      * @param message  The log message; never null
      */
-    public CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String message) {
+    public @NotNull CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String message) {
         return getEffectiveLevel().thenCompose(level -> {
             if (msgLevel.priority() < level.priority()) {
                 // Early exit for messages below the threshold
@@ -114,7 +122,7 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
      * @param format  The log message; never null
      * @param args The arguments for the format string
      */
-    public CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String format, Object... args) {
+    public @NotNull CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String format, Object... args) {
         // Note: We override the default implementation,
         // because we don't want to create the format string
         // if the message is ignored
@@ -129,7 +137,7 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
 
     // MARK: Internal functions
 
-    private CompletableFuture<Void> logUnconditionally(@NotNull LogLevel msgLevel, @NotNull String message) {
+    private @NotNull CompletableFuture<Void> logUnconditionally(@NotNull LogLevel msgLevel, @NotNull String message) {
         // Send message to backend receiver
         Value value = Value.of(message);
         return receiver().receive(value, path().appending(msgLevel.toString()));

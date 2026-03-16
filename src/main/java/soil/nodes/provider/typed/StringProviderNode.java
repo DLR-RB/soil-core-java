@@ -15,6 +15,9 @@ public interface StringProviderNode extends ProviderNode {
      */
     default CompletableFuture<@Nullable String> get() {
         return currentValue().thenApply(value -> {
+            if (value == null) {
+                return null;
+            }
             return value.stringValue();
         });
     }

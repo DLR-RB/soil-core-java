@@ -16,6 +16,9 @@ public interface PathProviderNode extends ProviderNode {
      */
     default CompletableFuture<@Nullable Path> get() {
         return currentValue().thenApply(value -> {
+            if (value == null) {
+                return null;
+            }
             return value.pathValue();
         });
     }

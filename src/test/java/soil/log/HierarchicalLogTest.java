@@ -1,0 +1,165 @@
+package soil.log;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+import org.junit.jupiter.api.Test;
+
+import soil.components.Storage;
+import soil.primitives.Path;
+import soil.primitives.Sample;
+import soil.primitives.SampleTree;
+import soil.storage.CurrentStateStorage;
+
+class LogStorage implements Storage {
+
+    private @NotNull Storage cache;
+
+    volatile int numberOfMessages = 0;
+
+    public LogStorage() {
+        this.cache = new CurrentStateStorage();
+    }
+
+    @Override
+    public @NotNull CompletableFuture<@NotNull SampleTree> tree(@NotNull Path path, @Nullable Instant start,
+            @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
+        boolean isLevelRequest = isLogLevelRequest(path, start, end, depth, limitPerNode);
+        if (isLevelRequest) {
+            // For a log level path, we check the cache
+            return cache.tree(path, start, end, depth, limitPerNode);
+        }
+        throw new UnsupportedOperationException("Tree called for path " + path);
+    }
+
+    @Override
+    public @NotNull CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {
+        List<String> components = path.getComponents();
+        if (components.isEmpty() || !"level".equals(path.getComponents().getLast())) {
+            for (Sample sample: samples) {
+                System.out.println(path + ": " + sample);
+                numberOfMessages += 1;
+            }
+            return CompletableFuture.completedFuture(null);
+        }
+        return cache.receive(samples, path); // Add new log levels to the cache
+    }
+
+    @Override
+    public @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end,
+            @Nullable Long depth) {
+        throw new UnsupportedOperationException("Unimplemented method 'delete'");
+    }
+
+    /**
+     * Check if a request is for a log level
+     * @return ` true`, if the request is identified as a log level request
+     */
+    private boolean isLogLevelRequest(
+            @NotNull Path path,
+            @Nullable Instant start,
+            @Nullable Instant end,
+            @Nullable Long depth,
+            @Nullable Long limitPerNode) {
+        // A current value request targets only the specific path
+        if (depth == null || depth != 0) {
+            return false;
+        }
+        // A current value request wants exactly one sample
+        if (limitPerNode == null || limitPerNode != 1) {
+            return false;
+        }
+        // A current value request contains only and end date (the current time)
+        if (start != null || end == null) {
+            return false;
+        }
+
+        List<String> components = path.getComponents();
+        // For a log level request the last path component is "level"
+        if (components.isEmpty()) {
+            return false;
+        }
+        return "level".equals(path.getComponents().getLast());
+    }
+
+    public void resetCounter() {
+        numberOfMessages = 0;
+    }
+}
+
+public class HierarchicalLogTest {
+
+    @Test
+    void testSingleLogger() {
+        LogStorage logging = new LogStorage();
+        Logger log = logging.logger("some", "path");
+        log.setLevel(LogLevel.INFO).join();
+
+        log.error("An error");
+        log.warn("A warning");
+        log.info("An info message");
+        log.debug("A debug message").join();
+        assertEquals(3, logging.numberOfMessages);
+
+        logging.resetCounter();
+
+        log.setLevel(LogLevel.WARN);
+        log.error("An error");
+        log.warn("A warning");
+        log.info("An info message");
+        log.debug("A debug message").join();
+        assertEquals(2, logging.numberOfMessages);
+    }
+
+    @Test
+    void testHigherLevel() {
+        LogStorage logging = new LogStorage();
+        Logger parent = logging.logger("some");
+        Logger log = parent.child("path");
+
+        // Note: Default log level is warning
+        log.error("An error");
+        log.warn("A warning");
+        log.info("An info message");
+        log.debug("A debug message").join();
+        assertEquals(2, logging.numberOfMessages);
+
+        logging.resetCounter();
+
+        parent.setLevel(LogLevel.INFO);
+        log.error("An error");
+        log.warn("A warning");
+        log.info("An info message");
+        log.debug("A debug message").join();
+        assertEquals(3, logging.numberOfMessages);
+    }
+
+    @Test
+    void overrideWithLowerLevel() {
+        LogStorage logging = new LogStorage();
+        Logger parent = logging.logger("some");
+        Logger log = parent.child("path");
+
+        // Note: Default log level is warning
+        parent.setLevel(LogLevel.INFO);
+        log.error("An error");
+        log.warn("A warning");
+        log.info("An info message");
+        log.debug("A debug message").join();
+        assertEquals(3, logging.numberOfMessages);
+
+        logging.resetCounter();
+
+        log.setLevel(LogLevel.WARN);
+        log.error("An error");
+        log.warn("A warning");
+        log.info("An info message");
+        log.debug("A debug message").join();
+        assertEquals(2, logging.numberOfMessages);
+    }
+}

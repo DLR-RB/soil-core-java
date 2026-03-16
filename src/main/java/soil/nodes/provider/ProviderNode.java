@@ -33,7 +33,7 @@ public interface ProviderNode extends TreeNode {
 
     // MARK: Get
 
-    default CompletableFuture<Boolean> isNull() {
+    default @NotNull CompletableFuture<@Nullable Boolean> isNull() {
         return currentValue().thenApply(value -> {
             if (value == null) {
                 return null;
@@ -43,13 +43,16 @@ public interface ProviderNode extends TreeNode {
     }
 
     /** Get the current value */
-    default CompletableFuture<@Nullable Value>currentValue() {
+    default @NotNull CompletableFuture<@Nullable Value>currentValue() {
         return currentSample().thenApply(sample -> {
+            if (sample == null) {
+                return null;
+            }
             return sample.value();
         });
     }
 
-    default CompletableFuture<@Nullable Sample> currentSample() {
+    default @NotNull CompletableFuture<@Nullable Sample> currentSample() {
         return provider().currentSample(path());
     }
 
@@ -60,7 +63,7 @@ public interface ProviderNode extends TreeNode {
      * @param beforeOrAt The instant for which to get the value of the node.
      * @return The sample containing the value of the node at the given time.
      */
-    default CompletableFuture<Sample> sample(Instant beforeOrAt) {
+    default @NotNull CompletableFuture<@Nullable Sample> sample(@Nullable Instant beforeOrAt) {
         return provider().sample(path(), beforeOrAt);
     }
 
@@ -69,7 +72,7 @@ public interface ProviderNode extends TreeNode {
      * @param depth The maximum depth of the sub-tree to include
      * @return The specified sub-tree at the current point in time.
      */
-    default CompletableFuture<SampleTree> currentTree(@Nullable Long depth) {
+    default @NotNull CompletableFuture<@NotNull SampleTree> currentTree(@Nullable Long depth) {
         return provider().tree(path(), null, Instant.now(), depth, 1l);
     }
 
@@ -77,7 +80,7 @@ public interface ProviderNode extends TreeNode {
      * Get the current values of a path, including all sub-paths.
      * @return The full sub-tree at the current point in time.
      */
-    default CompletableFuture<SampleTree> currentTree() {
+    default @NotNull CompletableFuture<SampleTree> currentTree() {
         return currentTree(null);
     }
 
@@ -86,7 +89,7 @@ public interface ProviderNode extends TreeNode {
      * @param name The name of the child.
      * @return The node representing the child.
      */
-    default ProviderNode child(String name) {
+    default @NotNull ProviderNode child(@NotNull String name) {
         return new DefaultProviderNode(provider(), path().appending(name));
     }
 
@@ -97,7 +100,7 @@ public interface ProviderNode extends TreeNode {
      * @param name The name of the child
      * @return The integer node
      */
-    default IntProviderNode intChild(@NotNull String name) {
+    default @NotNull IntProviderNode intChild(@NotNull String name) {
         return new DefaultIntProviderNode(provider(), path().appending(name));
     }
 
@@ -106,7 +109,7 @@ public interface ProviderNode extends TreeNode {
      * @param name The name of the child
      * @return The double node
      */
-    default DoubleProviderNode doubleChild(@NotNull String name) {
+    default @NotNull DoubleProviderNode doubleChild(@NotNull String name) {
         return new DefaultDoubleProviderNode(provider(), path().appending(name));
     }
 
@@ -115,7 +118,7 @@ public interface ProviderNode extends TreeNode {
      * @param name The name of the child
      * @return The string node
      */
-    default StringProviderNode stringChild(@NotNull String name) {
+    default @NotNull StringProviderNode stringChild(@NotNull String name) {
         return new DefaultStringProviderNode(provider(), path().appending(name));
     }
 
@@ -133,7 +136,7 @@ public interface ProviderNode extends TreeNode {
      * @param name The name of the child
      * @return The path node
      */
-    default PathProviderNode pathChild(@NotNull String name) {
+    default @NotNull PathProviderNode pathChild(@NotNull String name) {
         return new DefaultPathProviderNode(provider(), path().appending(name));
     }
 }
