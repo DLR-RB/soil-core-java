@@ -5,6 +5,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import soil.components.Observable;
 import soil.components.Receiver;
 import soil.components.Subscription;
@@ -24,7 +27,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
     private final Map<Integer, RemoteSubscriptionData> subscriptions = new HashMap<>();
     private int lastSubscriptionId = 0;
 
-    public RemoteObservable(MessageConnection connection) {
+    public RemoteObservable(@NotNull MessageConnection connection) {
         this.connection = connection;
         connection.setReceiver(this); // Register to receive messages
     }
@@ -38,7 +41,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
 
     // ------------------- Transport layer -------------------
 
-    private void didReceiveData(Message message) {
+    private void didReceiveData(@NotNull Message message) {
         List<Sample> samples = message.allSamples();
         if (samples.isEmpty()) return;
 
@@ -49,13 +52,13 @@ public final class RemoteObservable implements MessageReceiver, Observable {
         }
     }
 
-    private CompletableFuture<Void> send(Message message) {
+    private @NotNull CompletableFuture<Void> send(@NotNull Message message) {
         return connection.send(message); // delegates to connection
     }
 
     // ------------------- Subscription management -------------------
 
-    CompletableFuture<Void> include(Path path, Long depth, int id) {
+    @NotNull CompletableFuture<Void> include(@NotNull Path path,@Nullable Long depth, int id) {
         RemoteSubscriptionData data = subscriptions.get(id);
         if (data == null) {
             return CompletableFuture.completedFuture(null);
@@ -64,7 +67,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
         return send(Message.include(path, depth, id));
     }
 
-    CompletableFuture<Void> exclude(Path path, Long depth, int id) {
+    @NotNull CompletableFuture<Void> exclude(@NotNull Path path, @Nullable Long depth, int id) {
         RemoteSubscriptionData data = subscriptions.get(id);
         if (data == null) {
             return CompletableFuture.completedFuture(null);
@@ -73,7 +76,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
         return send(Message.exclude(path, depth, id));
     }
 
-    CompletableFuture<Void> deleteRules(Path path, Long depth, int id) {
+    @NotNull CompletableFuture<Void> deleteRules(@NotNull Path path, @Nullable Long depth, int id) {
         RemoteSubscriptionData data = subscriptions.get(id);
         if (data == null) {
             return CompletableFuture.completedFuture(null);
@@ -82,7 +85,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
         return send(Message.deleteRules(path, depth, id));
     }
 
-    CompletableFuture<Void> cancel(int id) {
+    @NotNull CompletableFuture<Void> cancel(int id) {
         if (!subscriptions.containsKey(id)) {
             return CompletableFuture.completedFuture(null);
         }
@@ -93,7 +96,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
     // ------------------- MessageReceiver -------------------
 
     @Override
-    public CompletableFuture<Void> didReceive(Message message) {
+    public @NotNull CompletableFuture<Void> didReceive(@NotNull Message message) {
         switch (message.type()) {
             case DATA -> didReceiveData(message);
             case REQUEST, DELETION_REQUEST, SUBSCRIPTION_INCLUSION,
@@ -107,7 +110,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
     // ------------------- Observable -------------------
 
     @Override
-    public Subscription subscribe(Receiver receiver) {
+    public @NotNull Subscription subscribe(@NotNull Receiver receiver) {
         int id = nextSubscriptionId();
         RemoteSubscriptionData data = new RemoteSubscriptionData(id, receiver, this);
         subscriptions.put(id, data);
@@ -132,30 +135,30 @@ public final class RemoteObservable implements MessageReceiver, Observable {
 
     public static final class RemoteSubscription implements Subscription {
         private final int id;
-        private final RemoteObservable manager;
+        private final @NotNull RemoteObservable manager;
 
-        public RemoteSubscription(int id, RemoteObservable manager) {
+        public RemoteSubscription(int id, @NotNull RemoteObservable manager) {
             this.id = id;
             this.manager = manager;
         }
 
         @Override
-        public CompletableFuture<Void> include(Path path, Long depth) {
+        public @NotNull CompletableFuture<Void> include(@NotNull Path path, @Nullable Long depth) {
             return manager.include(path, depth, id);
         }
 
         @Override
-        public CompletableFuture<Void> exclude(Path path, Long depth) {
+        public @NotNull CompletableFuture<Void> exclude(@NotNull Path path, @Nullable Long depth) {
             return manager.exclude(path, depth, id);
         }
 
         @Override
-        public CompletableFuture<Void> deleteRules(Path path, Long depth) {
+        public @NotNull CompletableFuture<Void> deleteRules(@NotNull Path path, @Nullable Long depth) {
             return manager.deleteRules(path, depth, id);
         }
 
         @Override
-        public CompletableFuture<Void> cancel() {
+        public @NotNull CompletableFuture<Void> cancel() {
             return manager.cancel(id);
         }
     }

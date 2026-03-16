@@ -4,6 +4,8 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.jetbrains.annotations.NotNull;
+
 import soil.components.Observable;
 import soil.components.Receiver;
 import soil.components.Subscription;
@@ -21,13 +23,13 @@ import soil.transport.MessageReceiver;
 public class HostedObservable implements MessageReceiver, Receiver {
 
     /** The component being observed */
-    private final Observable observable;
+    private final @NotNull Observable observable;
 
     /** The connection used to expose the observable */
-    private final MessageConnection connection;
+    private final @NotNull MessageConnection connection;
 
     /** Subscriptions keyed by subscription id */
-    private final Map<Long, Subscription> subscriptions = new ConcurrentHashMap<>();
+    private final @NotNull Map<Long, Subscription> subscriptions = new ConcurrentHashMap<>();
 
     /**
      * Create a hosted observable over a connection.
@@ -35,7 +37,7 @@ public class HostedObservable implements MessageReceiver, Receiver {
      * @param observable The component to expose
      * @param connection The transport connection to use
      */
-    public HostedObservable(Observable observable, MessageConnection connection) {
+    public HostedObservable(@NotNull Observable observable, @NotNull MessageConnection connection) {
         this.observable = observable;
         this.connection = connection;
 
@@ -50,7 +52,7 @@ public class HostedObservable implements MessageReceiver, Receiver {
      *
      * @param request The subscription request message
      */
-    private CompletableFuture<Void> handleSubscriptionRequest(Message request) {
+    private @NotNull CompletableFuture<Void> handleSubscriptionRequest(@NotNull Message request) {
         return CompletableFuture.runAsync(() -> {
             Subscription subscription = getOrCreateSubscription(request.id() != null ? request.id() : 0);
             switch (request.type()) {
@@ -70,7 +72,7 @@ public class HostedObservable implements MessageReceiver, Receiver {
      * @param id The subscription id
      * @return The existing or newly created subscription
      */
-    private Subscription getOrCreateSubscription(long id) {
+    private @NotNull Subscription getOrCreateSubscription(long id) {
         Subscription subscription = subscriptions.get(id);
         if (subscription != null) {
             return subscription;
@@ -88,7 +90,7 @@ public class HostedObservable implements MessageReceiver, Receiver {
     // ---------------- MessageReceiver ----------------
 
     @Override
-    public CompletableFuture<Void> didReceive(Message message) {
+    public @NotNull CompletableFuture<Void> didReceive(@NotNull Message message) {
         switch (message.type()) {
             case DATA, REQUEST, DELETION_REQUEST: return CompletableFuture.completedFuture(null);
             case SUBSCRIPTION_INCLUSION, SUBSCRIPTION_EXCLUSION, SUBSCRIPTION_DELETION:
@@ -111,7 +113,7 @@ public class HostedObservable implements MessageReceiver, Receiver {
      * @return A future that can be awaited for completion of the transmission
      */
     @Override
-    public CompletableFuture<Void> receive(List<Sample> samples, Path path) {
+    public @NotNull CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {
         return connection.receive(samples, path);
     }
 }

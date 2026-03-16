@@ -43,7 +43,7 @@ public interface Provider {
      * @param limitPerNode The maximum number of samples for each node in the tree
      * @return The requested tree
      */
-    CompletableFuture<@NotNull SampleTree> tree(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode);
+    @NotNull CompletableFuture<@NotNull SampleTree> tree(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode);
 
     /**
      * Get the values of a path at a specific point in time, including sub-paths.
@@ -52,7 +52,7 @@ public interface Provider {
      * @param depth The maximum depth of the sub-tree
      * @return The full sub-tree at the path with the samples that were most recent at the specified time.
      */
-    default CompletableFuture<@NotNull SampleTree> tree(@NotNull Path path, @Nullable Instant beforeOrAt, @Nullable Long depth) {
+    default @NotNull CompletableFuture<@NotNull SampleTree> tree(@NotNull Path path, @Nullable Instant beforeOrAt, @Nullable Long depth) {
         return tree(path, null, beforeOrAt, depth,1l);
     }
 
@@ -62,7 +62,7 @@ public interface Provider {
      * @param beforeOrAt The point in time of interest
      * @return The full sub-tree at the path with the samples that were most recent at the specified time.
      */
-    default CompletableFuture<@NotNull SampleTree> tree(@NotNull Path path, @Nullable Instant beforeOrAt) {
+    default @NotNull CompletableFuture<@NotNull SampleTree> tree(@NotNull Path path, @Nullable Instant beforeOrAt) {
         return tree(path, beforeOrAt, null);
     }
 
@@ -81,7 +81,7 @@ public interface Provider {
      * @param limit The maximum number of values to return (defaults to `nil`, e.g. no limit), applied in sort order
      * @return The values in the range, limit to the maximum count
      */
-    default CompletableFuture<@NotNull List<Sample>> samples(
+    default @NotNull CompletableFuture<@NotNull List<Sample>> samples(
         @NotNull Path path,
         @Nullable Instant start,
         @Nullable Instant end,
@@ -94,7 +94,7 @@ public interface Provider {
     /**
      * Overloads for default parameters
      */
-    default CompletableFuture<@Nullable List<Sample>> samples(@NotNull Path path) {
+    default @NotNull CompletableFuture<@Nullable List<Sample>> samples(@NotNull Path path) {
         return samples(path, null, null, null);
     }
 
@@ -112,7 +112,7 @@ public interface Provider {
      * @param end The end of the requested interval (inclusive, `null` indicates to end of time)
      * @return The values in the range, limit to the maximum count
      */
-    default CompletableFuture<@Nullable List<Sample>> samples(@NotNull Path path, @Nullable Instant start, @Nullable Instant end) {
+    default @NotNull CompletableFuture<@Nullable List<Sample>> samples(@NotNull Path path, @Nullable Instant start, @Nullable Instant end) {
         return samples(path, start, end, null);
     }
 
@@ -124,7 +124,7 @@ public interface Provider {
      * @param beforeOrAt The instant for which to get the value at the path.
      * @return The sample containing the value of the path at the given time.
      */
-    default CompletableFuture<@Nullable Sample> sample(@NotNull Path path, @Nullable Instant beforeOrAt) {
+    default @NotNull CompletableFuture<@Nullable Sample> sample(@NotNull Path path, @Nullable Instant beforeOrAt) {
         return tree(path, null, beforeOrAt, 0l, 1l).thenApply(tree -> {
             List<Sample> samples = tree.samples();
             return samples.isEmpty() ? null : samples.getFirst();
@@ -134,7 +134,7 @@ public interface Provider {
     /**
      * Get the current value for a path.
      */
-    default CompletableFuture<@Nullable Sample> currentSample(@NotNull Path path) {
+    default @NotNull CompletableFuture<@Nullable Sample> currentSample(@NotNull Path path) {
         return sample(path, Instant.now());
     }
 
@@ -144,7 +144,7 @@ public interface Provider {
      * @param depth The maximum depth of the sub-tree to include
      * @return The specified sub-tree at the current point in time.
      */
-    default CompletableFuture<@NotNull SampleTree> currentTree(@NotNull Path path, @Nullable Long depth) {
+    default @NotNull CompletableFuture<@NotNull SampleTree> currentTree(@NotNull Path path, @Nullable Long depth) {
         return tree(path, null, Instant.now(), depth, 1l);
     }
 
@@ -152,41 +152,41 @@ public interface Provider {
      * Get the current values of a path, including all sub-paths.
      * @return The full sub-tree at the current point in time.
      */
-    default CompletableFuture<@NotNull SampleTree> currentTree(@NotNull Path path) {
+    default @NotNull CompletableFuture<@NotNull SampleTree> currentTree(@NotNull Path path) {
         return currentTree(path, null);
     }
 
     // MARK: Nodes
 
-    default ProviderNode at(@NotNull Path path) {
+    default @NotNull ProviderNode at(@NotNull Path path) {
         return new DefaultProviderNode(this, path);
     }
 
-    default ProviderNode at(String... elements) {
+    default @NotNull ProviderNode at(String... elements) {
         return at(Path.of(elements));
     }
 
-    default ProviderNode root() {
+    default @NotNull ProviderNode root() {
         return at(new Path());
     }
 
-    default IntProviderNode intNode(@NotNull String... elements) {
+    default @NotNull IntProviderNode intNode(@NotNull String... elements) {
         return new DefaultIntProviderNode(this, Path.of(elements));
     }
 
-    default DoubleProviderNode doubleNode(@NotNull String... elements) {
+    default @NotNull DoubleProviderNode doubleNode(@NotNull String... elements) {
         return new DefaultDoubleProviderNode(this, Path.of(elements));
     }
 
-    default StringProviderNode stringNode(@NotNull String... elements) {
+    default @NotNull StringProviderNode stringNode(@NotNull String... elements) {
         return new DefaultStringProviderNode(this, Path.of(elements));
     }
 
-    default DataProviderNode dataNode(@NotNull String... elements) {
+    default @NotNull DataProviderNode dataNode(@NotNull String... elements) {
         return new DefaultDataProviderNode(this, Path.of(elements));
     }
 
-    default PathProviderNode pathNode(@NotNull String... elements) {
+    default @NotNull PathProviderNode pathNode(@NotNull String... elements) {
         return new DefaultPathProviderNode(this, Path.of(elements));
     }
 }

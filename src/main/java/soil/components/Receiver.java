@@ -49,7 +49,7 @@ public interface Receiver {
      * @param path the path associated with the samples
      * @return a future that can be awaited for completion of the reception
      */
-    CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path);
+    @NotNull CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path);
 
     /**
      * Receive a tree of samples.
@@ -61,7 +61,7 @@ public interface Receiver {
      * @param path The root path of the tree
      * @return A request handle to wait until the tree is stored
      */
-    default CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
+    default @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
         return CompletableFuture.runAsync(() -> {
             // Insert samples at this node
             if (!tree.samples().isEmpty()) {
@@ -84,14 +84,14 @@ public interface Receiver {
      * @param timestamp The timestamp associated with the value.
      * @return A request handle.
      */
-    default CompletableFuture<Void> receive(@NotNull Value value, @NotNull Path path, @NotNull Instant timestamp) {
+    default @NotNull CompletableFuture<Void> receive(@NotNull Value value, @NotNull Path path, @NotNull Instant timestamp) {
         return receive(new Sample(value, timestamp), path);
     }
 
     /**
      * Overload with default timestamp = current().
      */
-    default CompletableFuture<Void> receive(@NotNull Value value, @NotNull Path path) {
+    default @NotNull CompletableFuture<Void> receive(@NotNull Value value, @NotNull Path path) {
         return receive(value, path, Instant.now());
     }
 
@@ -102,41 +102,41 @@ public interface Receiver {
      * @param path   The path of the value.
      * @return A request handle.
      */
-    default CompletableFuture<Void> receive(@NotNull Sample sample, @NotNull Path path) {
+    default @NotNull CompletableFuture<Void> receive(@NotNull Sample sample, @NotNull Path path) {
         return receive(List.of(sample), path);
     }
 
     // MARK: Nodes
 
-    default ReceiverNode at(Path path) {
+    default @NotNull ReceiverNode at(Path path) {
         return new DefaultReceiverNode(this, path);
     }
 
-    default ReceiverNode at(String... elements) {
+    default @NotNull ReceiverNode at(String... elements) {
         return at(Path.of(elements));
     }
 
-    default ReceiverNode root() {
+    default @NotNull ReceiverNode root() {
         return at(new Path());
     }
 
-    default IntReceiverNode intNode(@NotNull String... elements) {
+    default @NotNull IntReceiverNode intNode(@NotNull String... elements) {
         return new DefaultIntReceiverNode(this, Path.of(elements));
     }
 
-    default DoubleReceiverNode doubleNode(@NotNull String... elements) {
+    default @NotNull DoubleReceiverNode doubleNode(@NotNull String... elements) {
         return new DefaultDoubleReceiverNode(this, Path.of(elements));
     }
 
-    default StringReceiverNode stringNode(@NotNull String... elements) {
+    default @NotNull StringReceiverNode stringNode(@NotNull String... elements) {
         return new DefaultStringReceiverNode(this, Path.of(elements));
     }
 
-    default DataReceiverNode dataNode(@NotNull String... elements) {
+    default @NotNull DataReceiverNode dataNode(@NotNull String... elements) {
         return new DefaultDataReceiverNode(this, Path.of(elements));
     }
 
-    default PathReceiverNode pathNode(@NotNull String... elements) {
+    default @NotNull PathReceiverNode pathNode(@NotNull String... elements) {
         return new DefaultPathReceiverNode(this, Path.of(elements));
     }
 
@@ -151,11 +151,11 @@ public interface Receiver {
      * @param path The path under which the logs should be saved
      * @return The logger for the path
      */
-    default Logger logger(@NotNull LogLevel level, @NotNull String... path) {
+    default @NotNull Logger logger(@NotNull LogLevel level, @NotNull String... path) {
         return new DefaultLogger(Path.of(path), this, level);
     }
 
-    default Logger logger(@NotNull LogLevel level, @NotNull Path path) {
+    default @NotNull Logger logger(@NotNull LogLevel level, @NotNull Path path) {
         return new DefaultLogger(path, this, level);
     }
 }

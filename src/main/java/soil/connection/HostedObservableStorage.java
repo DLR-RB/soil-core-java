@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import soil.components.ObservableStorage;
 import soil.components.Storage;
@@ -25,10 +26,10 @@ import soil.transport.MessageReceiver;
 public class HostedObservableStorage implements MessageReceiver, Storage {
 
     /** The observable exposed over the connection */
-    private final HostedObservable observable;
+    private final @NotNull HostedObservable observable;
 
     /** The storage exposed over the connection */
-    private final HostedStorage storage;
+    private final @NotNull HostedStorage storage;
 
     /**
      * Host an observable storage over a connection.
@@ -36,7 +37,7 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
      * @param observable The observable storage to expose
      * @param connection The connection over which the storage should be exposed
      */
-    public HostedObservableStorage(ObservableStorage observable, MessageConnection connection) {
+    public HostedObservableStorage(@NotNull ObservableStorage observable, @NotNull MessageConnection connection) {
         this.observable = new HostedObservable(observable, connection);
         this.storage = new HostedStorage(observable, connection);
 
@@ -64,7 +65,7 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
      *         has been fully processed.
      */
     @Override
-    public CompletableFuture<Void> didReceive(Message message) {
+    public @NotNull CompletableFuture<Void> didReceive(@NotNull Message message) {
         return switch (message.type()) {
             case DATA, REQUEST, DELETION_REQUEST -> storage.didReceive(message);
             case SUBSCRIPTION_INCLUSION, SUBSCRIPTION_EXCLUSION, SUBSCRIPTION_DELETION ->
@@ -84,7 +85,7 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
      * @param path the path associated with the samples
      * @return A future to wait until the samples are sent.
      */
-    public CompletableFuture<Void> send(@NotNull List<Sample> samples, @NotNull Path path) {
+    public @NotNull CompletableFuture<Void> send(@NotNull List<Sample> samples, @NotNull Path path) {
         return observable.receive(samples, path);
     }
 
@@ -98,7 +99,7 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
      * @param path the path associated with the samples
      * @return A future to wait until the samples are sent.
      */
-    public CompletableFuture<Void> send(@NotNull SampleTree tree, @NotNull Path path) {
+    public @NotNull CompletableFuture<Void> send(@NotNull SampleTree tree, @NotNull Path path) {
         return observable.receive(tree, path);
     }
 
@@ -110,7 +111,7 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
      * @param timestamp The timestamp associated with the value.
      * @return A future to await completion
      */
-    CompletableFuture<Void> send(@NotNull Value value, @NotNull Path path, @NotNull Instant timestamp) {
+    public @NotNull CompletableFuture<Void> send(@NotNull Value value, @NotNull Path path, @NotNull Instant timestamp) {
         return receive(new Sample(value, timestamp), path);
     }
 
@@ -120,7 +121,7 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
      * @param path      The path of the value.
      * @return A future to await completion
      */
-    CompletableFuture<Void> send(@NotNull Value value, @NotNull Path path) {
+    public @NotNull CompletableFuture<Void> send(@NotNull Value value, @NotNull Path path) {
         return receive(value, path, Instant.now());
     }
 
@@ -131,7 +132,7 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
      * @param path   The path of the value.
      * @return A future to await completion
      */
-    CompletableFuture<Void> send(@NotNull Sample sample, @NotNull Path path) {
+    public @NotNull CompletableFuture<Void> send(@NotNull Sample sample, @NotNull Path path) {
         return receive(List.of(sample), path);
     }
 
@@ -147,7 +148,7 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
      * @return A future to wait until the samples are stored and subscriptions are checked.
      */
     @Override
-    public CompletableFuture<Void> receive(List<Sample> samples, Path path) {
+    public @NotNull CompletableFuture<Void> receive(List<Sample> samples, @NotNull Path path) {
         // We only forward the data to the storage,
         // since the storage will forward the data to triggered subscriptions,
         // which will in turn send the data over the connection.
@@ -165,7 +166,7 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
      * @return A future to wait until the tree is stored and subscriptions are checked
      */
     @Override
-    public CompletableFuture<Void> receive(SampleTree tree, Path path) {
+    public @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
         // We only forward the data to the storage,
         // since the storage will forward the data to triggered subscriptions,
         // which will in turn send the data over the connection.
@@ -173,13 +174,13 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
     }
 
     @Override
-    public CompletableFuture<SampleTree> tree(Path path, Instant start, Instant end, Long depth, Long limitPerNode) {
+    public @NotNull CompletableFuture<SampleTree> tree(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
         // The hosted observable does not care about retrieval from storage
         return storage.tree(path, start, end, depth, limitPerNode);
     }
 
     @Override
-    public CompletableFuture<Void> delete(Path path, Instant start, Instant end, Long depth) {
+    public @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
         // The hosted observable does not care about deletion
         return storage.delete(path, start, end, depth);
     }

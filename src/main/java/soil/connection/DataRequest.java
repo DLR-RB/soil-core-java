@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.jetbrains.annotations.NotNull;
+
 import soil.primitives.Message;
 import soil.primitives.MutableSampleTree;
 import soil.primitives.Path;
@@ -97,7 +99,7 @@ public final class DataRequest {
     /**
      * Restrict samples to the requested interval.
      */
-    private List<Sample> limit(List<Sample> samples) {
+    private @NotNull List<Sample> limit(List<Sample> samples) {
         if (start == null) {
             if (end == null) return samples;
             return samples.stream().filter(s -> s.timestamp().compareTo(end) <= 0).toList();

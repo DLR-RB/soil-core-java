@@ -2,6 +2,8 @@ package soil.components;
 
 import java.util.concurrent.CompletableFuture;
 
+import org.jetbrains.annotations.NotNull;
+
 import  soil.primitives.Path;
 
 /**
@@ -20,7 +22,7 @@ public interface Subscription {
      * @param depth the depth of the inclusion; null indicates the full sub-tree
      * @return a request handle that can be used to wait until inclusion is complete
      */
-    CompletableFuture<Void> include(Path path, Long depth);
+    @NotNull CompletableFuture<Void> include(Path path, Long depth);
 
     /**
      * Exclude a path from the subscription.
@@ -29,7 +31,7 @@ public interface Subscription {
      * @param depth the depth of the exclusion; null indicates the full sub-tree
      * @return a request handle that can be used to wait until exclusion is complete
      */
-    CompletableFuture<Void> exclude(Path path, Long depth);
+    @NotNull CompletableFuture<Void> exclude(Path path, Long depth);
 
     /**
      * Delete subscription rules at a path with a given depth.
@@ -38,12 +40,12 @@ public interface Subscription {
      * @param depth the depth of the deletion
      * @return a request handle that can be used to wait until the deletion is complete
      */
-    CompletableFuture<Void> deleteRules(Path path, Long depth);
+    @NotNull CompletableFuture<Void> deleteRules(Path path, Long depth);
 
     /**
      * Cancel the subscription.
      *
      * @return a request handle that can be used to wait until cancellation is complete
      */
-    CompletableFuture<Void> cancel();
+    @NotNull CompletableFuture<Void> cancel();
 }

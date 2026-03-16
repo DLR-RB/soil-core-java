@@ -3,6 +3,8 @@ package soil.connection;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
+import org.jetbrains.annotations.NotNull;
+
 import soil.primitives.Message;
 
 /**
@@ -23,7 +25,7 @@ public final class RemoteDataRequests {
      * @param id      The unique request ID
      * @param request The new request
      */
-    public void add(long id, DataRequest request) {
+    public void add(long id, @NotNull DataRequest request) {
         DataRequest previous = activeRequests.put(id, request);
         if (previous != null) {
             previous.finish();
@@ -40,7 +42,7 @@ public final class RemoteDataRequests {
      * @param response The message to process
      * @return true if a matching request was updated
      */
-    public boolean didReceive(Message response) {
+    public boolean didReceive(@NotNull Message response) {
         Long id = response.id();
         if (id == null) {
             return false; // No request ID, ignore message

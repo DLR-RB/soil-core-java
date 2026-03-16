@@ -1,5 +1,7 @@
 package soil.components;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * A component that tracks and responds to subscriptions.
  *
@@ -20,5 +22,5 @@ public interface Observable {
      * @param receiver the receiver of data matching the subscription
      * @return a CompletableFuture that completes with the created Subscription
      */
-    Subscription subscribe(Receiver receiver);
+    @NotNull Subscription subscribe(Receiver receiver);
 }

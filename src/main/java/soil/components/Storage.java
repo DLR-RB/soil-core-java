@@ -36,14 +36,14 @@ public interface Storage extends Provider, Receiver {
      * @param depth The number of levels to include for deletion below the given path, `null` means the full sub-tree.
      * @return A future that can be awaited for completion.
      */
-    CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth);
+    @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth);
 
     /**
      * Delete all history for a path.
      * @param path The path of the node targeted for the delete.
      * @return A future that can be awaited for completion.
      */
-    default CompletableFuture<Void> deleteHistory(@NotNull Path path) {
+    default @NotNull CompletableFuture<Void> deleteHistory(@NotNull Path path) {
         return delete(path, null, null, 0L);
     }
 
@@ -52,41 +52,41 @@ public interface Storage extends Provider, Receiver {
      * @param path The path of the node targeted for the delete.
      * @return A future that can be awaited for completion.
      */
-    default CompletableFuture<Void> deleteTree(@NotNull Path path) {
+    default @NotNull CompletableFuture<Void> deleteTree(@NotNull Path path) {
         return delete(path, null, null, null);
     }
 
     // MARK: Nodes
 
-    default StorageNode at(Path path) {
+    default @NotNull StorageNode at(Path path) {
         return new DefaultStorageNode(this, path);
     }
 
-    default StorageNode at(String... elements) {
+    default @NotNull StorageNode at(String... elements) {
         return at(Path.of(elements));
     }
 
-    default StorageNode root() {
+    default @NotNull StorageNode root() {
         return at(new Path());
     }
 
-    default IntStorageNode intNode(@NotNull String... elements) {
+    default @NotNull IntStorageNode intNode(@NotNull String... elements) {
         return new DefaultIntStorageNode(this, Path.of(elements));
     }
 
-    default DoubleStorageNode doubleNode(@NotNull String... elements) {
+    default @NotNull DoubleStorageNode doubleNode(@NotNull String... elements) {
         return new DefaultDoubleStorageNode(this, Path.of(elements));
     }
 
-    default StringStorageNode stringNode(@NotNull String... elements) {
+    default @NotNull StringStorageNode stringNode(@NotNull String... elements) {
         return new DefaultStringStorageNode(this, Path.of(elements));
     }
 
-    default DataStorageNode dataNode(@NotNull String... elements) {
+    default @NotNull DataStorageNode dataNode(@NotNull String... elements) {
         return new DefaultDataStorageNode(this, Path.of(elements));
     }
 
-    default PathStorageNode pathNode(@NotNull String... elements) {
+    default @NotNull PathStorageNode pathNode(@NotNull String... elements) {
         return new DefaultPathStorageNode(this, Path.of(elements));
     }
 
@@ -102,7 +102,7 @@ public interface Storage extends Provider, Receiver {
      * @param path The path under which the logs should be saved
      * @return The logger for the path
      */
-    default Logger logger(@NotNull String... path) {
+    default @NotNull Logger logger(@NotNull String... path) {
         return logger(Arrays.asList(path));
     }
 
@@ -116,11 +116,11 @@ public interface Storage extends Provider, Receiver {
      * @param path The path under which the logs should be saved
      * @return The logger for the path
      */
-    default Logger logger(@NotNull Path path) {
+    default @NotNull Logger logger(@NotNull Path path) {
         return logger(path.getComponents());
     }
 
-    private Logger logger(@NotNull List<String> path) {
+    private @NotNull Logger logger(@NotNull List<String> path) {
         HierarchicalLogger current = new HierarchicalLogger(this);
         // Create the chain of loggers to allow hierarchical log levels
         for (String component: path) {
