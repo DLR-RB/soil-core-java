@@ -1,6 +1,8 @@
 package soil.nodes.provider.typed;
 
 import java.util.concurrent.CompletableFuture;
+
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import soil.nodes.provider.ProviderNode;
@@ -13,7 +15,7 @@ public interface IntProviderNode extends ProviderNode {
      * If the current value is not an integer, then `null` is returned,
      * even if a previous integer value exists.
      */
-    default CompletableFuture<@Nullable Long> get() {
+    default @NotNull CompletableFuture<@Nullable Long> get() {
         return currentValue().thenApply(value -> {
             return value.integerValue();
         });
