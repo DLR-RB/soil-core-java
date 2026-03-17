@@ -14,6 +14,7 @@ import soil.primitives.Message;
 import soil.primitives.MessageType;
 import soil.primitives.Sample;
 import soil.primitives.Value;
+import soil.transport.json.JsonEncoding;
 import soil.primitives.Path;
 
 
@@ -255,7 +256,7 @@ class JsonEncodingTest {
     @Test
     void testDecodeInvalidDataThrowsIOException() {
         byte[] invalid = "invalid".getBytes();
-        assertThrows(IOException.class, () -> jsonEncoding.decode(invalid));
+        assertThrows(IllegalStateException.class, () -> jsonEncoding.decode(invalid));
     }
 
     @Test

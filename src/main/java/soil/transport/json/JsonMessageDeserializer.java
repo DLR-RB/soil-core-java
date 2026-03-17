@@ -1,10 +1,4 @@
-package soil.transport;
-
-import tools.jackson.core.JacksonException;
-import tools.jackson.core.JsonParser;
-import tools.jackson.core.JsonToken;
-import tools.jackson.databind.DeserializationContext;
-import tools.jackson.databind.ValueDeserializer;
+package soil.transport.json;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -21,24 +15,14 @@ import soil.primitives.Value;
 import soil.primitives.ValueType;
 import soil.primitives.Timestamp;
 
-public class SoilMessageDeserializer extends ValueDeserializer<Message> {
+class JsonMessageDeserializer {
 
-    private @Nullable JsonParser json;
+    private @Nullable JsonDecoder json;
 
-    @Override
-    public Message deserialize(JsonParser p, DeserializationContext ctx) throws JacksonException {
+    public Message deserialize(byte[] data ) {
         // Set th json reference for the other functions
-        json = p;
-        return decode(ctx);
-    }
+        json = new JsonDecoder(data);
 
-    private Message decode(DeserializationContext ctx) {
-
-        // Expect a top-level object
-        if (!json.isExpectedStartObjectToken()) {
-            // Throws
-            ctx.reportInputMismatch(Message.class, "Expected top-level message object");
-        }
         MessageType messageType = MessageType.DATA;
         Path path = new Path();
         ValueType valueType = null;
@@ -50,14 +34,9 @@ public class SoilMessageDeserializer extends ValueDeserializer<Message> {
         Instant end = null;
         Long id = null;
 
-        JsonToken token = json.nextToken(); // Advance to first field
-        while (token != JsonToken.END_OBJECT) {
-
-            if (token != JsonToken.PROPERTY_NAME) {
-                ctx.reportWrongTokenException(handledType(), JsonToken.PROPERTY_NAME, "Expected field name, got " + token);
-            }
-            String fieldName = json.currentName();
-            json.nextToken(); // move to field value
+        json.beginObject();
+        while (json.hasNextField()) {
+            String fieldName = json.nextFieldName();
 
             // Note: if fields are present multiple times, then the last value wins
             switch (fieldName) {
@@ -72,10 +51,8 @@ public class SoilMessageDeserializer extends ValueDeserializer<Message> {
                 case "end" -> end = readInstant();
                 case "id" -> id = readInteger();
                 // Ignore unknown fields
-                default -> json.skipChildren();
+                default -> json.skipValue();
             }
-
-            token = json.nextToken();  // move to next field or END_OBJECT
         }
 
         // Convert value based on value type, and ensure that it matches the provided type
@@ -93,52 +70,48 @@ public class SoilMessageDeserializer extends ValueDeserializer<Message> {
             id);
     }
 
-    private MessageType readType() throws JacksonException {
-        if (json.currentToken() == JsonToken.VALUE_NULL) {
+    private MessageType readType() {
+        if (json.isNull()) {
             return MessageType.DATA;
         }
-        int rawType = json.getIntValue();
-        return MessageType.fromCode(rawType);
+        long rawType = json.readLong();
+        return MessageType.fromCode((int) rawType);
     }
 
-    private Path readPath() throws JacksonException {
-        if (json.currentToken() == JsonToken.VALUE_NULL) {
+    private Path readPath() throws IllegalStateException {
+        if (json.isNull()) {
             return new Path();
         }
-        if (json.currentToken() != JsonToken.START_ARRAY) {
-            throw new IllegalStateException("Unexpected token for field 'path': " + json.currentToken());
-        }
+        json.beginArray();
+
         List<String> components = new ArrayList<>();
-        while (json.nextToken() != JsonToken.END_ARRAY) {
-            components.add(json.getString());
+        while (json.hasNextArrayElement()) {
+            String component = json.readString();
+            components.add(component);
         }
         return new Path(components);
     }
 
-    private Value readValueWithoutType() throws JacksonException {
-        switch (json.currentToken()) {
-            case VALUE_NUMBER_INT, VALUE_NUMBER_FLOAT -> {
-                double value = json.getDoubleValue();
-                return new Value.DoubleValue(value); // Might be converted to integer
-            }
-            case VALUE_STRING -> {
-                String value = json.getString();
-                return new Value.StringValue(value); // Might be converted to data
-            }
-            case VALUE_NULL -> {
-                return new Value.NullValue();
-            }
-            case START_ARRAY -> {
-                Path path = readPath();
-                return new Value.PathValue(path);
-            }
-            default -> {
-                throw new IllegalStateException("Unexpected token for field 'value': " + json.currentToken());
-            }
+    private Value readValueWithoutType() throws IllegalStateException {
+        if (json.isNull()) {
+            return new Value.NullValue();
         }
+        if (json.isString()) {
+            String value = json.readString();
+            return new Value.StringValue(value); // Might be converted to data
+        }
+        if (json.isArrayStart()) {
+            Path path = readPath();
+            return new Value.PathValue(path);
+        }
+        if (json.isObjectStart()) {
+            throw new IllegalStateException("Found object for field 'value'");
+        }
+        double value = json.readDouble();
+        return new Value.DoubleValue(value); // Might be converted to integer
     }
 
-    private Value validateValueWithType(Value value, ValueType type) throws IllegalStateException {
+    private Value validateValueWithType(@Nullable Value value, @Nullable ValueType type) throws IllegalStateException {
         if (type == null) {
             // No type specified, so use the (potentially null) value
             return value;
@@ -159,6 +132,7 @@ public class SoilMessageDeserializer extends ValueDeserializer<Message> {
                     throw new IllegalStateException("Found 'valueType' = DATA, but 'value' is " + value);
                 }
             }
+
             case INTEGER: {
                 if (value instanceof Value.DoubleValue d) {
                     double v = d.value();
@@ -176,6 +150,14 @@ public class SoilMessageDeserializer extends ValueDeserializer<Message> {
                     throw new IllegalStateException("Found 'valueType' = INTEGER, but 'value' is " + value);
                 }
             }
+
+            case NULL: {
+                if (value == null) {
+                    return new Value.NullValue();
+                }
+                throw new IllegalStateException("Found 'valueType' = NULL" + ", but 'value' is not null: " + value);
+            }
+
             default: {
                 // Check that now the value type matches the value, otherwise the type does not fit the encoding.
                 if (type != value.getValueType()) {
@@ -187,55 +169,45 @@ public class SoilMessageDeserializer extends ValueDeserializer<Message> {
     }
 
     private ValueType readValueType() {
-        if (json.currentToken() == JsonToken.VALUE_NULL) {
+        if (json.isNull()) {
             return null;
         }
-        int rawType = json.getIntValue();
+        int rawType = (int) json.readLong();
         return ValueType.fromInt(rawType);
     }
 
-    private Instant readInstant() throws JacksonException {
-        if (json.currentToken() == JsonToken.VALUE_NULL) {
+    private Instant readInstant() throws IllegalStateException {
+        if (json.isNull()) {
             return null;
         }
-        double rawTimestamp = json.getDoubleValue();
+        double rawTimestamp = json.readDouble();
         return Timestamp.fromUnix(rawTimestamp);
     }
 
-    private Long readInteger() throws JacksonException {
-        if (json.currentToken() == JsonToken.VALUE_NULL) {
+    private Long readInteger() throws IllegalStateException {
+        if (json.isNull()) {
             return null;
         }
-        long value = json.getLongValue();
+        long value = json.readLong();
         return Long.valueOf(value);
     }
 
-    private void readSamples(List<Sample> samples) throws JacksonException {
-        if (!json.isExpectedStartArrayToken()) {
-            throw new IllegalStateException("Expected array start for field 'samples', not " + json.currentToken());
-        }
-
-        JsonToken token = json.nextToken(); // Advance to first field
-        while (token != JsonToken.END_ARRAY) {
+    private void readSamples(List<Sample> samples) throws IllegalStateException {
+        json.beginArray();
+        while (json.hasNextArrayElement()) {
             Sample sample = readSample();
             samples.add(sample);
-
-            token = json.nextToken();
         }
     }
 
-    private Sample readSample() throws JacksonException {
-        if (!json.isExpectedStartObjectToken()) {
-            throw new IllegalStateException("Expected object start for element in 'samples', not " + json.currentToken());
-        }
+    private Sample readSample() throws IllegalStateException {
+        json.beginObject();
         ValueType valueType = null;
         Value value = null;
         Instant time = null;
 
-        JsonToken token = json.nextToken(); // Advance to first field
-        while (token != JsonToken.END_OBJECT) {
-            String fieldName = json.currentName();
-            json.nextToken(); // move to field value
+        while (json.hasNextField()) {
+            String fieldName = json.nextFieldName();
 
             // Note: if fields are present multiple times, then the last value wins
             switch (fieldName) {
@@ -243,10 +215,8 @@ public class SoilMessageDeserializer extends ValueDeserializer<Message> {
                 case "type" -> valueType = readValueType();
                 case "time" -> time = readInstant();
                 // Ignore unknown fields
-                default -> json.skipChildren();
+                default -> json.skipValue();
             }
-
-            token = json.nextToken();
         }
 
         // Convert value based on value type, and ensure that it matches the provided type

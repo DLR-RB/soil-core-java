@@ -15,6 +15,7 @@ import soil.socket.TcpSocketServer.ConnectionHandler;
 import soil.socket.SocketStreamConnection;
 import soil.storage.ObservingStorage;
 import soil.stream.SyncByteLengthFraming;
+import soil.transport.json.JsonEncoding;
 import soil.utils.TestStorage;
 
 import java.io.IOException;
