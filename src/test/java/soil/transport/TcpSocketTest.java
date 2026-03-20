@@ -51,7 +51,7 @@ public class TcpSocketTest {
 
             assertTrue(serverHandler.storage.waitForWrite());
             serverHandler.storage.resetWaiting();
-            socket.shutdown();
+            socket.close();
         } catch (IOException e) {
             fail("Failed to create client or write: " + e);
         }
@@ -76,7 +76,7 @@ public class TcpSocketTest {
             Sample f = tree.samples().getFirst();
             assertEquals(f.value(), Value.of(123));
 
-            socket.shutdown();
+            socket.close();
         } catch (IOException e) {
             e.printStackTrace();
         }
