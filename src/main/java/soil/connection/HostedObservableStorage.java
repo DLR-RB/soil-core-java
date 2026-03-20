@@ -8,12 +8,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import soil.components.ObservableStorage;
+import soil.components.Receiver;
 import soil.components.Storage;
 import soil.primitives.Message;
 import soil.primitives.Path;
 import soil.primitives.Sample;
 import soil.primitives.SampleTree;
-import soil.primitives.Value;
 import soil.transport.MessageConnection;
 import soil.transport.MessageReceiver;
 
@@ -45,6 +45,14 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
         connection.setReceiver(this);
     }
 
+    /**
+     * Access the connection to directly send data.
+     * @return The stored message connection over which the observable storage is hosted
+     */
+    public Receiver getConnection() {
+        return observable;
+    }
+
     /** Returns the number of subscriptions currently registered by the component. */
     public int numberOfSubscriptions() {
         return observable.numberOfSubscriptions();
@@ -71,69 +79,6 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
             case SUBSCRIPTION_INCLUSION, SUBSCRIPTION_EXCLUSION, SUBSCRIPTION_DELETION ->
                 observable.didReceive(message);
         };
-    }
-
-    // MARK: Transmission
-
-    /**
-     * Send samples for a path over the connection.
-     *
-     * This function does not forward the data to the underlying storage.
-     * It can be used to send non-observed data to the connected remote.
-     *
-     * @param samples the samples to send
-     * @param path the path associated with the samples
-     * @return A future to wait until the samples are sent.
-     */
-    public @NotNull CompletableFuture<Void> send(@NotNull List<Sample> samples, @NotNull Path path) {
-        return observable.receive(samples, path);
-    }
-
-    /**
-     * Send a tree for a path over the connection.
-     *
-     * This function does not forward the data to the underlying storage.
-     * It can be used to send non-observed data to the connected remote.
-     *
-     * @param tree the tree to send
-     * @param path the path associated with the samples
-     * @return A future to wait until the samples are sent.
-     */
-    public @NotNull CompletableFuture<Void> send(@NotNull SampleTree tree, @NotNull Path path) {
-        return observable.receive(tree, path);
-    }
-
-    /**
-     * Send a value for a path over the connection.
-     *
-     * @param value     The value to store.
-     * @param path      The path of the value.
-     * @param timestamp The timestamp associated with the value.
-     * @return A future to await completion
-     */
-    public @NotNull CompletableFuture<Void> send(@NotNull Value value, @NotNull Path path, @NotNull Instant timestamp) {
-        return receive(new Sample(value, timestamp), path);
-    }
-
-    /**
-     * Send a value for a path with the current time.
-     * @param value     The value to store.
-     * @param path      The path of the value.
-     * @return A future to await completion
-     */
-    public @NotNull CompletableFuture<Void> send(@NotNull Value value, @NotNull Path path) {
-        return receive(value, path, Instant.now());
-    }
-
-    /**
-     * Send a timestamped value for a path.
-     *
-     * @param sample The timestamped value to store.
-     * @param path   The path of the value.
-     * @return A future to await completion
-     */
-    public @NotNull CompletableFuture<Void> send(@NotNull Sample sample, @NotNull Path path) {
-        return receive(List.of(sample), path);
     }
 
     // MARK: Storage

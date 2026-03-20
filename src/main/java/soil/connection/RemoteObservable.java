@@ -32,6 +32,14 @@ public final class RemoteObservable implements MessageReceiver, Observable {
         connection.setReceiver(this); // Register to receive messages
     }
 
+    /**
+     * Access the connection to directly send data.
+     * @return The stored message connection where the observable is connected
+     */
+    public Receiver getConnection() {
+        return connection;
+    }
+
     // ------------------- Subscription ID -------------------
 
     private synchronized int nextSubscriptionId() {
