@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 public class TcpSocketTest {
 
     @Test
-    void testRemoteStorageWriteRead() throws InterruptedException {
+    void testRemoteStorageWriteRead() throws IOException, InterruptedException {
         TcpSocketServer server = new TcpSocketServer(0);
         TestServer serverHandler = new TestServer();
         assertTrue(server.start(serverHandler));
