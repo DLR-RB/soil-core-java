@@ -4,8 +4,9 @@ import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.concurrent.atomic.AtomicBoolean;
-
 import org.jetbrains.annotations.Nullable;
+
+import soil.log.Logger;
 
 /** TCP server exposing each connection as a StreamConnection */
 public class TcpSocketServer {
@@ -14,8 +15,16 @@ public class TcpSocketServer {
     private @Nullable ServerSocket serverSocket;
     private final AtomicBoolean running = new AtomicBoolean(false);
 
+    /// The logger assigned to each new connection
+    private @Nullable Logger defaultConnectionLogger;
+
     public TcpSocketServer(int port) {
+        this(port, null);
+    }
+
+    public TcpSocketServer(int port, @Nullable Logger defaultConnectionLogger) {
         this.requestedPort = port;
+        this.defaultConnectionLogger = defaultConnectionLogger;
     }
 
     /** Returns the actual port the server is listening on */
@@ -55,10 +64,8 @@ public class TcpSocketServer {
      * Start the server on a virtual thread and handle connections via the provided handler.
      * @param handler The handler to call for new client connections
      */
-    public boolean start(ConnectionHandler handler) {
-        if (!start()) {
-            return false;
-        }
+    public boolean start(ConnectionHandler handler) throws IOException {
+        start();
         Thread.startVirtualThread(() -> {
             waitForConnections(handler);
         });
@@ -69,18 +76,12 @@ public class TcpSocketServer {
      * Start the server on a virtual thread and handle connections via the provided handler.
      * @param handler The handler to call for new client connections
      */
-    private boolean start() {
+    private void start() throws IOException {
         if (isRunning()) {
-            return true;
+            return;
         }
-        try {
-            serverSocket = new ServerSocket(requestedPort);
-        } catch (IOException e) {
-            System.out.println("Failed to start server: " + e);
-            return false;
-        }
+        serverSocket = new ServerSocket(requestedPort);
         running.set(true);
-        return true;
     }
 
     /**
@@ -90,10 +91,8 @@ public class TcpSocketServer {
      * The handler will be called with each new connection.
      * The handler must not block, or no additional connections will be accepted until the handler finishes.
      */
-    public void startAndWaitForConnections(ConnectionHandler handler) {
-        if (!start()) {
-            return;
-        }
+    public void startAndWaitForConnections(ConnectionHandler handler) throws IOException {
+        start();
         waitForConnections(handler);
     }
 
@@ -108,7 +107,7 @@ public class TcpSocketServer {
         while (isRunning()) {
             try {
                 Socket socket = serverSocket.accept();
-                SocketStreamConnection connection = new SocketStreamConnection(socket);
+                SocketStreamConnection connection = new SocketStreamConnection(socket, defaultConnectionLogger);
                 handler.onConnection(connection);
             } catch (IOException e) {
                 if (isRunning()) {

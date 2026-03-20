@@ -2,6 +2,8 @@ package soil.stream;
 
 import java.util.List;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * A type that provides framing for binary data streams.
  */
@@ -15,7 +17,7 @@ public interface StreamFraming {
      * @return The encoded message with framing added
      * @throws Exception If the framing information could not be added
      */
-    byte[] encodeForStream(byte[] message);
+    @NotNull byte[] encodeForStream(@NotNull byte[] message);
 
     /**
      * Extract frames with encoded messages from binary stream data.
@@ -24,5 +26,5 @@ public interface StreamFraming {
      * @return The list of messages extracted
      * @throws Exception If the frame decoding fails
      */
-    List<byte[]> processStreamBytes(byte[] data);
+    @NotNull List<@NotNull byte[]> processStreamBytes(@NotNull byte[] data);
 }

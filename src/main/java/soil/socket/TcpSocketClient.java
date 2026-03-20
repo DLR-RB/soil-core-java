@@ -3,6 +3,10 @@ package soil.socket;
 import java.io.IOException;
 import java.net.Socket;
 
+import org.jetbrains.annotations.Nullable;
+
+import soil.log.Logger;
+
 /** TCP client exposing a connected StreamConnection */
 public class TcpSocketClient {
 
@@ -14,8 +18,22 @@ public class TcpSocketClient {
         this.port = port;
     }
 
-    /** Connect to server and return a StreamConnection */
+    /**
+     * Connect to server and get the connection
+     * @return The stream connection for the socket
+     * @throws IOException The error if the connection fails.
+     */
     public SocketStreamConnection connect() throws IOException {
+        return connect(null);
+    }
+
+    /**
+     * Connect to server and get the connection
+     * @param log The logger to use for the connection.
+     * @return The stream connection for the socket
+     * @throws IOException The error if the connection fails.
+     */
+    public SocketStreamConnection connect(@Nullable Logger log) throws IOException {
         Socket socket = new Socket(host, port);
         return new SocketStreamConnection(socket);
     }

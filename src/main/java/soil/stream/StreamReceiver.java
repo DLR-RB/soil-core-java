@@ -1,5 +1,7 @@
 package soil.stream;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * A type that can receive bytes from a binary stream for processing.
  */
@@ -12,5 +14,5 @@ public interface StreamReceiver {
      *
      * @param bytes The received bytes to process
      */
-    void didReceive(byte[] bytes);
+    void didReceive(@NotNull byte[] bytes);
 }

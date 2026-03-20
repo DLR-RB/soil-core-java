@@ -2,6 +2,8 @@ package soil.transport;
 
 import java.util.concurrent.CompletableFuture;
 
+import org.jetbrains.annotations.NotNull;
+
 import soil.primitives.Message;
 
 /**
@@ -26,5 +28,5 @@ public interface MessageReceiver {
      * - Subscription matching
      * - Data decoding
      */
-    CompletableFuture<Void> didReceive(Message message);
+    @NotNull CompletableFuture<Void> didReceive(@NotNull Message message);
 }

@@ -3,6 +3,8 @@ package soil.stream;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.jetbrains.annotations.NotNull;
+
 import soil.transport.ByteRingBuffer;
 
 /**
@@ -24,7 +26,7 @@ public class SyncByteLengthFraming implements StreamFraming {
      * @param syncBytes        The sync bytes used for frames
      * @param maxPayloadLength Maximum length of a message in the frame
      */
-    public SyncByteLengthFraming(byte[] syncBytes, int maxPayloadLength) {
+    public SyncByteLengthFraming(@NotNull byte[] syncBytes, int maxPayloadLength) {
         if (syncBytes == null || syncBytes.length == 0)
             throw new IllegalArgumentException("syncBytes must not be empty");
         if (maxPayloadLength <= 0 || maxPayloadLength > 65_535)
@@ -51,7 +53,7 @@ public class SyncByteLengthFraming implements StreamFraming {
     // StreamFraming implementation
     // --------------------------
     @Override
-    public byte[] encodeForStream(byte[] message) {
+    public @NotNull byte[] encodeForStream(@NotNull byte[] message) {
 
         if (message.length > maxPayloadLength) {
             throw new RuntimeException("Payload too large"); // map to FramingError.payloadTooLarge
@@ -71,7 +73,7 @@ public class SyncByteLengthFraming implements StreamFraming {
     }
 
     @Override
-    public List<byte[]> processStreamBytes(byte[] data) {
+    public @NotNull List<@NotNull byte[]> processStreamBytes(@NotNull byte[] data) {
         ring.add(data);
 
         List<byte[]> messages = new ArrayList<>();

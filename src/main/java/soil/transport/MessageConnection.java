@@ -3,6 +3,9 @@ package soil.transport;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import soil.primitives.Message;
 import soil.primitives.Path;
 import soil.primitives.Sample;
@@ -15,7 +18,7 @@ import soil.components.Receiver;
  * It can both receive samples (as a Receiver) and send messages
  * over an underlying transport mechanism (e.g., sockets, IPC, etc.).
  */
-public interface MessageConnection extends Receiver {
+public interface MessageConnection extends Receiver, Connection {
 
     /**
      * Send a message to the component via the underlying transport layer.
@@ -29,7 +32,7 @@ public interface MessageConnection extends Receiver {
      * transmitted over the transport layer. It does NOT guarantee
      * delivery or processing by the remote component.
      */
-    CompletableFuture<Void> send(Message message);
+    @NotNull CompletableFuture<Void> send(@NotNull Message message);
 
     /**
      * Set the receiver for messages produced by this connection.
@@ -40,7 +43,7 @@ public interface MessageConnection extends Receiver {
      * @param receiver The receiver of incoming messages.
      * @return A future that completes once the receiver is set.
      */
-    void setReceiver(MessageReceiver receiver);
+    void setReceiver(@Nullable MessageReceiver receiver);
 
     // ---------------------------------------------------------------------
     // Default Receiver implementation
@@ -63,7 +66,7 @@ public interface MessageConnection extends Receiver {
      * as possible. Transmission happens asynchronously.
      */
     @Override
-    default CompletableFuture<Void> receive(List<Sample> samples, Path path) {
+    default @NotNull CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {
         Message message = Message.samples(samples, path);
         return send(message);
     }

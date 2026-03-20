@@ -2,6 +2,8 @@ package soil.transport;
 
 import java.util.concurrent.CompletableFuture;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * A type that can receive messages.
  */
@@ -15,5 +17,5 @@ public interface EncodedMessageReceiver {
      * @param data The encoded message to process
      * @return A CompletableFuture representing the asynchronous processing of the message
      */
-    CompletableFuture<Void> didReceive(byte[] data);
+    @NotNull CompletableFuture<Void> didReceive(@NotNull byte[] data);
 }

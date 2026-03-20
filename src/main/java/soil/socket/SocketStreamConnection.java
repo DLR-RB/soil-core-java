@@ -8,6 +8,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import soil.log.Logger;
+import soil.log.NoLogger;
 import soil.stream.StreamConnection;
 import soil.stream.StreamReceiver;
 
@@ -19,9 +24,26 @@ public class SocketStreamConnection implements StreamConnection {
     private final AtomicLong receivedByteCount = new AtomicLong(0);
     private final AtomicLong transmittedByteCount = new AtomicLong(0);
 
+    private @Nullable Runnable onClose;
+    private @Nullable Logger log;
+
     SocketStreamConnection(Socket socket) {
+        this(socket, null);
+    }
+
+    SocketStreamConnection(Socket socket, @Nullable Logger log) {
+        // Use a fake logger if none is provided
+        if (log == null) {
+            this.log = new NoLogger();
+        } else {
+            this.log = log;
+        }
         this.socket = socket;
         startReading();
+    }
+
+    public void setLogger(@NotNull Logger logger) {
+        log = logger;
     }
 
     /**
@@ -33,8 +55,8 @@ public class SocketStreamConnection implements StreamConnection {
      */
     @Override
     public CompletableFuture<Void> send(byte[] bytes) {
-        if (!running.get()) {
-            System.out.println("TCP Client: Connection not open, can't send " + bytes.length + " bytes");
+        if (!isOpen()) {
+            log.error("Connection not open, can't send " + bytes.length + " bytes");
             return CompletableFuture.completedFuture(null);
         }
         return CompletableFuture.runAsync(() -> {
@@ -44,8 +66,7 @@ public class SocketStreamConnection implements StreamConnection {
                 out.flush();
                 transmittedByteCount.addAndGet(bytes.length);
             } catch (IOException e) {
-                System.out.println("Failed to send data over socket: " + e);
-                throw new RuntimeException(e);
+                log.error("Failed to send data over socket: " + e);
             }
         });
     }
@@ -74,31 +95,11 @@ public class SocketStreamConnection implements StreamConnection {
                     }
                 }
             } catch (IOException e) {
-                System.out.println("Failed to read from socket: " + e);
+                log.error("Failed to read from socket: " + e);
+            } finally {
+                close();
             }
-            finally { shutdown(); }
         });
-    }
-
-    /** Gracefully close this connection */
-    public void shutdown() {
-        if (!running.get()) {
-            return;
-        }
-        running.set(false);
-        try {
-            socket.close();
-        } catch (IOException e) {
-            System.out.println("Failed to close socket: " + e);
-        }
-    }
-
-    /**
-     * Indicate if the socket is connected and listening for data.
-     * @return `true`, if the socket is connected and listening.
-     */
-    public boolean isRunning() {
-        return running.get();
     }
 
     /**
@@ -115,5 +116,37 @@ public class SocketStreamConnection implements StreamConnection {
      */
     public long getTransmittedBytes() {
         return transmittedByteCount.get();
+    }
+
+    // MARK: Connection
+
+    /**
+     * Indicate if the socket is connected and listening for data.
+     * @return `true`, if the socket is connected and listening.
+     */
+    @Override
+    public boolean isOpen() {
+        return !socket.isClosed() && socket.isConnected();
+    }
+
+    @Override
+    public void onClose(@Nullable Runnable callback) {
+        onClose = callback;
+    }
+
+    @Override
+    public void close() {
+        if (socket.isClosed()) {
+            return;
+        }
+        try {
+            socket.close();
+        } catch (IOException e) {
+            log.warn("Failed to close socket: " + e);
+        }
+        if (onClose != null) {
+            onClose(onClose);
+            onClose = null;
+        }
     }
 }

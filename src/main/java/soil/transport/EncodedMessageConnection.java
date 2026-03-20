@@ -2,10 +2,13 @@ package soil.transport;
 
 import java.util.concurrent.CompletableFuture;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 /**
  * A connection to a component that transmits and receives encoded messages.
  */
-public interface EncodedMessageConnection {
+public interface EncodedMessageConnection extends Connection {
 
     /**
      * Send a message to the component via the underlying transport layer.
@@ -14,7 +17,7 @@ public interface EncodedMessageConnection {
      * @return A CompletableFuture representing the transmission request.
      *         Note: Does not guarantee delivery, only that the message was transmitted.
      */
-    CompletableFuture<Void> send(byte[] message);
+    @NotNull CompletableFuture<Void> send(@NotNull byte[] message);
 
     /**
      * Set the receiver for encoded messages from this connection.
@@ -22,7 +25,7 @@ public interface EncodedMessageConnection {
      * @param receiver The receiver of the encoded messages coming in over this connection
      * @return A CompletableFuture that completes when the receiver has been set
      */
-    void setReceiver(EncodedMessageReceiver receiver);
+    void setReceiver(@Nullable EncodedMessageReceiver receiver);
 
     /**
      * Convert this connection to a message connection using the provided encoding.
@@ -30,7 +33,7 @@ public interface EncodedMessageConnection {
      * @param encoding The encoding to use for messages over the connection
      * @return A CompletableFuture that completes with the message-based connection
      */
-    default MessageConnection apply(MessageEncoding encoding) {
+    default @NotNull MessageConnection apply(@NotNull MessageEncoding encoding) {
         return new DecodedConnection(this, encoding);
     }
 }

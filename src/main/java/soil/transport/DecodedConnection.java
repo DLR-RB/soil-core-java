@@ -2,6 +2,8 @@ package soil.transport;
 
 import java.util.concurrent.CompletableFuture;
 
+import org.jetbrains.annotations.Nullable;
+
 import soil.primitives.Message;
 
 /**
@@ -52,7 +54,7 @@ public class DecodedConnection implements EncodedMessageReceiver, MessageConnect
         });
     }
 
-    // MessageConnection implementation
+    // MARK: MessageConnection
 
     /**
      * Send a message over the connection asynchronously.
@@ -78,5 +80,22 @@ public class DecodedConnection implements EncodedMessageReceiver, MessageConnect
     @Override
     public void setReceiver(MessageReceiver receiver) {
         this.receiver = receiver;
+    }
+
+    // MARK: Connection
+
+    @Override
+    public void close() {
+        connection.close();
+    }
+
+    @Override
+    public boolean isOpen() {
+        return connection.isOpen();
+    }
+
+    @Override
+    public void onClose(@Nullable Runnable callback) {
+        connection.onClose(callback);
     }
 }

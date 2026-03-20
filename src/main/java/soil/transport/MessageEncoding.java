@@ -1,7 +1,6 @@
 package soil.transport;
 
 import java.io.IOException;
-
 import org.jetbrains.annotations.NotNull;
 
 import soil.primitives.Message;

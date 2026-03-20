@@ -3,6 +3,8 @@ package soil.utils;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.jetbrains.annotations.Nullable;
+
 import soil.stream.StreamConnection;
 import soil.stream.StreamReceiver;
 
@@ -38,6 +40,9 @@ public final class BidirectionalStream {
 
         private final AtomicInteger sentBytes = new AtomicInteger(0);
         private final AtomicInteger receivedBytes = new AtomicInteger(0);
+
+        private boolean isOpen = true;
+        @Nullable Runnable callback;
 
         public Connection() { }
 
@@ -76,6 +81,24 @@ public final class BidirectionalStream {
 
         public int getReceivedBytes() {
             return receivedBytes.get();
+        }
+
+        @Override
+        public boolean isOpen() {
+            return isOpen;
+        }
+
+        @Override
+        public void onClose(@Nullable Runnable callback) {
+            this.callback = callback;
+        }
+
+        @Override
+        public void close() {
+            isOpen = false;
+            if (callback != null) {
+                callback.run();
+            }
         }
     }
 }

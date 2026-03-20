@@ -3,6 +3,8 @@ package soil.utils;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.jetbrains.annotations.Nullable;
+
 import soil.transport.EncodedMessageConnection;
 import soil.transport.EncodedMessageReceiver;
 
@@ -39,8 +41,10 @@ public final class BidirectionalConnection {
         private final AtomicInteger sentMessages = new AtomicInteger(0);
         private final AtomicInteger receivedMessages = new AtomicInteger(0);
 
-        public Connection() { }
+        private boolean isOpen = true;
+        @Nullable Runnable callback;
 
+        public Connection() { }
 
         // --------------------------
         // EncodedMessageConnection implementation
@@ -100,6 +104,24 @@ public final class BidirectionalConnection {
 
         public int getReceivedMessages() {
             return receivedMessages.get();
+        }
+
+        @Override
+        public boolean isOpen() {
+            return isOpen;
+        }
+
+        @Override
+        public void onClose(@Nullable Runnable callback) {
+            this.callback = callback;
+        }
+
+        @Override
+        public void close() {
+            isOpen = false;
+            if (callback != null) {
+                callback.run();
+            }
         }
     }
 }

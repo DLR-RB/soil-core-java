@@ -3,6 +3,8 @@ package soil.stream;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+import org.jetbrains.annotations.Nullable;
+
 import soil.transport.EncodedMessageConnection;
 import soil.transport.EncodedMessageReceiver;
 
@@ -53,9 +55,8 @@ public class DecodedStream implements StreamReceiver, EncodedMessageConnection {
         });
     }
 
-    // --------------------------
-    // StreamReceiver implementation
-    // --------------------------
+    // MARK: StreamReceiver
+
     @Override
     public void didReceive(byte[] bytes) {
         List<byte[]> messages;
@@ -83,9 +84,7 @@ public class DecodedStream implements StreamReceiver, EncodedMessageConnection {
         }
     }
 
-    // --------------------------
-    // EncodedMessageConnection implementation
-    // --------------------------
+    // MARK: EncodedMessageConnection
 
     @Override
     public CompletableFuture<Void> send(byte[] message) {
@@ -95,5 +94,22 @@ public class DecodedStream implements StreamReceiver, EncodedMessageConnection {
     @Override
     public void setReceiver(EncodedMessageReceiver receiver) {
         this.receiver = receiver;
+    }
+
+    // MARK: Connection
+
+    @Override
+    public boolean isOpen() {
+        return stream.isOpen();
+    }
+
+    @Override
+    public void onClose(@Nullable Runnable callback) {
+        stream.onClose(callback);
+    }
+
+    @Override
+    public void close() {
+        stream.close();
     }
 }
