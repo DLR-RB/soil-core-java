@@ -1,5 +1,6 @@
 package soil.utils;
 
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -67,6 +68,8 @@ public final class BidirectionalStream {
             if (receiver != null) {
                 receiver.didReceive(bytes);
             }
+            String s = new String(bytes, StandardCharsets.UTF_8);
+            System.out.println(s);
             receivedBytes.addAndGet(bytes.length);
         }
 

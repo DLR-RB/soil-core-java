@@ -15,6 +15,20 @@ public record MessageTree(
     @NotNull Map<String, MessageTree> children
 ) {
 
+    public MessageTree(@Nullable Value value, @Nullable Instant time, @NotNull List<Sample> samples, @NotNull Map<String, MessageTree> children) {
+        if (value == null && time == null && samples.size() == 1) {
+            Sample sample = samples().getFirst();
+            this.value = sample.value();
+            this.time = sample.timestamp();
+            this.samples = List.of();
+        } else {
+            this.value = value;
+            this.time = time;
+            this.samples = samples;
+        }
+        this.children = children;
+    }
+
     public MessageTree() {
         this(null, null, List.of(), Map.of());
     }

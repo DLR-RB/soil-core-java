@@ -1,5 +1,6 @@
 package soil.transport.json;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
@@ -127,7 +128,8 @@ final class JsonEncoder {
 
     public void writeNumber(double value) {
         addSeparatorIfNeeded();
-        json.append(value);
+        String s = BigDecimal.valueOf(value).toPlainString();
+        json.append(s);
         needsSeparator = true;
     }
 
