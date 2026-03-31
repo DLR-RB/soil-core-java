@@ -6,6 +6,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
+import org.jetbrains.annotations.NotNull;
+
 import soil.components.ObservableStorage;
 import soil.components.Receiver;
 import soil.components.Storage;
@@ -38,7 +40,7 @@ public final class ObservingStorage implements ObservableStorage {
         subscriptions.remove(id);
     }
 
-    // ================= Observable =================
+    // MARK: Observable
 
     @Override
     public StorageSubscription subscribe(Receiver receiver) {
@@ -50,7 +52,23 @@ public final class ObservingStorage implements ObservableStorage {
         return subscription;
     }
 
-    // ================= Storage =================
+    // MARK: Storage
+
+    @Override
+    public CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
+        return CompletableFuture.runAsync(() -> {
+            // Insert samples at this node
+            if (!tree.samples().isEmpty()) {
+                receive(tree.samples(), path).join();
+            }
+
+            // Recursively insert children
+            for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
+                Path childPath = path.appending(entry.getKey());
+                receive(entry.getValue(), childPath).join();
+            }
+        });
+    }
 
     @Override
     public CompletableFuture<Void> receive(List<Sample> samples, Path path) {

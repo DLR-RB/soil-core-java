@@ -90,20 +90,6 @@ public record SampleTree(
     }
 
     // -------------------------------------------------------------------------
-    // Accessors
-    // -------------------------------------------------------------------------
-
-    /** Returns the samples at this node. Immutable. */
-    public List<Sample> getSamples() {
-        return samples;
-    }
-
-    /** Returns the child nodes, indexed by path component. Immutable. */
-    public Map<String, SampleTree> getChildren() {
-        return children;
-    }
-
-    // -------------------------------------------------------------------------
     // Computed properties
     // -------------------------------------------------------------------------
 

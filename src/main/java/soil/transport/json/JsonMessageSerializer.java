@@ -1,11 +1,13 @@
 package soil.transport.json;
 
 import java.util.List;
+import java.util.Map;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import soil.primitives.Message;
+import soil.primitives.MessageTree;
 import soil.primitives.MessageType;
 import soil.primitives.Path;
 import soil.primitives.Sample;
@@ -27,13 +29,11 @@ class JsonMessageSerializer {
 
         writeType(message.type());
         writePath(message.path(), "path");
-        writeValue(message.value(), "valueType");
-        json.writeInstantProperty(message.time(), "time");
-        writeSamples(message.samples());
         json.writeIntegerProperty(message.count(), "count");
         json.writeIntegerProperty(message.depth(), "depth");
         json.writeInstantProperty(message.end(), "end");
         json.writeIntegerProperty(message.id(), "id");
+        writeTreeContent(message.tree());
 
         // End the top-level message
         json.writeEndObject();
@@ -42,6 +42,28 @@ class JsonMessageSerializer {
         byte[] result = json.getBytes();
         json.reset();
         return result;
+    }
+
+    private void writeChildren(Map<String, MessageTree> children) {
+        if (children.isEmpty()) {
+            return;
+        }
+        json.writePropertyForValue("children");
+        json.writeStartObject();
+        children.forEach((name, tree) -> {
+            json.writeEscapedPropertyForValue(name);
+            json.writeStartObject();
+            writeTreeContent(tree);
+            json.writeEndObject();
+        });
+        json.writeEndObject();
+    }
+
+    private void writeTreeContent(MessageTree tree) {
+        writeValue(tree.value(), "valueType");
+        json.writeInstantProperty(tree.time(), "time");
+        writeSamples(tree.samples());
+        writeChildren(tree.children());
     }
 
     private void writeType(MessageType type) {

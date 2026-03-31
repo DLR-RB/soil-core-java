@@ -1,5 +1,5 @@
 package soil.connection;
-import java.util.List;
+
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -11,7 +11,7 @@ import soil.components.Receiver;
 import soil.components.Subscription;
 import soil.primitives.Message;
 import soil.primitives.Path;
-import soil.primitives.Sample;
+import soil.primitives.SampleTree;
 import soil.transport.MessageConnection;
 import soil.transport.MessageReceiver;
 
@@ -45,7 +45,7 @@ public class HostedObservable implements MessageReceiver, Receiver {
         connection.setReceiver(this);
     }
 
-    // ---------------- Subscription handling ----------------
+    // MARK: Subscription handling
 
     /**
      * Handle subscription messages received over the connection.
@@ -87,7 +87,7 @@ public class HostedObservable implements MessageReceiver, Receiver {
         return subscriptions.size();
     }
 
-    // ---------------- MessageReceiver ----------------
+    // MARK: MessageReceiver ----------------
 
     @Override
     public @NotNull CompletableFuture<Void> didReceive(@NotNull Message message) {
@@ -100,20 +100,20 @@ public class HostedObservable implements MessageReceiver, Receiver {
         }
     }
 
-    // ---------------- Receiver ----------------
+    // MARK: Receiver ----------------
 
     /**
-     * Send samples for a path over the connection.
+     * Send a tree for a path over the connection.
      *
      * This function is also called when the hosted observable produces updates for subscriptions,
      * which are linked to the hosted observable.
      *
-     * @param samples the samples to send
-     * @param path the path associated with the samples
+     * @param tree the tree to send
+     * @param path the path associated with the tree
      * @return A future that can be awaited for completion of the transmission
      */
     @Override
-    public @NotNull CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {
-        return connection.receive(samples, path);
+    public @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
+        return connection.receive(tree, path);
     }
 }

@@ -22,9 +22,7 @@ public class InMemoryStorage extends Actor implements Storage {
 
     public InMemoryStorage() { }
 
-    // -----------------------
-    // Async public API
-    // -----------------------
+    // MARK: Receiver
 
     public CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {
         return run(() -> {
@@ -38,6 +36,8 @@ public class InMemoryStorage extends Actor implements Storage {
         });
     }
 
+    // MARK: Provider
+
     public CompletableFuture<SampleTree> tree(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
         return run(() -> {
             MutableSampleTree node = root.existingNode(path);
@@ -47,6 +47,8 @@ public class InMemoryStorage extends Actor implements Storage {
             return node.tree(start, end, depth, limitPerNode);
         });
     }
+
+    // MARK: Storage
 
     public CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
         return run(() -> {
@@ -80,8 +82,8 @@ class MutableSampleTree {
     }
 
     void save(@NotNull SampleTree tree) {
-        save(tree.getSamples());
-        for (Map.Entry<String, SampleTree> entry : tree.getChildren().entrySet()) {
+        save(tree.samples());
+        for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
             child(entry.getKey()).save(entry.getValue());
         }
     }

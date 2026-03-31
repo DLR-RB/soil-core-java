@@ -2,32 +2,45 @@ package soil.primitives;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * A message to transmit between components.
  */
 public record Message(
-    MessageType type,
-    Path path,
-    @Nullable Value value,
-    @Nullable Instant time,
-    List<Sample> samples,
+    @NotNull MessageType type,
+    @NotNull Path path,
+    @NotNull MessageTree tree,
     @Nullable Long count,
     @Nullable Long depth,
     @Nullable Instant end,
     @Nullable Long id
 ) {
 
-    public Message {
-        path = path.copy();
-        // Defensive copy for immutability
-        samples = List.copyOf(samples);
+    public @Nullable Value value() {
+        return tree.value();
+    }
+
+    public @Nullable Instant time() {
+        return tree.time();
+    }
+
+    public @NotNull List<Sample> samples() {
+        return tree.samples();
+    }
+
+    public @Nullable Map<String, MessageTree> children() {
+        return tree.children();
     }
 
     /** Returns the single sample corresponding to `value`, if present */
     @Nullable
     public Sample sample() {
+        Value value = value();
+        Instant time = time();
         if (value == null) {
             return null;
         }
@@ -36,43 +49,31 @@ public record Message(
 
     /** Indicates if the message contains any samples */
     public boolean hasSamples() {
-        return value != null || !samples.isEmpty();
+        return !tree().isEmpty();
     }
 
     /** Returns all samples in the message (not necessarily sorted) */
     public List<Sample> allSamples() {
-        if (value == null) {
-            return samples;
-        }
-        var all = new java.util.ArrayList<Sample>();
-        all.add(new Sample(value, time != null ? time : Instant.now()));
-        all.addAll(samples);
-        return all;
+        return tree.allSamples();
     }
 
     @Override
     public String toString() {
         String result = type + "(path: " + path;
-        if (value != null) {
-            result += " value: " + value;
-        }
-        if (time != null) {
-            result += " time: " + time;
-        }
-        if (!samples.isEmpty()) {
-            result += " samples: " + samples.size();
+        if (tree != null) {
+            result += ", tree: " + tree.contentDescription();
         }
         if (count != null) {
-            result += " count: " + count;
+            result += ", count: " + count;
         }
         if (depth != null) {
-            result += " depth: " + depth;
+            result += ", depth: " + depth;
         }
         if (end != null) {
-            result += " end: " + end;
+            result += ", end: " + end;
         }
         if (id != null) {
-            result += " id: " + id;
+            result += ", id: " + id;
         }
         return result + ")";
     }
@@ -98,9 +99,7 @@ public record Message(
         return new Message(
             MessageType.DATA,
             path,
-            null,
-            timestamp,
-            List.of(),
+            new MessageTree(null, timestamp),
             null,
             null,
             null,
@@ -126,9 +125,7 @@ public record Message(
         return new Message(
             MessageType.DATA,
             path,
-            value,
-            timestamp,
-            List.of(),
+            new MessageTree(value, timestamp),
             totalMessages,
             null,
             null,
@@ -143,9 +140,12 @@ public record Message(
         return value(value, path, null, null, null);
     }
 
-    // ------------------------------------------------------------
-    // Data — Multiple Samples
-    // ------------------------------------------------------------
+    public static Message tree(
+        @NotNull SampleTree tree,
+        @NotNull Path path
+    ) {
+        return new Message(MessageType.DATA, path, MessageTree.from(tree), null, null, null, null);
+    }
 
     /**
      * Create a message transmitting multiple samples.
@@ -159,9 +159,7 @@ public record Message(
         return new Message(
             MessageType.DATA,
             path,
-            null,
-            null,
-            samples,
+            new MessageTree(samples),
             totalMessages,
             null,
             null,
@@ -191,9 +189,7 @@ public record Message(
         return new Message(
             MessageType.REQUEST,
             path,
-            null,
-            start,
-            List.of(),
+            new MessageTree(null, start),
             limit,
             depth,
             end,
@@ -222,9 +218,7 @@ public record Message(
         return new Message(
             MessageType.DELETION_REQUEST,
             path,
-            null,
-            start,
-            List.of(),
+            new MessageTree(null, start),
             null,
             depth,
             end,
@@ -300,9 +294,7 @@ public record Message(
         return new Message(
             type,
             path,
-            null,
-            null,
-            List.of(),
+            MessageTree.empty(),
             null,
             depth,
             null,

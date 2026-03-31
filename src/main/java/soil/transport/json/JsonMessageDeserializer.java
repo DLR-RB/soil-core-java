@@ -3,11 +3,14 @@ package soil.transport.json;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.jetbrains.annotations.Nullable;
 
 import soil.primitives.Message;
+import soil.primitives.MessageTree;
 import soil.primitives.MessageType;
 import soil.primitives.Path;
 import soil.primitives.Sample;
@@ -19,7 +22,7 @@ class JsonMessageDeserializer {
 
     private @Nullable JsonDecoder json;
 
-    public Message deserialize(byte[] data ) {
+    public Message deserialize(byte[] data ) throws IllegalStateException {
         // Set th json reference for the other functions
         json = new JsonDecoder(data);
 
@@ -33,6 +36,7 @@ class JsonMessageDeserializer {
         Long depth = null;
         Instant end = null;
         Long id = null;
+        Map<String, MessageTree> children = Map.of();
 
         json.beginObject();
         while (json.hasNextField()) {
@@ -50,6 +54,7 @@ class JsonMessageDeserializer {
                 case "depth" -> depth = readInteger();
                 case "end" -> end = readInstant();
                 case "id" -> id = readInteger();
+                case "children" -> children = readChildren();
                 // Ignore unknown fields
                 default -> json.skipValue();
             }
@@ -61,13 +66,54 @@ class JsonMessageDeserializer {
         return new Message(
             messageType,
             path,
-            value,
-            time,
-            samples,
+            new MessageTree(value, time, samples, children),
             count,
             depth,
             end,
             id);
+    }
+
+    private Map<String, MessageTree> readChildren() throws IllegalStateException {
+        Map<String, MessageTree> children = new HashMap<>();
+
+        json.beginObject();
+        while (json.hasNextField()) {
+            String name = json.nextFieldName();
+            MessageTree tree = readTree();
+            children.put(name, tree);
+        }
+        if (children.isEmpty()) {
+            return Map.of();
+        }
+        return children;
+
+    }
+
+    private MessageTree readTree() throws IllegalStateException {
+        ValueType valueType = null;
+        Value value = null;
+        Instant time = null;
+        List<Sample> samples = new ArrayList<Sample>();
+        Map<String, MessageTree> children = Map.of();
+
+        json.beginObject();
+        while (json.hasNextField()) {
+            String fieldName = json.nextFieldName();
+
+            // Note: if fields are present multiple times, then the last value wins
+            switch (fieldName) {
+                case "value" -> value = readValueWithoutType();
+                case "valueType" -> valueType = readValueType();
+                case "time" -> time = readInstant();
+                case "samples" -> readSamples(samples);
+                case "children" -> children = readChildren();
+                // Ignore unknown fields
+                default -> json.skipValue();
+            }
+        }
+        // Convert value based on value type, and ensure that it matches the provided type
+        value = validateValueWithType(value, valueType);
+        return new MessageTree(value, time, samples, children);
     }
 
     private MessageType readType() {

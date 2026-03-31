@@ -2,7 +2,6 @@ package soil.components;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.NotNull;
 
@@ -42,38 +41,25 @@ import soil.primitives.Value;
 public interface Receiver {
 
     /**
-     * Receive samples for a path.
-     * Should return immediately; completion can be awaited on the returned future.
-     *
-     * @param samples the samples to store
-     * @param path the path associated with the samples
-     * @return a future that can be awaited for completion of the reception
-     */
-    @NotNull CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path);
-
-    /**
      * Receive a tree of samples.
-     *
-     * This function is implemented with a default function
-     * that traverses the tree and stores all encountered samples.
      *
      * @param tree The tree to store
      * @param path The root path of the tree
      * @return A request handle to wait until the tree is stored
      */
-    default @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
-        return CompletableFuture.runAsync(() -> {
-            // Insert samples at this node
-            if (!tree.samples().isEmpty()) {
-                receive(tree.samples(), path).join();
-            }
+    @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path);
 
-            // Recursively insert children
-            for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
-                Path childPath = path.appending(entry.getKey());
-                receive(entry.getValue(), childPath).join();
-            }
-        });
+    /**
+     * Receive samples for a path.
+     *
+     * The default implementation creates a SampleTree and calls `receive(SampleTree, Path)`.
+     *
+     * @param samples the samples to store
+     * @param path the path associated with the samples
+     * @return a future that can be awaited for completion of the reception
+     */
+    default @NotNull CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {
+        return receive(new SampleTree(samples), path);
     }
 
     /**

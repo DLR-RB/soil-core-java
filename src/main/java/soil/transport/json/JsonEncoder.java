@@ -57,7 +57,7 @@ final class JsonEncoder {
         writeNumber(value.intValue());
     }
 
-    public void writeInstantProperty(Instant time, String property) {
+    public void writeInstantProperty(@Nullable Instant time, String property) {
         if (time == null) {
             return;
         }
@@ -160,5 +160,35 @@ final class JsonEncoder {
         addSeparatorIfNeeded();
         json.append('"').append(property).append('"').append(':');
         // Separator already set to false
+    }
+
+    public void writeEscapedPropertyForValue(String property) {
+        addSeparatorIfNeeded();
+        String escaped = escapeJsonString(property);
+        json.append(escaped).append(':');
+    }
+
+    private static String escapeJsonString(String s) {
+        StringBuilder sb = new StringBuilder();
+        sb.append('"');
+        for (char c : s.toCharArray()) {
+            switch (c) {
+                case '"': sb.append("\\\""); break;
+                case '\\': sb.append("\\\\"); break;
+                case '\b': sb.append("\\b"); break;
+                case '\f': sb.append("\\f"); break;
+                case '\n': sb.append("\\n"); break;
+                case '\r': sb.append("\\r"); break;
+                case '\t': sb.append("\\t"); break;
+                default:
+                    if (c < 0x20) {
+                        sb.append(String.format("\\u%04x", (int)c));
+                    } else {
+                        sb.append(c);
+                    }
+            }
+        }
+        sb.append('"');
+        return sb.toString();
     }
 }

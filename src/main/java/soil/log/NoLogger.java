@@ -1,13 +1,12 @@
 package soil.log;
 
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.NotNull;
 
 import soil.components.Receiver;
 import soil.primitives.Path;
-import soil.primitives.Sample;
+import soil.primitives.SampleTree;
 
 /**
  * A fake logger that ignores all log messages
@@ -140,8 +139,11 @@ public class NoLogger implements Logger, Receiver {
 
     // MARK: Receiver
 
+    /**
+     * Receive a tree and ignore it.
+     */
     @Override
-    public @NotNull CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {
+    public @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
         // Ignore all data
         return CompletableFuture.completedFuture(null);
     }

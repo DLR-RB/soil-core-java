@@ -70,6 +70,7 @@ public class DecodedConnection implements EncodedMessageReceiver, MessageConnect
                 data = encoding.encode(message);
             } catch (Exception e) {
                 // TODO: Propagate or log error
+                System.out.println("Failed to encode: " + e);
                 return;
             }
 

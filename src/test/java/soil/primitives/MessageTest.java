@@ -2,6 +2,8 @@ package soil.primitives;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
@@ -12,9 +14,7 @@ class MessageTest {
         Message msg = new Message(
                 MessageType.DATA,
                 new Path("sensor", "temperature"),
-                null,
-                null,
-                List.of(),
+                MessageTree.empty(),
                 null,
                 null,
                 null,
@@ -27,9 +27,9 @@ class MessageTest {
         Message msgWithValue = new Message(
                 MessageType.DATA,
                 new Path("sensor", "temperature"),
-                val,
-                Instant.now(),
-                List.of(),
+                new MessageTree(
+                    val,
+                    Instant.now()),
                 null,
                 null,
                 null,
@@ -47,9 +47,11 @@ class MessageTest {
         Message msg = new Message(
                 MessageType.DATA,
                 new Path("sensor"),
-                val,
-                Instant.now(),
-                List.of(extra),
+                new MessageTree(
+                    val,
+                    Instant.now(),
+                    List.of(extra),
+                    Map.of()),
                 null,
                 null,
                 null,

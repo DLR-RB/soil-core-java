@@ -1,6 +1,5 @@
 package soil.transport;
 
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.NotNull;
@@ -8,7 +7,7 @@ import org.jetbrains.annotations.Nullable;
 
 import soil.primitives.Message;
 import soil.primitives.Path;
-import soil.primitives.Sample;
+import soil.primitives.SampleTree;
 import soil.components.Receiver;
 
 /**
@@ -55,7 +54,7 @@ public interface MessageConnection extends Receiver, Connection {
      * This is a convenience default implementation that converts
      * samples into a data message and transmits it.
      *
-     * @param samples The samples to send for the path.
+     * @param tree The tree to send for the path.
      * @param path    The path associated with the samples.
      * @return A request handle that can be awaited to wait until
      *         the transmission is completed.
@@ -66,8 +65,8 @@ public interface MessageConnection extends Receiver, Connection {
      * as possible. Transmission happens asynchronously.
      */
     @Override
-    default @NotNull CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {
-        Message message = Message.samples(samples, path);
+    default @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
+        Message message = Message.tree(tree, path);
         return send(message);
     }
 }

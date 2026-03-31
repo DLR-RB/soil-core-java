@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.NotNull;
@@ -35,6 +36,22 @@ class LogStorage implements Storage {
             return cache.tree(path, start, end, depth, limitPerNode);
         }
         throw new UnsupportedOperationException("Tree called for path " + path);
+    }
+
+    @Override
+    public CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
+        return CompletableFuture.runAsync(() -> {
+            // Insert samples at this node
+            if (!tree.samples().isEmpty()) {
+                receive(tree.samples(), path).join();
+            }
+
+            // Recursively insert children
+            for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
+                Path childPath = path.appending(entry.getKey());
+                receive(entry.getValue(), childPath).join();
+            }
+        });
     }
 
     @Override

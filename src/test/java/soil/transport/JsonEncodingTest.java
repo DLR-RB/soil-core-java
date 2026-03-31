@@ -8,9 +8,11 @@ import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 import soil.primitives.Message;
+import soil.primitives.MessageTree;
 import soil.primitives.MessageType;
 import soil.primitives.Sample;
 import soil.primitives.Value;
@@ -49,11 +51,9 @@ class JsonEncodingTest {
         // Compare path
         if (!Objects.equals(expected.path(), actual.path())) return false;
 
-        // Compare value
-        if (!valuesEqual(expected.value(), actual.value(), tolerance)) return false;
-
-        // Compare time
-        if (!instantsAlmostEqual(expected.time(), actual.time(), tolerance)) return false;
+        if (!treesAlmostEqual(expected.tree(), actual.tree(), tolerance)) {
+            return false;
+        }
 
         // Compare end
         if (!instantsAlmostEqual(expected.end(), actual.end(), tolerance)) return false;
@@ -63,18 +63,60 @@ class JsonEncodingTest {
         if (!Objects.equals(expected.depth(), actual.depth())) return false;
 
         // Compare id
-        if (!Objects.equals(expected.id(), actual.id())) return false;
+        if (!Objects.equals(expected.id(), actual.id())) {
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean treesAlmostEqual(MessageTree expected, MessageTree actual, Duration tolerance) {
+         // Compare value
+        if (!valuesEqual(expected.value(), actual.value(), tolerance)) {
+            return false;
+        }
+        // Compare time
+        if (!instantsAlmostEqual(expected.time(), actual.time(), tolerance)) {
+            return false;
+        }
 
         // Compare samples
         List<Sample> expectedSamples = expected.samples();
         List<Sample> actualSamples = actual.samples();
-        if (expectedSamples.size() != actualSamples.size()) return false;
+        if (expectedSamples.size() != actualSamples.size()) {
+            return false;
+        }
 
         for (int i = 0; i < expectedSamples.size(); i++) {
             Sample s1 = expectedSamples.get(i);
             Sample s2 = actualSamples.get(i);
-            if (!valuesEqual(s1.value(), s2.value(), tolerance)) return false;
-            if (!instantsAlmostEqual(s1.timestamp(), s2.timestamp(), tolerance)) return false;
+            if (!valuesEqual(s1.value(), s2.value(), tolerance)) {
+                return false;
+            }
+            if (!instantsAlmostEqual(s1.timestamp(), s2.timestamp(), tolerance)) {
+                return false;
+            }
+        }
+
+        // Compare children
+        return childrenAlmostEqual(expected.children(), actual.children(), tolerance);
+    }
+
+    private static boolean childrenAlmostEqual(Map<String, MessageTree> expected, Map<String, MessageTree> actual, Duration tolerance) {
+        if (expected.size() != actual.size()) return false;
+
+        for (Map.Entry<String, MessageTree> entry : expected.entrySet()) {
+            String key = entry.getKey();
+
+            if (!actual.containsKey(key)) {
+                return false;
+            }
+
+            MessageTree v1 = entry.getValue();
+            MessageTree v2 = actual.get(key);
+
+            if (!treesAlmostEqual(v1, v2, tolerance)) {
+                return false;
+            }
         }
 
         return true;
@@ -108,9 +150,11 @@ class JsonEncodingTest {
         Message original = new Message(
                 MessageType.DATA,
                 Path.of("tmp", "null.txt"),
-                new Value.NullValue(),
-                Instant.now(),
-                List.of(new Sample(new Value.NullValue(), Instant.now())),
+                new MessageTree(
+                    new Value.NullValue(),
+                    Instant.now(),
+                    List.of(new Sample(new Value.NullValue(), Instant.now())),
+                    Map.of()),
                 null,
                 null,
                 null,
@@ -129,9 +173,11 @@ class JsonEncodingTest {
         Message original = new Message(
                 MessageType.DATA,
                 Path.of("/tmp/int.txt"),
-                new Value.IntegerValue(42),
-                Instant.now(),
-                List.of(new Sample(new Value.IntegerValue(123), Instant.now())),
+                new MessageTree(
+                    new Value.IntegerValue(42),
+                    Instant.now(),
+                    List.of(new Sample(new Value.IntegerValue(123), Instant.now())),
+                    Map.of()),
                 10L,
                 5L,
                 Instant.now().plusSeconds(60),
@@ -150,9 +196,11 @@ class JsonEncodingTest {
         Message original = new Message(
                 MessageType.DATA,
                 Path.of("/tmp/double.txt"),
-                new Value.DoubleValue(3.14159),
-                Instant.now(),
-                List.of(new Sample(new Value.DoubleValue(2.718), Instant.now())),
+                new MessageTree(
+                    new Value.DoubleValue(3.14159),
+                    Instant.now(),
+                    List.of(new Sample(new Value.DoubleValue(2.718), Instant.now())),
+                    Map.of()),
                 null,
                 null,
                 null,
@@ -171,9 +219,11 @@ class JsonEncodingTest {
         Message original = new Message(
                 MessageType.DATA,
                 Path.of("/tmp/string.txt"),
-                new Value.StringValue("hello world"),
-                Instant.now(),
-                List.of(new Sample(new Value.StringValue("sample"), Instant.now())),
+                new MessageTree(
+                    new Value.StringValue("hello world"),
+                    Instant.now(),
+                    List.of(new Sample(new Value.StringValue("sample"), Instant.now())),
+                    Map.of()),
                 null,
                 null,
                 null,
@@ -192,9 +242,11 @@ class JsonEncodingTest {
         Message original = new Message(
                 MessageType.DATA,
                 Path.of("/tmp/data.txt"),
-                Value.of(data),
-                Instant.now(),
-                List.of(new Sample(Value.of(new byte[]{9, 8, 7}), Instant.now())),
+                new MessageTree(
+                    Value.of(data),
+                    Instant.now(),
+                    List.of(new Sample(Value.of(new byte[]{9, 8, 7}), Instant.now())),
+                    Map.of()),
                 null,
                 null,
                 null,
@@ -217,9 +269,11 @@ class JsonEncodingTest {
         Message original = new Message(
                 MessageType.DATA,
                 Path.of("/tmp/msg.txt"),
-                Value.of(path),
-                Instant.now(),
-                List.of(new Sample(Value.of(Path.of("/tmp/sample")), Instant.now())),
+                new MessageTree(
+                    Value.of(path),
+                    Instant.now(),
+                    List.of(new Sample(Value.of(Path.of("/tmp/sample")), Instant.now())),
+                    Map.of()),
                 null,
                 null,
                 null,
@@ -237,9 +291,7 @@ class JsonEncodingTest {
         Message original = new Message(
                 MessageType.REQUEST,
                 Path.of("/tmp/request.txt"),
-                null,
-                null,
-                List.of(),
+                MessageTree.empty(),
                 null,
                 null,
                 null,
@@ -262,5 +314,73 @@ class JsonEncodingTest {
     @Test
     void testEncodeNullMessageThrowsNullPointerException() {
         assertThrows(NullPointerException.class, () -> jsonEncoding.encode(null));
+    }
+
+    @Test
+    void testEncodeChildren() throws IOException {
+        MessageTree childTree = new MessageTree(Value.of(3.14), Instant.now());
+        Message original = new Message(
+                MessageType.REQUEST,
+                Path.of("some"),
+                new MessageTree(
+                    Value.of(123),
+                    Instant.now(),
+                    List.of(),
+                    Map.of("child", childTree)
+                ),
+                null,
+                null,
+                null,
+                null
+        );
+
+        byte[] encoded = jsonEncoding.encode(original);
+        Message decoded = jsonEncoding.decode(encoded);
+        messagesAlmostEqual(original, decoded);
+    }
+
+    @Test
+    void testEncodeChildPathWithSpecialCharacters() throws IOException {
+        MessageTree childTree = new MessageTree(Value.of(3.14), Instant.now());
+        Message original = new Message(
+                MessageType.REQUEST,
+                Path.of("some"),
+                new MessageTree(
+                    Value.of(123),
+                    Instant.now(),
+                    List.of(),
+                    Map.of("\"$'{:", childTree)
+                ),
+                null,
+                null,
+                null,
+                null
+        );
+
+        byte[] encoded = jsonEncoding.encode(original);
+        Message decoded = jsonEncoding.decode(encoded);
+        messagesAlmostEqual(original, decoded);
+    }
+
+    @Test
+    void testEncodeEmptyChild() throws IOException {
+        Message original = new Message(
+                MessageType.REQUEST,
+                Path.of("some"),
+                new MessageTree(
+                    Value.of(123),
+                    Instant.now(),
+                    List.of(),
+                    Map.of("child", MessageTree.empty())
+                ),
+                null,
+                null,
+                null,
+                null
+        );
+
+        byte[] encoded = jsonEncoding.encode(original);
+        Message decoded = jsonEncoding.decode(encoded);
+        messagesAlmostEqual(original, decoded);
     }
 }

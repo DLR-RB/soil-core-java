@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import soil.primitives.Path;
 import soil.primitives.Sample;
+import soil.primitives.SampleTree;
 import soil.primitives.Value;
 
 public class InMemoryStorageTests {
@@ -105,5 +106,17 @@ public class InMemoryStorageTests {
         List<Sample> samples = storage.samples(root, start, end).join();
         assertEquals(samples.size(), 2);
         assertTrue(samples.get(0).timestamp().isAfter(samples.get(1).timestamp()));
+    }
+
+    @Test
+    void testIncludeEmptyChildren() {
+        InMemoryStorage storage = new InMemoryStorage();
+        storage.receive(Value.of(123), Path.of("some", "child"));
+
+        SampleTree tree = storage.tree(new Path(), null, 1l).join();
+        assertEquals(tree.children().size(), 1);
+        SampleTree child = tree.children().get("some");
+        assertEquals(child.samples().size(), 0);
+        assertEquals(child.children().size(), 0);
     }
 }

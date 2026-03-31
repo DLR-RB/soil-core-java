@@ -40,9 +40,6 @@ public class RemoteStorage implements MessageReceiver, Storage {
         this(connection, Duration.ofSeconds(30));
     }
 
-    // --------------------------
-    // Private helpers
-    // --------------------------
     private long nextRequestId() {
         return lastRequestId.incrementAndGet();
     }
@@ -67,9 +64,8 @@ public class RemoteStorage implements MessageReceiver, Storage {
         requests.cancel(id);
     }
 
-    // --------------------------
-    // MessageReceiver implementation
-    // --------------------------
+    // MARK: MessageReceiver
+
     @Override
     public CompletableFuture<Void> didReceive(Message message) {
         if (message.type() == MessageType.DATA) {
@@ -79,9 +75,7 @@ public class RemoteStorage implements MessageReceiver, Storage {
         return CompletableFuture.completedFuture(null);
     }
 
-    // --------------------------
-    // Storage implementation
-    // --------------------------
+    // MARK: Storage
 
     @Override
     public CompletableFuture<Void> receive(List<Sample> samples, Path path) {

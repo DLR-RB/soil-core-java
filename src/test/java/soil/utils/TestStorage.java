@@ -1,7 +1,6 @@
 package soil.utils;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -10,7 +9,6 @@ import org.jetbrains.annotations.Nullable;
 
 import soil.components.Storage;
 import soil.primitives.Path;
-import soil.primitives.Sample;
 import soil.primitives.SampleTree;
 import soil.storage.InMemoryStorage;
 
@@ -37,6 +35,7 @@ public class TestStorage implements Storage {
      * @param limitPerNode max samples per node
      * @return a SampleTree
      */
+    @Override
     public CompletableFuture<SampleTree> tree(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
         return wrapped.tree(path, start, end, depth, limitPerNode).thenApply(result -> {
             didRead.set(true);
@@ -44,16 +43,9 @@ public class TestStorage implements Storage {
         });
     }
 
-    /**
-     * Receive samples for a path.
-     * Should return immediately; completion can be awaited on the returned future.
-     *
-     * @param samples the samples to store
-     * @param path the path associated with the samples
-     * @return a Request that can be awaited for completion
-     */
-    public CompletableFuture<Void> receive(List<Sample> samples, Path path) {
-        return wrapped.receive(samples, path).thenRun(() -> {
+    @Override
+    public CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
+        return wrapped.receive(tree, path).thenRun(() -> {
             didWrite.set(true);
         });
     }
@@ -62,6 +54,7 @@ public class TestStorage implements Storage {
      * Delete data from storage.
      * Returns a future that can be awaited for completion.
      */
+    @Override
     public CompletableFuture<Void> delete(Path path, Instant start, Instant end, Long depth) {
         return wrapped.delete(path, start, end, depth).thenRun(() -> {
             didDelete.set(true);
