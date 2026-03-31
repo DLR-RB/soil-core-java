@@ -87,7 +87,7 @@ public class HostedObservable implements MessageReceiver, Receiver {
         return subscriptions.size();
     }
 
-    // MARK: MessageReceiver ----------------
+    // MARK: MessageReceiver
 
     @Override
     public @NotNull CompletableFuture<Void> didReceive(@NotNull Message message) {
@@ -100,7 +100,7 @@ public class HostedObservable implements MessageReceiver, Receiver {
         }
     }
 
-    // MARK: Receiver ----------------
+    // MARK: Receiver
 
     /**
      * Send a tree for a path over the connection.

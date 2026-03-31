@@ -27,9 +27,8 @@ public class RemoteTransmitter implements MessageReceiver {
         connection.setReceiver(this);
     }
 
-    // --------------------------
-    // MessageReceiver implementation
-    // --------------------------
+    // MARK: MessageReceiver
+
     @Override
     public CompletableFuture<Void> didReceive(Message message) {
         if (!message.hasSamples()) {

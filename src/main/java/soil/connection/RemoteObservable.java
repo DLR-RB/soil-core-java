@@ -40,14 +40,14 @@ public final class RemoteObservable implements MessageReceiver, Observable {
         return connection;
     }
 
-    // ------------------- Subscription ID -------------------
+    // MARK: Subscription ID
 
     private synchronized int nextSubscriptionId() {
         lastSubscriptionId += 1;
         return lastSubscriptionId;
     }
 
-    // ------------------- Transport layer -------------------
+    // MARK: Transport layer
 
     private void didReceiveData(@NotNull Message message) {
         List<Sample> samples = message.allSamples();
@@ -64,7 +64,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
         return connection.send(message); // delegates to connection
     }
 
-    // ------------------- Subscription management -------------------
+    // MARK: Subscription management
 
     @NotNull CompletableFuture<Void> include(@NotNull Path path,@Nullable Long depth, int id) {
         RemoteSubscriptionData data = subscriptions.get(id);
@@ -101,7 +101,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
         return send(Message.deleteRules(new Path(), null, id));
     }
 
-    // ------------------- MessageReceiver -------------------
+    // MARK: MessageReceiver
 
     @Override
     public @NotNull CompletableFuture<Void> didReceive(@NotNull Message message) {
@@ -115,7 +115,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
         return CompletableFuture.completedFuture(null);
     }
 
-    // ------------------- Observable -------------------
+    // MARK: Observable
 
     @Override
     public @NotNull Subscription subscribe(@NotNull Receiver receiver) {
@@ -125,7 +125,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
         return data.subscription;
     }
 
-    // ------------------- RemoteSubscriptionData -------------------
+    // MARK: RemoteSubscriptionData
 
     private static final class RemoteSubscriptionData {
         final Receiver receiver;
@@ -139,7 +139,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
         }
     }
 
-    // ------------------- RemoteSubscription -------------------
+    // MARK: RemoteSubscription
 
     public static final class RemoteSubscription implements Subscription {
         private final int id;

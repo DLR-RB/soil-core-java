@@ -36,7 +36,7 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
         connection.setReceiver(this);
     }
 
-    // ------------------- MessageReceiver -------------------
+    // MARK: MessageReceiver
 
     @Override
     public CompletableFuture<Void> didReceive(Message message) {
@@ -53,14 +53,14 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
         });
     }
 
-    // ------------------- Observable -------------------
+    // MARK: Observable
 
     @Override
     public Subscription subscribe(Receiver receiver) {
         return observable.subscribe(receiver);
     }
 
-    // ------------------- Storage -------------------
+    // MARK: Storage
 
     @Override
     public CompletableFuture<Void> receive(List<Sample> samples, Path path) {

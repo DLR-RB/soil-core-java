@@ -78,9 +78,7 @@ public record Message(
         return result + ")";
     }
 
-    // ------------------------------------------------------------
-    // Acknowledge
-    // ------------------------------------------------------------
+    // MARK: Acknowledgement messages
 
     /**
      * Create an empty acknowledgement message.
@@ -114,9 +112,7 @@ public record Message(
         return acknowledge(request, path, null);
     }
 
-    // ------------------------------------------------------------
-    // Data — Single Value
-    // ------------------------------------------------------------
+    // MARK: Data messages
 
     /**
      * Create a push message transmitting a single value.
@@ -133,18 +129,21 @@ public record Message(
         );
     }
 
-    /**
-     * Convenience overloads.
-     */
     public static Message value(Value value, Path path) {
         return value(value, path, null, null, null);
     }
 
+    public static Message tree(@NotNull SampleTree tree, @NotNull Path path) {
+        return tree(tree, path, null, null);
+    }
+
     public static Message tree(
         @NotNull SampleTree tree,
-        @NotNull Path path
+        @NotNull Path path,
+        Long request,
+        Long totalMessages
     ) {
-        return new Message(MessageType.DATA, path, MessageTree.from(tree), null, null, null, null);
+        return new Message(MessageType.DATA, path, MessageTree.from(tree), totalMessages, null, null, request);
     }
 
     /**
@@ -171,9 +170,7 @@ public record Message(
         return samples(samples, path, null, null);
     }
 
-    // ------------------------------------------------------------
-    // Requests — History
-    // ------------------------------------------------------------
+    // MARK: History
 
     /**
      * Create a history request message.
@@ -201,9 +198,7 @@ public record Message(
         return request(path, null, null, null, null, null);
     }
 
-    // ------------------------------------------------------------
-    // Requests — Deletion
-    // ------------------------------------------------------------
+    // MARK: Deletion messages
 
     /**
      * Create a deletion request message.
@@ -230,9 +225,7 @@ public record Message(
         return delete(path, null, null, null, null);
     }
 
-    // ------------------------------------------------------------
-    // Subscription Operations
-    // ------------------------------------------------------------
+    // MARK: Subscription messages
 
     /**
      * Subscription inclusion request.

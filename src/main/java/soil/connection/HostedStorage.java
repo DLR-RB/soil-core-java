@@ -2,7 +2,6 @@ package soil.connection;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.*;
 
 import org.jetbrains.annotations.NotNull;
@@ -34,10 +33,6 @@ public class HostedStorage implements MessageReceiver, Storage {
     /** The transport connection */
     private final @NotNull MessageConnection connection;
 
-    // ---------------------------------------------------------------------
-    // Constructor
-    // ---------------------------------------------------------------------
-
     /**
      * Create a hosted storage.
      *
@@ -55,6 +50,8 @@ public class HostedStorage implements MessageReceiver, Storage {
         connection.setReceiver(this);
     }
 
+    // MARK: Connection
+
     /**
      * Access the connection to directly send data.
      * @return The stored message connection over which the storage is hosted
@@ -63,10 +60,6 @@ public class HostedStorage implements MessageReceiver, Storage {
         return connection;
     }
 
-    // ---------------------------------------------------------------------
-    // Sending
-    // ---------------------------------------------------------------------
-
     /**
      * Send a message over the connection.
      */
@@ -74,9 +67,7 @@ public class HostedStorage implements MessageReceiver, Storage {
         return connection.send(message);
     }
 
-    // ---------------------------------------------------------------------
-    // MessageReceiver
-    // ---------------------------------------------------------------------
+    // MARK: MessageReceiver
 
     /**
      * Central message dispatch entry point.
@@ -97,9 +88,7 @@ public class HostedStorage implements MessageReceiver, Storage {
         });
     }
 
-    // ---------------------------------------------------------------------
-    // Data handling
-    // ---------------------------------------------------------------------
+    // MARK: Data reception
 
     private void handleData(@NotNull Message message) {
         // Collect all samples (from the value field and samples field)
@@ -136,9 +125,7 @@ public class HostedStorage implements MessageReceiver, Storage {
         });
     }
 
-    // ---------------------------------------------------------------------
-    // Request handling
-    // ---------------------------------------------------------------------
+    // MARK: Data Requests
 
     private void handleRequest(@NotNull Message message) {
         Path path = message.path();
@@ -163,26 +150,13 @@ public class HostedStorage implements MessageReceiver, Storage {
             });
     }
 
-    // ---------------------------------------------------------------------
-    // Tree sending
-    // ---------------------------------------------------------------------
-
     private void sendTree(@NotNull SampleTree tree, @NotNull Path path, @Nullable Long request, @Nullable Long count) {
-        if (!tree.samples().isEmpty()) {
-            Message message = Message.samples(tree.samples(), path, request, count);
-            send(message);
-        }
-
-        for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
-            Path childPath = path.appending(entry.getKey());
-
-            sendTree(entry.getValue(), childPath, request, count);
-        }
+        // TODO: Split into multiple messages if tree is large
+        Message message = Message.tree(tree, path, request, count);
+        send(message);
     }
 
-    // ---------------------------------------------------------------------
-    // Deletion handling
-    // ---------------------------------------------------------------------
+    // MARK: Deletion
 
     private void handleDeletion(@NotNull Message message) {
         Path path = message.path();
@@ -205,9 +179,7 @@ public class HostedStorage implements MessageReceiver, Storage {
         });
     }
 
-    // ---------------------------------------------------------------------
-    // Storage forwarding
-    // ---------------------------------------------------------------------
+    // MARK: Storage
 
     @Override
     public @NotNull CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {

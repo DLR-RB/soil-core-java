@@ -14,8 +14,7 @@ public class DecodedConnection implements EncodedMessageReceiver, MessageConnect
     private final MessageEncoding encoding;
     private final EncodedMessageConnection connection;
 
-    // Receiver can be null
-    private volatile MessageReceiver receiver;
+    private volatile @Nullable MessageReceiver receiver;
 
     /**
      * Wrap a binary connection with an encoding.
@@ -40,14 +39,16 @@ public class DecodedConnection implements EncodedMessageReceiver, MessageConnect
     public CompletableFuture<Void> didReceive(byte[] data) {
         return CompletableFuture.runAsync(() -> {
             MessageReceiver localReceiver = receiver; // read once to avoid race
-
-            if (localReceiver == null) return;
-
+            if (localReceiver == null) {
+                System.out.println("DecodedConnection: No receiver");
+                return;
+            }
             Message message;
             try {
                 message = encoding.decode(data);
             } catch (Exception e) {
                 // TODO: Propagate or log error
+                System.out.println("DecodedConnection: Failed to decode: " + e);
                 return;
             }
             localReceiver.didReceive(message).join();
@@ -70,7 +71,7 @@ public class DecodedConnection implements EncodedMessageReceiver, MessageConnect
                 data = encoding.encode(message);
             } catch (Exception e) {
                 // TODO: Propagate or log error
-                System.out.println("Failed to encode: " + e);
+                System.out.println("DecodedConnection: Failed to encode: " + e);
                 return;
             }
 
