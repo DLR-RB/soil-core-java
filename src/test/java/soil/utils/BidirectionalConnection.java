@@ -17,8 +17,8 @@ public final class BidirectionalConnection {
     public final Connection two;
 
     public BidirectionalConnection() {
-        one = new Connection();
-        two = new Connection();
+        one = new Connection("one");
+        two = new Connection("two");
 
         // Connect them to each other
         one.setRemote(two);
@@ -44,7 +44,11 @@ public final class BidirectionalConnection {
         private boolean isOpen = true;
         @Nullable Runnable callback;
 
-        public Connection() { }
+        private final String name;
+
+        public Connection(String name) {
+            this.name = name;
+        }
 
         // --------------------------
         // EncodedMessageConnection implementation
@@ -58,7 +62,7 @@ public final class BidirectionalConnection {
             return CompletableFuture.runAsync(() -> {
                 sentMessages.incrementAndGet();
                 if (remote == null) {
-                    System.out.println("ERROR: Bidirectional connection: No remote to send data");
+                    System.out.println("ERROR: Bidirectional connection '" + name + "': No remote to send data");
                     return;
                 }
                 remote.didReceive(data).join();
@@ -79,7 +83,7 @@ public final class BidirectionalConnection {
             return CompletableFuture.runAsync(() -> {
                 receivedMessages.incrementAndGet();
                 if (receiver == null) {
-                    System.out.println("ERROR: Bidirectional connection: No receiver for data");
+                    System.out.println("ERROR: Bidirectional connection '" + name + "': No receiver for data");
                     return;
                 }
                 receiver.didReceive(data).join();

@@ -175,7 +175,7 @@ class RemoteStorageTest {
 
         // Verify byte counts for subscription message
         {
-            int messageLength = "{\"type\":3,\"path\":[\"a\",\"b\"],\"depth\":0,\"id\":1}"
+            int messageLength = "{\"type\":\"include\",\"path\":[\"a\",\"b\"],\"depth\":0,\"id\":1}"
                 .getBytes(StandardCharsets.UTF_8).length;
 
             long rCount = waitUntilChanged(0, connection.one::getReceivedBytes);
@@ -196,7 +196,7 @@ class RemoteStorageTest {
 
         // Verify echoed subscription bytes
         {
-            int messageLength = "{\"path\":[\"a\",\"b\"],\"valueType\": 2, \"value\": 123,\"time\":792080931}]}"
+            int messageLength = "{\"path\":[\"a\",\"b\"],\"valueType\": \"integer\", \"value\": 123,\"time\":792080931}]}"
                 .getBytes(StandardCharsets.UTF_8).length + 4;
 
             long r1 = waitUntilChanged(0, connection.one::getReceivedBytes);

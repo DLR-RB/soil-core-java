@@ -22,7 +22,7 @@ class SampleTreeTest {
 
         assertFalse(tree.isEmpty());
         assertEquals(1, tree.numberOfNodesWithSamples());
-        assertEquals(sample, tree.current());
+        assertEquals(sample, tree.samples().getFirst());
     }
 
     @Test
@@ -32,6 +32,6 @@ class SampleTreeTest {
         mutable.insert(List.of(sample), new Path("sensor", "temperature"));
 
         SampleTree immutable = mutable.toImmutable();
-        assertEquals(sample, immutable.children().get("sensor").children().get("temperature").current());
+        assertEquals(sample, immutable.children().get("sensor").children().get("temperature").samples().getFirst());
     }
 }
