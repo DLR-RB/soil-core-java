@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 
 import soil.components.Receiver;
 import soil.components.Storage;
+import soil.log.Logger;
 import soil.primitives.Message;
 import soil.primitives.Path;
 import soil.primitives.Sample;
@@ -33,8 +34,30 @@ public class HostedStorage implements MessageReceiver, Storage {
     /** The transport connection */
     private final @NotNull MessageConnection connection;
 
+    private @Nullable Logger log;
+
     /**
      * Create a hosted storage.
+     *
+     * @param storage    The storage to expose
+     * @param connection The transport connection
+     * @param logger The logger to use for occuring errors
+     */
+    public HostedStorage(
+        @NotNull Storage storage,
+        @NotNull MessageConnection connection,
+        @Nullable Logger logger
+    ) {
+        this.storage = storage;
+        this.connection = connection;
+        this.log = logger;
+
+        // Register as message receiver (async)
+        connection.setReceiver(this);
+    }
+
+    /**
+     * Create a hosted storage without a logger.
      *
      * @param storage    The storage to expose
      * @param connection The transport connection
@@ -43,11 +66,15 @@ public class HostedStorage implements MessageReceiver, Storage {
         @NotNull Storage storage,
         @NotNull MessageConnection connection
     ) {
-        this.storage = storage;
-        this.connection = connection;
+        this(storage, connection, null);
+    }
 
-        // Register as message receiver (async)
-        connection.setReceiver(this);
+    public void setLogger(@Nullable Logger logger) {
+        this.log = logger;
+    }
+
+    public @Nullable Logger logger() {
+        return this.log;
     }
 
     // MARK: Connection
@@ -110,8 +137,9 @@ public class HostedStorage implements MessageReceiver, Storage {
                 request.get();
                 send(Message.acknowledge(id, path));
             } catch (Exception e) {
-                // TODO: Handle exception
-                System.out.println("HostedStorage: Wrapped storage failed to receive samples (path " + message.path() + "): " + e);
+                if (log != null) {
+                    log.error("Failed to receive tree (path " + message.path() + "): " + e);
+                }
                 // We don't acknowledge the message on error
             }
         });
@@ -162,8 +190,9 @@ public class HostedStorage implements MessageReceiver, Storage {
             try {
                 request.get();
             } catch (Exception e) {
-                // TODO: Handle error
-                System.out.println("HostedStorage: Wrapped storage failed to delete at path " + path);
+                if (log != null) {
+                    log.error("Wrapped storage failed to delete at path " + path);
+                }
             }
             send(Message.acknowledge(id, path));
         });
