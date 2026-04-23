@@ -2,7 +2,11 @@ package soil.subscriptions;
 
 import java.util.*;
 
+import org.jetbrains.annotations.Nullable;
+
 import soil.primitives.Path;
+import soil.primitives.Sample;
+import soil.primitives.SampleTree;
 
 /**
  * A class to manage a single subscription.
@@ -20,18 +24,24 @@ public final class SubscriptionTree {
     /** The exclusion rules for this node, sorted ascending (null = full subtree) */
     private final List<Long> exclusions = new ArrayList<>();
 
+    /**
+     Create a new subscription tree
+     */
     public SubscriptionTree() {}
 
-    // ------------------- Properties -------------------
+    // MARK: Properties
 
+    /** Indicate if any rules are present */
     public boolean hasRules() {
         return !inclusions.isEmpty() || !exclusions.isEmpty();
     }
 
+    /** The number of rules at this node */
     public int numberOfRules() {
         return inclusions.size() + exclusions.size();
     }
 
+    /** The total number of rules for all nodes in this tree */
     public int totalNumberOfRules() {
         int total = numberOfRules();
         for (SubscriptionTree child : children.values()) {
@@ -40,18 +50,29 @@ public final class SubscriptionTree {
         return total;
     }
 
+    /**
+     * Indicate if there is any rule registered for the subscription
+     * @return `true`, if one or more subscription rules exist for the id
+     */
     public boolean hasSubscriptionRulesInTree() {
         if (hasRules()) return true;
         for (SubscriptionTree child : children.values()) {
-            if (child.hasSubscriptionRulesInTree()) return true;
+            if (child.hasSubscriptionRulesInTree()) {
+                return true;
+            }
         }
         return false;
     }
 
+    /**
+     Indicate if the node does not contain a subscription or children
+     - Note: This function does not check if child nodes are empty
+     */
     public boolean isEmpty() {
         return !hasRules() && children.isEmpty();
     }
 
+    /** The total number of nodes contained in this tree */
     public int numberOfNodes() {
         int total = 1; // count self
         for (SubscriptionTree child : children.values()) {
@@ -60,7 +81,7 @@ public final class SubscriptionTree {
         return total;
     }
 
-    // ------------------- Root Interface -------------------
+    // MARK: Root Interface
 
     public void include(Path path, Long depth) {
         findOrCreateNode(path).include(depth);
@@ -72,7 +93,9 @@ public final class SubscriptionTree {
 
     public void deleteRulesAt(Path path, Long depth) {
         List<SubscriptionTree> nodes = existingNodes(path);
-        if (nodes.size() != path.size() + 1) return; // node doesn't exist
+        if (nodes.size() != path.size() + 1) {
+            return; // node doesn't exist
+        }
 
         SubscriptionTree node = nodes.get(path.size());
         node.deleteRules(depth);
@@ -89,7 +112,7 @@ public final class SubscriptionTree {
         deleteRulesAt(new Path(), null);
     }
 
-    // ------------------- Subscription Modifications -------------------
+    // MARK: Subscription Modifications
 
     public void include(Long depth) {
         if (!inclusions.contains(depth)) {
@@ -108,7 +131,9 @@ public final class SubscriptionTree {
     public void deleteRules(Long depth) {
         inclusions.clear();
         exclusions.clear();
-        if (depth != null && depth == 0) return;
+        if (depth != null && depth == 0) {
+            return;
+        }
 
         Long newDepth = depth != null ? depth - 1 : null;
         children.entrySet().removeIf(entry -> {
@@ -118,31 +143,163 @@ public final class SubscriptionTree {
         });
     }
 
-    // ------------------- Subscription Queries -------------------
+    // MARK: Subscription Queries
+
+    /**
+     Use the subscriptions to remove all excluded parts of a tree.
+     @param tree The original tree to strip
+     @param path The path of the tree in relation to the subscription tree
+     @return The reduced tree, if any inclusion rules match.
+     */
+    public @Nullable SampleTree reduce(SampleTree tree, Path path) {
+        List<SubscriptionTree> nodes = allNodes(path);
+        return nodes.getLast().reduce(tree, nodes);
+    }
+
+    /**
+     Get all nodes along a path, including dummy nodes if needed
+
+     @param path The path for which to collect the nodes
+     @apiNote A single dummy node is added multiple times if needed,
+              so the nodes must not be modified while used.
+     */
+    private List<SubscriptionTree> allNodes(Path path) {
+        List<SubscriptionTree> nodes = existingNodes(path);
+        int missingCount = path.size() - nodes.size();
+        if (missingCount == 0) {
+            return nodes;
+        }
+        nodes.addAll(Collections.nCopies(missingCount, new SubscriptionTree()));
+        return nodes;
+    }
+
+    /**
+     Use the subscriptions to remove all excluded parts of a tree.
+     @param tree The original tree to strip
+     @param parents The nodes above this node in the subscription tree.
+     @return The reduced tree, if any samples or children remain after reduction.
+
+     The samples of the tree root are included in the result,
+     if either the current node as a suitable rule, or if a parent node matches.
+     The children are included if their subscriptions match, which also consider the rules of this node.
+     */
+    public @Nullable SampleTree reduce(SampleTree tree) {
+        return reduce(tree, Collections.emptyList());
+    }
+
+    /**
+     Use the subscriptions to remove all excluded parts of a tree.
+     @param tree The original tree to strip
+     @param parents The nodes above this node in the subscription tree.
+     @return The reduced tree, if any samples or children remain after reduction.
+
+     The samples of the tree root are included in the result,
+     if either the current node as a suitable rule, or if a parent node matches.
+     The children are included if their subscriptions match, which also consider the rules of this node.
+     */
+    public @Nullable SampleTree reduce(SampleTree tree, List<SubscriptionTree> parents) {
+        // Precompute child information
+        boolean childrenAreSubscribed = isSubscribed(parents, 1);
+        List<SubscriptionTree> childParents = new ArrayList<>(parents);
+        childParents.add(this);
+
+        Map<String, SampleTree> reduced = new HashMap<>();
+        tree.children().forEach((name, child) -> {
+            SubscriptionTree childSubscriptions = children.get(name);
+            if (childSubscriptions == null) {
+                // No rules for child, so use only the ones of the current node
+                if (childrenAreSubscribed) {
+                    reduced.put(name, child);
+                }
+                return;
+            }
+            SampleTree reducedChild = childSubscriptions.reduce(child, childParents);
+            if (reducedChild == null) {
+                return;
+            }
+            reduced.put(name, reducedChild);
+        });
+
+        List<Sample> samples = isSubscribed(parents, 0) ? tree.samples() : Collections.emptyList();
+        if (samples.isEmpty() && reduced.isEmpty()) {
+            return null;
+        }
+
+        return new SampleTree(samples, reduced);
+    }
+
+    /**
+     Check if the current node or parent nodes have a matching subscription for a given depth below this node.
+     @param parentNodes The nodes above this node in the subscription tree.
+     @param depth The depth below this node to check
+     @return `true`, if the depth is included in the subscription
+
+     If no applicable rule exists for the current node, then the parent node is checked.
+     This process repeats until the tree root is reached.
+     */
+    private boolean isSubscribed(List<SubscriptionTree> parentNodes, int depth) {
+        Boolean isIncl = isIncluded(depth);
+        if (isIncl != null) {
+            return isIncl.booleanValue();
+        }
+        if (parentNodes.isEmpty()) {
+            // No parent nodes, so not included
+            return false;
+        }
+        SubscriptionTree parent = parentNodes.getLast();
+        return parent.isSubscribed(parentNodes.subList(0, parentNodes.size() - 1), depth + 1);
+    }
 
     public boolean isSubscribed(Path path) {
         List<SubscriptionTree> nodes = existingNodes(path);
-        for (int level = nodes.size() - 1; level >= 0; level--) {
+        for (int level = nodes.size() - 1; level >= 0; level -= 1) {
             SubscriptionTree node = nodes.get(level);
             int relativeDepth = path.size() - level;
             Boolean included = node.isIncluded(relativeDepth);
-            if (included != null) return included;
+            if (included != null) {
+                return included;
+            }
         }
         return false;
     }
 
-    private Boolean isIncluded(int depth) {
-        Long inclusion = inclusions.stream().filter(d -> d >= depth).findFirst().orElse(null);
-        if (inclusion == null) {
-            if (exclusions.stream().anyMatch(d -> d >= depth)) return false;
-            return null;
+    static Optional<Optional<Long>> findDepthInList(List<Long> list, int depth) {
+        for (Long element : list) {
+            if (element == null) {
+                return Optional.of(Optional.empty());
+            }
+            if (element >= depth) {
+                return Optional.of(Optional.of(element));
+            }
         }
-        Long exclusion = exclusions.stream().filter(d -> d >= depth).findFirst().orElse(null);
-        if (exclusion == null) return true;
-        return inclusion < exclusion;
+        return Optional.empty();
     }
 
-    // ------------------- Tree Helpers -------------------
+    private Boolean isIncluded(int depth) {
+        Optional<Optional<Long>> inclusion = findDepthInList(inclusions, depth);
+        if (inclusion.isEmpty()) {
+            if (exclusions.stream().anyMatch(d -> d == null || d >= depth)) {
+                return false;
+            }
+            // No inclusion or exclusion found
+            return null;
+        }
+        Optional<Optional<Long>> exclusion = findDepthInList(exclusions, depth);
+        if (exclusion.isEmpty()) {
+            return true; // No exclusion found, so included
+        }
+        Optional<Long> inclusionValue = inclusion.get();
+        if (inclusionValue == null) {
+            return false; // Infinite inclusion is overwritten by any exclusion
+        }
+        Optional<Long> exclusionValue = exclusion.get();
+        if (exclusionValue == null) {
+            return true; // Any non-infinite inclusion is smaller than an infinite exclusion
+        }
+        return inclusionValue.get().longValue() < exclusionValue.get().longValue();
+    }
+
+    // MARK: Tree Helpers
 
     private SubscriptionTree findOrCreateNode(Path path) {
         SubscriptionTree node = this;
@@ -158,13 +315,15 @@ public final class SubscriptionTree {
         nodes.add(node);
         for (String component : path.getComponents()) {
             node = node.children.get(component);
-            if (node == null) break;
+            if (node == null) {
+                break;
+            }
             nodes.add(node);
         }
         return nodes;
     }
 
-    // ------------------- Utilities -------------------
+    // MARK: Utilities
 
     private void insertIntoSorted(List<Long> list, Long value) {
         if (value == null) {
@@ -174,7 +333,9 @@ public final class SubscriptionTree {
         int index = 0;
         while (index < list.size()) {
             Long current = list.get(index);
-            if (current == null || current > value) break;
+            if (current == null || current > value) {
+                break;
+            }
             index++;
         }
         list.add(index, value);
@@ -189,8 +350,12 @@ public final class SubscriptionTree {
         List<String> lines = new ArrayList<>();
         if (hasRules()) {
             lines.add("rules");
-            for (Long depth : inclusions) lines.add("- include(" + (depth == null ? "null" : depth) + ")");
-            for (Long depth : exclusions) lines.add("- exclude(" + (depth == null ? "null" : depth) + ")");
+            for (Long depth : inclusions) {
+                lines.add("- include(" + (depth == null ? "null" : depth) + ")");
+            }
+            for (Long depth : exclusions) {
+                lines.add("- exclude(" + (depth == null ? "null" : depth) + ")");
+            }
         }
         if (!children.isEmpty()) {
             lines.add("children");
@@ -203,5 +368,11 @@ public final class SubscriptionTree {
             }
         }
         return lines;
+    }
+
+    public SubscriptionTree createChild(String name) {
+        SubscriptionTree child = new SubscriptionTree();
+        children.put(name, child);
+        return child;
     }
 }

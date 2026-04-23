@@ -18,9 +18,7 @@ public final class MutableSampleTree {
     /** The child nodes of the tree, indexed by path component (mutable). */
     private final Map<String, MutableSampleTree> children;
 
-    // -------------------------------------------------------------------------
-    // Constructors
-    // -------------------------------------------------------------------------
+    // MARK: Constructors
 
     /**
      * Create a tree with given samples and child nodes.
@@ -41,9 +39,7 @@ public final class MutableSampleTree {
         this.children = new HashMap<>();
     }
 
-    // -------------------------------------------------------------------------
-    // Accessors
-    // -------------------------------------------------------------------------
+    // MARK: Accessors
 
     /** Returns the mutable list of samples at this node. */
     public List<Sample> getSamples() {
@@ -72,9 +68,7 @@ public final class MutableSampleTree {
         return new SampleTree(samples, immutableChildren);
     }
 
-    // -------------------------------------------------------------------------
-    // Mutation methods
-    // -------------------------------------------------------------------------
+    // MARK: Mutation methods
 
     /**
      * Inserts samples into the tree at the given path.
@@ -105,9 +99,7 @@ public final class MutableSampleTree {
         return current;
     }
 
-    // -------------------------------------------------------------------------
-    // Optional convenience methods
-    // -------------------------------------------------------------------------
+    // MARK: Standard interfaces and convenience
 
     /**
      * Checks whether the tree (including children) contains any samples.

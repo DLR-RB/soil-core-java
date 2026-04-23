@@ -92,19 +92,11 @@ public class HostedStorage implements MessageReceiver, Storage {
 
     private void handleData(@NotNull Message message) {
         // Collect all samples (from the value field and samples field)
-        List<Sample> samples = message.allSamples();
+        SampleTree tree = message.tree();
         Path path = message.path();
         Long id = message.id();
 
-        if (samples.isEmpty()) {
-            // Even if the message contains no samples, we still send an acknowledgement
-            if (id != null) {
-                send(Message.acknowledge(id, path));
-            }
-            return;
-        }
-
-        CompletableFuture<Void> request = storage.receive(samples, path);
+        CompletableFuture<Void> request = storage.receive(tree, path);
 
         // Check if the message contains an id,
         // which means that an acknowledgement is expected
@@ -151,9 +143,7 @@ public class HostedStorage implements MessageReceiver, Storage {
     }
 
     private void sendTree(@NotNull SampleTree tree, @NotNull Path path, @Nullable Long request, @Nullable Long count) {
-        // TODO: Split into multiple messages if tree is large
-        Message message = Message.tree(tree, path, request, count);
-        send(message);
+        send(Message.tree(tree, path, request, count));
     }
 
     // MARK: Deletion

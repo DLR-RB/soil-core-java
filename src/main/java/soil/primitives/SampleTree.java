@@ -3,6 +3,9 @@ package soil.primitives;
 import java.time.Instant;
 import java.util.*;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 /**
  * A tree structure containing timestamped values (samples).
  * <p>
@@ -10,8 +13,8 @@ import java.util.*;
  * </p>
  */
 public record SampleTree(
-        List<Sample> samples,
-        Map<String, SampleTree> children
+        @NotNull List<Sample> samples,
+        @NotNull Map<String, SampleTree> children
 ) {
     // -------------------------------------------------------------------------
     // Constructors
@@ -25,10 +28,8 @@ public record SampleTree(
      */
     public SampleTree {
         // Defensive copy to ensure immutability
-        samples = samples != null ? List.copyOf(samples) : List.of();
-        children = children != null
-                ? Map.copyOf(children)
-                : Map.of();
+        samples = List.copyOf(samples);
+        children = Map.copyOf(children);
     }
 
     /**
@@ -36,9 +37,9 @@ public record SampleTree(
      *
      * @param samples the list of samples at the root node
      */
-    public SampleTree(List<Sample> samples) {
+    public SampleTree(@NotNull List<Sample> samples) {
         // Defensive copy to ensure immutability
-        this(samples, null);
+        this(samples, Collections.emptyMap());
     }
 
     /**
@@ -55,27 +56,38 @@ public record SampleTree(
      * @param timestamp the optional timestamp (defaults to Instant.now())
      * @param children child nodes of this tree
      */
-    public SampleTree(Value value, Instant timestamp, Map<String, SampleTree> children) {
+    public SampleTree(@NotNull Value value, @Nullable Instant timestamp, @NotNull Map<String, SampleTree> children) {
         this(Collections.singletonList(new Sample(value, timestamp)),
              Collections.unmodifiableMap(new HashMap<>(children)));
     }
 
     /**
-     * Overload: create a tree with a value at the root and current timestamp.
+     * Create a tree with a value at the root and optional timestamp.
      *
-     * @param value the Value at the root
+     * @param value the value at the root
+     * @param timestamp the optional timestamp
+     * @param children child nodes of this tree
      */
-    public SampleTree(Value value) {
+    public SampleTree(@NotNull Value value, @Nullable Instant time) {
+        this(Collections.singletonList(new Sample(value, time)));
+    }
+
+    /**
+     * Create a tree with a value at the root without a timestamp.
+     *
+     * @param value the value at the root
+     */
+    public SampleTree(@NotNull Value value) {
         this(value, Instant.now(), Map.of());
     }
 
     /**
      * Create a tree with a sample at the root.
      *
-     * @param sample the Sample at the root
+     * @param sample the sample at the root
      * @param children child nodes of this tree
      */
-    public SampleTree(Sample sample, Map<String, SampleTree> children) {
+    public SampleTree(@NotNull Sample sample, @NotNull Map<String, SampleTree> children) {
         this(Collections.singletonList(sample),
              Collections.unmodifiableMap(new HashMap<>(children)));
     }
@@ -83,15 +95,13 @@ public record SampleTree(
     /**
      * Overload: create a tree with a sample at the root and no children.
      *
-     * @param sample the Sample at the root
+     * @param sample the sample at the root
      */
     public SampleTree(Sample sample) {
         this(sample, Map.of());
     }
 
-    // -------------------------------------------------------------------------
-    // Computed properties
-    // -------------------------------------------------------------------------
+    // MARK: Computed properties
 
     /**
      * Returns true if this tree and all children contain no samples.
@@ -110,14 +120,6 @@ public record SampleTree(
         return new SampleTree();
     }
 
-    /** Returns the most recent sample at the top node, or null if none. */
-    public Sample current() {
-        if (samples.isEmpty()) {
-            return null;
-        }
-        return samples.get(samples.size() - 1);
-    }
-
     /**
      * Counts the number of nodes in this tree (including children)
      * that contain at least one sample.
@@ -132,9 +134,7 @@ public record SampleTree(
         return count;
     }
 
-    // -------------------------------------------------------------------------
-    // Utility methods (optional)
-    // -------------------------------------------------------------------------
+    // MARK: Standard Interfaces
 
     @Override
     public boolean equals(Object obj) {
@@ -154,6 +154,17 @@ public record SampleTree(
 
     @Override
     public String toString() {
-        return "Tree(" + samples.size() + " samples, " + children.size() + " children)";
+        return "Tree(" + contentDescription() + ")";
+    }
+
+    String contentDescription() {
+        String result = "";
+        if (!samples.isEmpty()) {
+            result += samples.size() + " samples";
+        }
+        if (!children.isEmpty()) {
+            result += children.size() + " children";
+        }
+        return result;
     }
 }

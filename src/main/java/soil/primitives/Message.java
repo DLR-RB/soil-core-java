@@ -13,48 +13,34 @@ import org.jetbrains.annotations.Nullable;
 public record Message(
     @NotNull MessageType type,
     @NotNull Path path,
-    @NotNull MessageTree tree,
+    @NotNull SampleTree tree,
+    @Nullable Instant time,
     @Nullable Long count,
     @Nullable Long depth,
     @Nullable Instant end,
     @Nullable Long id
 ) {
 
-    public @Nullable Value value() {
-        return tree.value();
-    }
-
-    public @Nullable Instant time() {
-        return tree.time();
-    }
-
     public @NotNull List<Sample> samples() {
         return tree.samples();
     }
 
-    public @Nullable Map<String, MessageTree> children() {
+    public @Nullable Map<String, SampleTree> children() {
         return tree.children();
     }
 
     /** Returns the single sample corresponding to `value`, if present */
-    @Nullable
-    public Sample sample() {
-        Value value = value();
-        Instant time = time();
-        if (value == null) {
+    public @Nullable Sample sample() {
+        List<Sample> samples = tree.samples();
+        if (samples.size() != 1) {
             return null;
         }
-        return new Sample(value, time != null ? time : Instant.now());
+        return samples.get(0);
     }
 
     /** Indicates if the message contains any samples */
     public boolean hasSamples() {
         return !tree().isEmpty();
-    }
-
-    /** Returns all samples in the message (not necessarily sorted) */
-    public List<Sample> allSamples() {
-        return tree.allSamples();
     }
 
     @Override
@@ -91,13 +77,14 @@ public record Message(
      */
     public static Message acknowledge(
         long request,
-        Path path,
-        Instant timestamp
+        @NotNull Path path,
+        @Nullable Instant timestamp
     ) {
         return new Message(
             MessageType.DATA,
             path,
-            new MessageTree(null, timestamp),
+            SampleTree.empty(),
+            timestamp,
             null,
             null,
             null,
@@ -117,11 +104,18 @@ public record Message(
     /**
      * Create a push message transmitting a single value.
      */
-    public static Message value(Value value, Path path, @Nullable Instant timestamp, @Nullable Long request, @Nullable Long totalMessages) {
+    public static Message value(
+        @NotNull Value value,
+        @NotNull Path path,
+        @Nullable Instant timestamp,
+        @Nullable Long request,
+        @Nullable Long totalMessages
+    ) {
         return new Message(
             MessageType.DATA,
             path,
-            new MessageTree(value, timestamp),
+            new SampleTree(value, timestamp),
+            null,
             totalMessages,
             null,
             null,
@@ -143,7 +137,7 @@ public record Message(
         Long request,
         Long totalMessages
     ) {
-        return new Message(MessageType.DATA, path, MessageTree.from(tree), totalMessages, null, null, request);
+        return new Message(MessageType.DATA, path, tree, null, totalMessages, null, null, request);
     }
 
     /**
@@ -158,7 +152,8 @@ public record Message(
         return new Message(
             MessageType.DATA,
             path,
-            new MessageTree(samples),
+            new SampleTree(samples),
+            null,
             totalMessages,
             null,
             null,
@@ -186,7 +181,8 @@ public record Message(
         return new Message(
             MessageType.REQUEST,
             path,
-            new MessageTree(null, start),
+            SampleTree.empty(),
+            start,
             limit,
             depth,
             end,
@@ -213,7 +209,8 @@ public record Message(
         return new Message(
             MessageType.DELETION_REQUEST,
             path,
-            new MessageTree(null, start),
+            SampleTree.empty(),
+            start,
             null,
             depth,
             end,
@@ -287,7 +284,8 @@ public record Message(
         return new Message(
             type,
             path,
-            MessageTree.empty(),
+            SampleTree.empty(),
+            null,
             null,
             depth,
             null,

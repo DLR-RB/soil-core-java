@@ -1,7 +1,6 @@
 package soil.connection;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
@@ -13,7 +12,7 @@ import soil.components.Receiver;
 import soil.components.Subscription;
 import soil.primitives.Message;
 import soil.primitives.Path;
-import soil.primitives.Sample;
+import soil.primitives.SampleTree;
 import soil.subscriptions.SubscriptionTree;
 import soil.transport.MessageConnection;
 import soil.transport.MessageReceiver;
@@ -50,13 +49,11 @@ public final class RemoteObservable implements MessageReceiver, Observable {
     // MARK: Transport layer
 
     private void didReceiveData(@NotNull Message message) {
-        List<Sample> samples = message.allSamples();
-        if (samples.isEmpty()) return;
+        SampleTree tree = message.tree();
+        Path path = message.path();
 
         for (RemoteSubscriptionData data : subscriptions.values()) {
-            if (data.rules.isSubscribed(message.path())) {
-                data.receiver.receive(samples, message.path());
-            }
+            data.receive(tree, path);
         }
     }
 
@@ -127,7 +124,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
 
     // MARK: RemoteSubscriptionData
 
-    private static final class RemoteSubscriptionData {
+    private static final class RemoteSubscriptionData implements Receiver {
         final Receiver receiver;
         final SubscriptionTree rules;
         final RemoteSubscription subscription;
@@ -136,6 +133,15 @@ public final class RemoteObservable implements MessageReceiver, Observable {
             this.receiver = receiver;
             this.rules = new SubscriptionTree();
             this.subscription = new RemoteSubscription(id, manager);
+        }
+
+        @Override
+        public @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
+            // TODO: Limit tree based on subscription, test nested children
+            if (rules.isSubscribed(path)) {
+                return receiver.receive(tree, path);
+            }
+            return CompletableFuture.completedFuture(null);
         }
     }
 

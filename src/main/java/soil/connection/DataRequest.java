@@ -2,6 +2,7 @@ package soil.connection;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -92,7 +93,7 @@ public final class DataRequest {
         updateExpectedMessageCount(response.count());
         receivedMessages.incrementAndGet();
 
-        insert(response.allSamples(), response.path());
+        insert(response.tree(), response.path());
         return true;
     }
 
@@ -116,6 +117,15 @@ public final class DataRequest {
 
         return samples.stream().filter(s -> s.timestamp().compareTo(start) > 0
                 && s.timestamp().compareTo(end) <= 0).toList();
+    }
+
+    private void insert(SampleTree tree, Path path) {
+        if (!tree.samples().isEmpty()) {
+            insert(tree.samples(), path);
+        }
+        for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
+            insert(entry.getValue(), path.appending(entry.getKey()));
+        }
     }
 
     /**

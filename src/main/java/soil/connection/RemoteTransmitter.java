@@ -31,11 +31,7 @@ public class RemoteTransmitter implements MessageReceiver {
 
     @Override
     public CompletableFuture<Void> didReceive(Message message) {
-        if (!message.hasSamples()) {
-            return CompletableFuture.completedFuture(null);
-        }
-
-        // Forward samples to the receiver
-        return receiver.receive(message.allSamples(), message.path());
+        // Forward tree to the receiver
+        return receiver.receive(message.tree(), message.path());
     }
 }

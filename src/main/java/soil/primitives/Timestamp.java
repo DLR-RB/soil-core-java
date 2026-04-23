@@ -2,6 +2,9 @@ package soil.primitives;
 
 import java.time.Instant;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 /**
  * A type to provide timestamp helper functions.
  */
@@ -16,9 +19,66 @@ public final class Timestamp {
      * @param unixSeconds seconds since 1970-01-01T00:00:00Z
      * @return the corresponding Instant
      */
-    public static Instant fromUnix(double unixSeconds) {
+    public static @NotNull Instant fromUnix(double unixSeconds) {
         long secs = (long) unixSeconds;
         long nanos = (long) ((unixSeconds - secs) * 1_000_000_000L);
         return Instant.ofEpochSecond(secs, nanos);
+    }
+
+    /**
+     * Compute if lhs is before rhs.
+     *
+     * If any of the values is null, then the current time is used.
+     * @param lhs The instant that should be before rhs
+     * @param rhs The instant that should be after lhs
+     * @return true, if lhs is before rhs, using the current time for null values
+     */
+    public static boolean isBefore(@Nullable Instant lhs, @Nullable Instant rhs) {
+        if (lhs != null) {
+            if (rhs != null) {
+                return lhs.isBefore(rhs);
+            }
+            return lhs.isBefore(Instant.now());
+        }
+        // lhs is null
+        if (rhs == null) {
+            // Both are null, so at the same time
+            return false;
+        }
+        return Instant.now().isBefore(rhs);
+    }
+
+    /**
+     * Compute if lhs is after rhs.
+     *
+     * If any of the values is null, then the current time is used.
+     * @param lhs The instant that should be after rhs
+     * @param rhs The instant that should be before lhs
+     * @return true, if lhs is after rhs, using the current time for null values
+     */
+    public static boolean isAfter(@Nullable Instant lhs, @Nullable Instant rhs) {
+        return !isBefore(lhs, rhs);
+    }
+
+    /**
+     * Compare two nullable timestamps.
+     *
+     * @param lhs the first timestamp (current time assumed if null)
+     * @param rhs the other timestamp (current time assumed if null)
+     * @return negative if lhs is earlier, positive if later, 0 if equal
+     */
+    public static int compare(@Nullable Instant lhs, @Nullable Instant rhs) {
+        if (lhs != null) {
+            if (rhs != null) {
+                return lhs.compareTo(rhs);
+            }
+            return lhs.compareTo(Instant.now());
+        }
+        // lhs is null
+        if (rhs == null) {
+            // Both are null, so at the same time
+            return 0;
+        }
+        return Instant.now().compareTo(rhs);
     }
 }
