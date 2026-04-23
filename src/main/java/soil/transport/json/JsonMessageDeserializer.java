@@ -7,13 +7,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import soil.primitives.Message;
-import soil.primitives.MessageTree;
 import soil.primitives.MessageType;
 import soil.primitives.Path;
 import soil.primitives.Sample;
+import soil.primitives.SampleTree;
 import soil.primitives.Value;
 import soil.primitives.ValueType;
 import soil.primitives.Timestamp;
@@ -22,7 +23,7 @@ class JsonMessageDeserializer {
 
     private @Nullable JsonDecoder json;
 
-    public Message deserialize(byte[] data ) throws IllegalStateException {
+    public Message deserialize(@NotNull byte[] data ) throws IllegalStateException {
         // Set th json reference for the other functions
         json = new JsonDecoder(data);
 
@@ -36,12 +37,11 @@ class JsonMessageDeserializer {
         Long depth = null;
         Instant end = null;
         Long id = null;
-        Map<String, MessageTree> children = Map.of();
+        Map<String, SampleTree> children = Map.of();
 
         json.beginObject();
         while (json.hasNextField()) {
             String fieldName = json.nextFieldName();
-
             // Note: if fields are present multiple times, then the last value wins
             switch (fieldName) {
                 case "type" -> messageType = readType();
@@ -62,39 +62,42 @@ class JsonMessageDeserializer {
 
         // Convert value based on value type, and ensure that it matches the provided type
         value = validateValueWithType(value, valueType);
+        if (value != null) {
+            samples.add(new Sample(value, time));
+        }
 
         return new Message(
             messageType,
             path,
-            new MessageTree(value, time, samples, children),
+            new SampleTree(samples, children),
+            (value == null) ? time : null,
             count,
             depth,
             end,
             id);
     }
 
-    private Map<String, MessageTree> readChildren() throws IllegalStateException {
-        Map<String, MessageTree> children = new HashMap<>();
+    private Map<String, SampleTree> readChildren() throws IllegalStateException {
+        Map<String, SampleTree> children = new HashMap<>();
 
         json.beginObject();
         while (json.hasNextField()) {
             String name = json.nextFieldName();
-            MessageTree tree = readTree();
+            SampleTree tree = readTree();
             children.put(name, tree);
         }
         if (children.isEmpty()) {
             return Map.of();
         }
         return children;
-
     }
 
-    private MessageTree readTree() throws IllegalStateException {
+    private SampleTree readTree() throws IllegalStateException {
         ValueType valueType = null;
         Value value = null;
         Instant time = null;
         List<Sample> samples = new ArrayList<Sample>();
-        Map<String, MessageTree> children = Map.of();
+        Map<String, SampleTree> children = Map.of();
 
         json.beginObject();
         while (json.hasNextField()) {
@@ -113,15 +116,27 @@ class JsonMessageDeserializer {
         }
         // Convert value based on value type, and ensure that it matches the provided type
         value = validateValueWithType(value, valueType);
-        return new MessageTree(value, time, samples, children);
+        if (value != null) {
+            samples.add(new Sample(value, time));
+            // Note: Timestamps without a value will be ignored
+        }
+        return new SampleTree(samples, children);
     }
 
     private MessageType readType() {
         if (json.isNull()) {
             return MessageType.DATA;
         }
-        long rawType = json.readLong();
-        return MessageType.fromCode((int) rawType);
+        String rawType = json.readString();
+        switch (rawType) {
+            case "data": return MessageType.DATA;
+            case "read": return MessageType.REQUEST;
+            case "delete": return MessageType.DELETION_REQUEST;
+            case "include": return MessageType.SUBSCRIPTION_INCLUSION;
+            case "exclude": return MessageType.SUBSCRIPTION_EXCLUSION;
+            case "clear": return MessageType.SUBSCRIPTION_DELETION;
+            default: throw new IllegalArgumentException("Unknown message type: " + rawType);
+        }
     }
 
     private Path readPath() throws IllegalStateException {
@@ -218,8 +233,16 @@ class JsonMessageDeserializer {
         if (json.isNull()) {
             return null;
         }
-        int rawType = (int) json.readLong();
-        return ValueType.fromInt(rawType);
+        String rawType = json.readString();
+        switch (rawType) {
+            case "null": return ValueType.NULL;
+            case "data": return ValueType.DATA;
+            case "integer": return ValueType.INTEGER;
+            case "double": return ValueType.DOUBLE;
+            case "string": return ValueType.STRING;
+            case "path": return ValueType.PATH;
+            default: throw new IllegalArgumentException("Unknown message type: '" + rawType + "'");
+        }
     }
 
     private Instant readInstant() throws IllegalStateException {

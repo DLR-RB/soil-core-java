@@ -1,5 +1,6 @@
 package soil.transport.json;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -7,12 +8,11 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import soil.primitives.Message;
-import soil.primitives.MessageTree;
 import soil.primitives.MessageType;
 import soil.primitives.Path;
 import soil.primitives.Sample;
+import soil.primitives.SampleTree;
 import soil.primitives.Value;
-import soil.primitives.ValueType;
 
 class JsonMessageSerializer {
 
@@ -33,7 +33,9 @@ class JsonMessageSerializer {
         json.writeIntegerProperty(message.depth(), "depth");
         json.writeInstantProperty(message.end(), "end");
         json.writeIntegerProperty(message.id(), "id");
-        writeTreeContent(message.tree());
+        Instant time = message.time();
+        writeTreeContent(message.tree(), time == null);
+        json.writeInstantProperty(time, "time");
 
         // End the top-level message
         json.writeEndObject();
@@ -44,7 +46,7 @@ class JsonMessageSerializer {
         return result;
     }
 
-    private void writeChildren(Map<String, MessageTree> children) {
+    private void writeChildren(Map<String, SampleTree> children) {
         if (children.isEmpty()) {
             return;
         }
@@ -53,16 +55,30 @@ class JsonMessageSerializer {
         children.forEach((name, tree) -> {
             json.writeEscapedPropertyForValue(name);
             json.writeStartObject();
-            writeTreeContent(tree);
+            writeTreeContent(tree, true);
             json.writeEndObject();
         });
         json.writeEndObject();
     }
 
-    private void writeTreeContent(MessageTree tree) {
-        writeValue(tree.value(), "valueType");
-        json.writeInstantProperty(tree.time(), "time");
-        writeSamples(tree.samples());
+    private void writeTreeContent(SampleTree tree, boolean canUseRootContainer) {
+        List<Sample> samples = tree.samples();
+        switch (samples.size()) {
+            case 0:
+                break;
+            case 1:
+                if (canUseRootContainer) {
+                    Sample sample = samples.get(0);
+                    writeValue(sample.value(), "valueType");
+                    json.writeInstantProperty(sample.timestamp(), "time");
+                    break;
+                }
+                // Fallthrough to default case, writing single sample
+                // inside the samples field due to existing timestamp at the root.
+            default:
+                writeSamples(samples);
+                break;
+        }
         writeChildren(tree.children());
     }
 
@@ -72,7 +88,20 @@ class JsonMessageSerializer {
             return;
         }
         json.writePropertyForValue("type");
-        json.writeNumber(type.getCode());
+        json.writeString(convertMessageType(type));
+    }
+
+    private static String convertMessageType(MessageType type) {
+        switch (type) {
+            case DATA: return "data";
+            case DELETION_REQUEST: return "delete";
+            case REQUEST: return "read";
+            case SUBSCRIPTION_DELETION: return "delete";
+            case SUBSCRIPTION_EXCLUSION: return "exclude";
+            case SUBSCRIPTION_INCLUSION: return "include";
+            default:
+                throw new IllegalArgumentException("Unknown message type: " + type);
+        }
     }
 
     /** Add path if not empty, as list of strings */
@@ -89,30 +118,30 @@ class JsonMessageSerializer {
             return;
         }
 
-        ValueType type = value.getValueType();
-        if (type == ValueType.DATA || type == ValueType.INTEGER) {
-            // We only need to add the value type for integers and data,
-            // to distinguish them from doubles and strings
-            // All other types can be identified from the JSON representation without an explicit type.
-            json.writePropertyForValue(typeField);
-            json.writeNumber(type.getValue());
-        }
+        // Note: We only need to add the value type for integers and data,
+        // to distinguish them from doubles and strings
+        // All other types can be identified from the JSON representation without an explicit type.
 
         json.writePropertyForValue("value");
         switch (value) {
             case Value.NullValue ignored -> json.writeNull();
-            case Value.IntegerValue i -> json.writeNumber(i.value());
+            case Value.IntegerValue i -> {
+                json.writeNumber(i.value());
+                json.writePropertyForValue(typeField);
+                json.writeString("integer");
+            }
             case Value.DoubleValue d -> json.writeNumber(d.value());
             case Value.StringValue s -> json.writeString(s.value());
-            case Value.DataValue data -> json.writeBinary(data.value());
+            case Value.DataValue data -> {
+                json.writeBinary(data.value());
+                json.writePropertyForValue(typeField);
+                json.writeString("data");
+            }
             case Value.PathValue path -> json.writeStringArray(path.value().getComponents());
         }
     }
 
     private void writeSamples(List<Sample> samples) {
-        if (samples.isEmpty()) {
-            return;
-        }
         json.writeArrayPropertyStart("samples");
         for (Sample sample : samples) {
             json.writeStartObject();

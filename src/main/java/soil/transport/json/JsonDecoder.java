@@ -11,6 +11,14 @@ final class JsonDecoder {
         this.buf = data;
     }
 
+    /**
+     * Return the remaining content of the buffer.
+     * @return The remaining string
+     */
+    public String remainingString() {
+        return new String(buf, i, buf.length - i, StandardCharsets.UTF_8);
+    }
+
     // ------------------------
     // structure
     // ------------------------
@@ -46,6 +54,13 @@ final class JsonDecoder {
         expect('[');
     }
 
+    /**
+     * Check if another array element exists.
+     *
+     * If no more elements are available, then the parser advances past the array end element.
+     * @return true, if another element is available.
+     * @throws IllegalStateException
+     */
     public boolean hasNextArrayElement() throws IllegalStateException {
         skipWhitespace();
         char n = peek();
@@ -64,6 +79,7 @@ final class JsonDecoder {
     // ------------------------
 
     public String readString() throws IllegalStateException {
+        skipWhitespace();
         expect('"');
 
         StringBuilder sb = new StringBuilder();
