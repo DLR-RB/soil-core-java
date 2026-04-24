@@ -1,37 +1,70 @@
 package soil.connection;
 
-import java.util.concurrent.CompletableFuture;
-
 import soil.components.Receiver;
-import soil.primitives.Message;
 import soil.transport.MessageConnection;
-import soil.transport.MessageReceiver;
 
 /**
- * Process data from a remote component that transmits data.
+ * Process data from a remote component that transmits data
  */
-public class RemoteTransmitter implements MessageReceiver {
+public final class RemoteTransmitter {
 
-    private final Receiver receiver;
+    /**
+     * The connection to receive messages
+     */
+    private final MessageConnection connection;
+
+    /**
+     * The object managing active message batches
+     */
+    private final RemoteDataCollector batches;
 
     /**
      * Create an interface to a remote transmitter.
      *
-     * @param receiver   The receiver to get data from the remote
-     * @param connection The connection to the component via a transport layer
+     * @param receiver       the receiver to get data from the remote
+     * @param connection     the connection to the component via transport layer
+     * @param batchTimeout   timeout in seconds for incoming batches
      */
-    public RemoteTransmitter(Receiver receiver, MessageConnection connection) {
-        this.receiver = receiver;
+    public RemoteTransmitter(
+        Receiver receiver,
+        MessageConnection connection,
+        double batchTimeout
+    ) {
+        this.connection = connection;
+        this.batches = new RemoteDataCollector(receiver, batchTimeout);
 
-        // Register to receive messages from the component asynchronously
-        connection.setReceiver(this);
+        // Register to receive messages from the component
+        connection.setReceiver(batches);
     }
 
-    // MARK: MessageReceiver
+    /**
+     * Create an interface to a remote transmitter with the default timeout of 30 seconds.
+     *
+     * @param receiver       the receiver to get data from the remote
+     * @param connection     the connection to the component via transport layer
+     */
+    public RemoteTransmitter(Receiver receiver, MessageConnection connection) {
+        this(receiver, connection, 30);
+    }
 
-    @Override
-    public CompletableFuture<Void> didReceive(Message message) {
-        // Forward tree to the receiver
-        return receiver.receive(message.tree(), message.path());
+    /**
+     * Set the receiver for data received over the connection.
+     */
+    public void setReceiver(Receiver receiver) {
+        batches.setReceiver(receiver);
+    }
+
+    /**
+     * Get the receiver of incoming messages.
+     */
+    public Receiver getReceiver() {
+        return batches.getReceiver();
+    }
+
+    /**
+     * Accessor for the underlying connection (optional utility).
+     */
+    public MessageConnection getConnection() {
+        return connection;
     }
 }

@@ -17,9 +17,7 @@ public final class Path implements Comparable<Path> {
     /** The list of path components (immutable copy). */
     private final List<String> components;
 
-    // -------------------------------------------------------------------------
-    // Constructors
-    // -------------------------------------------------------------------------
+    // MARK: Constructors
 
     /**
      * Creates a Path from a list of strings.
@@ -72,6 +70,13 @@ public final class Path implements Comparable<Path> {
      */
     public static Path of(String... components) {
         return new Path(components);
+    }
+
+    /**
+     * Create a path with no components
+     */
+    public static Path empty() {
+        return new Path();
     }
 
     // -------------------------------------------------------------------------

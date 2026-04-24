@@ -165,7 +165,9 @@ public final class SubscriptionTree {
      */
     private List<SubscriptionTree> allNodes(Path path) {
         List<SubscriptionTree> nodes = existingNodes(path);
-        int missingCount = path.size() - nodes.size();
+        // We always include the root node, so we expect one more node than
+        // the number of path elements
+        final int missingCount = path.size() + 1 - nodes.size();
         if (missingCount == 0) {
             return nodes;
         }

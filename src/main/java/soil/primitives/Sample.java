@@ -65,7 +65,6 @@ public record Sample(@NotNull Value value, @Nullable Instant timestamp) implemen
 
      * @param other the other sample to compare to
      * @return true if this sample timestamp is after the specified sample's timestamp
-     * @throws NullPointerException - if other is null
      */
     public boolean isAfter(Sample other) {
         return Timestamp.isAfter(timestamp, other.timestamp);

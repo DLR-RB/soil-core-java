@@ -53,7 +53,13 @@ public final class RemoteObservable implements MessageReceiver, Observable {
         Path path = message.path();
 
         for (RemoteSubscriptionData data : subscriptions.values()) {
-            data.receive(tree, path);
+            // Reduce the received tree according to the subscription rules
+            SampleTree reduced = data.rules.reduce(tree, path);
+            if (reduced == null) {
+                continue;
+            }
+            // Note: We don't wait for subscription receiver requests
+            data.receiver.receive(reduced, path);
         }
     }
 
@@ -124,7 +130,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
 
     // MARK: RemoteSubscriptionData
 
-    private static final class RemoteSubscriptionData implements Receiver {
+    private static final class RemoteSubscriptionData {
         final Receiver receiver;
         final SubscriptionTree rules;
         final RemoteSubscription subscription;
@@ -133,15 +139,6 @@ public final class RemoteObservable implements MessageReceiver, Observable {
             this.receiver = receiver;
             this.rules = new SubscriptionTree();
             this.subscription = new RemoteSubscription(id, manager);
-        }
-
-        @Override
-        public @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
-            // TODO: Limit tree based on subscription, test nested children
-            if (rules.isSubscribed(path)) {
-                return receiver.receive(tree, path);
-            }
-            return CompletableFuture.completedFuture(null);
         }
     }
 

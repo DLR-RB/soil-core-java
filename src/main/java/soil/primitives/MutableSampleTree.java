@@ -2,6 +2,8 @@ package soil.primitives;
 
 import java.util.*;
 
+import org.jetbrains.annotations.NotNull;
+
 /**
  * A tree structure that allows mutation of samples and child nodes.
  * <p>
@@ -97,6 +99,61 @@ public final class MutableSampleTree {
             current = current.children.computeIfAbsent(component, k -> new MutableSampleTree());
         }
         return current;
+    }
+
+    public MutableSampleTree createChild(String name) {
+        MutableSampleTree child = new MutableSampleTree();
+        children.put(name, child);
+        return child;
+    }
+
+    public MutableSampleTree getOrCreate(String name) {
+        MutableSampleTree child = children.get(name);
+        if (child != null) {
+            return child;
+        }
+        return createChild(name);
+    }
+
+    /**
+     Insert a tree into this tree.
+     - Parameter tree: The tree to add
+     - Parameter path: The path within this tree where the tree is added.
+     - Note: The samples are appended to existing samples without sorting.
+     */
+    public void merge(SampleTree tree, Path path) {
+        findOrCreateNode(path).merge(tree);
+    }
+
+
+    /**
+     Insert a tree into this tree.
+     - Parameter tree: The tree to add
+     - Note: The samples are appended to existing samples without sorting.
+     */
+    public void merge(SampleTree tree) {
+        samples.addAll(tree.samples());
+        for (Map.Entry<String, SampleTree> child : tree.children().entrySet()) {
+            MutableSampleTree node = getOrCreate(child.getKey());
+            node.merge(child.getValue());
+        }
+    }
+
+    /**
+     Compute the path of the first node in the tree that has samples or more than one child,
+     and return this path and the sub-tree at this node.
+     */
+    public @NotNull MutableSubTree containedTree() {
+        Path path = Path.empty();
+        MutableSampleTree current = this;
+        // If there are samples, then we need to directly return the tree
+        // If there is more than one child, or no children, the return the entire tree, which may contain samples
+        while (current.samples.isEmpty() && current.children.size() == 1) {
+            Map.Entry<String, MutableSampleTree> entry = current.children.entrySet().iterator().next();
+            current = entry.getValue();
+            path.appending(entry.getKey());
+        }
+        return new MutableSubTree(path, current);
     }
 
     // MARK: Standard interfaces and convenience
