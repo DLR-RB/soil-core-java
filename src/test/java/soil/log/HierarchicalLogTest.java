@@ -58,10 +58,7 @@ class LogStorage implements Storage {
     public @NotNull CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {
         List<String> components = path.getComponents();
         if (components.isEmpty() || !"level".equals(path.getComponents().getLast())) {
-            for (Sample sample: samples) {
-                System.out.println(path + ": " + sample);
-                numberOfMessages += 1;
-            }
+            numberOfMessages += samples.size();
             return CompletableFuture.completedFuture(null);
         }
         return cache.receive(samples, path); // Add new log levels to the cache
