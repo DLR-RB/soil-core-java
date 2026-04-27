@@ -22,7 +22,7 @@ public class PrintReceiver implements Receiver {
 
     private final DateTimeFormatter formatter;
 
-    PrintReceiver() {
+    public PrintReceiver() {
         formatter = DateTimeFormatter.ofPattern("HH:mm:ss dd.MM.yyyy");
     }
 
