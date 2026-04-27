@@ -1,5 +1,6 @@
 package soil.transport;
 
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.Nullable;
@@ -49,6 +50,8 @@ public class DecodedConnection implements EncodedMessageReceiver, MessageConnect
             } catch (Exception e) {
                 // TODO: Propagate or log error
                 System.out.println("DecodedConnection: Failed to decode: " + e);
+                String json = new String(data, StandardCharsets.UTF_8);
+                System.out.println("Message: " + json);
                 return;
             }
             localReceiver.didReceive(message).join();
