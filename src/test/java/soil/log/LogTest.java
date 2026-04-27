@@ -37,10 +37,7 @@ class LogReceiver implements Receiver {
 
     @Override
     public @NotNull CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {
-        for (Sample sample: samples) {
-            System.out.println(path + ": " + sample);
-            numberOfMessages += 1;
-        }
+        numberOfMessages += samples.size();
         return CompletableFuture.completedFuture(null);
     }
 
