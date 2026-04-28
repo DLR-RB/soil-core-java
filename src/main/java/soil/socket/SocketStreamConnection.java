@@ -13,10 +13,11 @@ import org.jetbrains.annotations.Nullable;
 
 import soil.log.Logger;
 import soil.log.NoLogger;
+import soil.storage.Actor;
 import soil.stream.StreamConnection;
 import soil.stream.StreamReceiver;
 
-public class SocketStreamConnection implements StreamConnection {
+public class SocketStreamConnection extends Actor implements StreamConnection {
 
     private final Socket socket;
     private volatile StreamReceiver receiver;
@@ -59,7 +60,7 @@ public class SocketStreamConnection implements StreamConnection {
             log.error("Connection not open, can't send " + bytes.length + " bytes");
             return CompletableFuture.completedFuture(null);
         }
-        return CompletableFuture.runAsync(() -> {
+        return run(() -> {
             try {
                 OutputStream out = socket.getOutputStream();
                 out.write(bytes);
