@@ -6,11 +6,12 @@ import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.Nullable;
 
 import soil.primitives.Message;
+import soil.storage.Actor;
 
 /**
  * Apply an encoding to a binary connection to create a message-based connection.
  */
-public class DecodedConnection implements EncodedMessageReceiver, MessageConnection {
+public class DecodedConnection extends Actor implements EncodedMessageReceiver, MessageConnection {
 
     private final MessageEncoding encoding;
     private final EncodedMessageConnection connection;
@@ -38,7 +39,7 @@ public class DecodedConnection implements EncodedMessageReceiver, MessageConnect
      */
     @Override
     public CompletableFuture<Void> didReceive(byte[] data) {
-        return CompletableFuture.runAsync(() -> {
+        return run(() -> {
             MessageReceiver localReceiver = receiver; // read once to avoid race
             if (localReceiver == null) {
                 System.out.println("DecodedConnection: No receiver");
@@ -68,7 +69,7 @@ public class DecodedConnection implements EncodedMessageReceiver, MessageConnect
      */
     @Override
     public CompletableFuture<Void> send(Message message) {
-        return CompletableFuture.runAsync(() -> {
+        return run(() -> {
             byte[] data;
             try {
                 data = encoding.encode(message);
