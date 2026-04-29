@@ -44,6 +44,17 @@ public record Sample(@NotNull Value value, @Nullable Instant timestamp) implemen
     }
 
     /**
+     * The time of the sample, either the included timestamp or the current time.
+     * @return The timestamp or the current time.
+     */
+    public @NotNull Instant time() {
+        if (timestamp != null) {
+            return timestamp;
+        }
+        return Instant.now();
+    }
+
+    /**
      * Returns a string representation of the Sample.
      * <p>
      * Includes the value and the timestamp in ISO-8601 format.
