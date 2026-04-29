@@ -5,6 +5,8 @@ import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.Nullable;
 
+import soil.log.Logger;
+import soil.log.NoLogger;
 import soil.primitives.Message;
 import soil.storage.Actor;
 
@@ -18,6 +20,10 @@ public class DecodedConnection extends Actor implements EncodedMessageReceiver, 
 
     private volatile @Nullable MessageReceiver receiver;
 
+    private volatile boolean didWarnAboutMissingReceiver = false;
+
+    private @Nullable Logger log;
+
     /**
      * Wrap a binary connection with an encoding.
      *
@@ -25,11 +31,31 @@ public class DecodedConnection extends Actor implements EncodedMessageReceiver, 
      * @param encoding   The encoding used for the binary connection
      */
     public DecodedConnection(EncodedMessageConnection connection, MessageEncoding encoding) {
+        this(connection, encoding, null);
+    }
+
+    /**
+     * Wrap a binary connection with an encoding.
+     *
+     * @param connection The binary connection to apply the encoding to
+     * @param encoding   The encoding used for the binary connection
+     * @param logger The logger to process errors from encoding
+     */
+    public DecodedConnection(EncodedMessageConnection connection, MessageEncoding encoding, @Nullable Logger logger) {
         this.connection = connection;
         this.encoding = encoding;
+        setLogger(logger);
 
         // Set this object as the receiver for encoded messages
         connection.setReceiver(this);
+    }
+
+    public void setLogger(@Nullable Logger logger) {
+        if (logger != null) {
+            this.log = logger;
+        } else {
+            this.log = new NoLogger();
+        }
     }
 
     /**
@@ -42,20 +68,22 @@ public class DecodedConnection extends Actor implements EncodedMessageReceiver, 
         return run(() -> {
             MessageReceiver localReceiver = receiver; // read once to avoid race
             if (localReceiver == null) {
-                System.out.println("DecodedConnection: No receiver");
+                if (didWarnAboutMissingReceiver) {
+                    log.warn("No receiver");
+                }
                 return;
             }
             Message message;
             try {
                 message = encoding.decode(data);
             } catch (Exception e) {
-                // TODO: Propagate or log error
-                System.out.println("DecodedConnection: Failed to decode: " + e);
+                log.error("Failed to decode: " + e);
                 String json = new String(data, StandardCharsets.UTF_8);
-                System.out.println("Message: " + json);
+                log.error("Message: " + json);
                 return;
             }
             localReceiver.didReceive(message).join();
+            didWarnAboutMissingReceiver = false;
         });
     }
 
@@ -74,8 +102,7 @@ public class DecodedConnection extends Actor implements EncodedMessageReceiver, 
             try {
                 data = encoding.encode(message);
             } catch (Exception e) {
-                // TODO: Propagate or log error
-                System.out.println("DecodedConnection: Failed to encode: " + e);
+                log.error("Failed to encode: " + e);
                 return;
             }
 
