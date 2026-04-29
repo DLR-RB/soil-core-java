@@ -19,30 +19,55 @@ import soil.stream.StreamReceiver;
 
 public class SocketStreamConnection extends Actor implements StreamConnection {
 
+    /** The wrapped TCP socket connection */
     private final Socket socket;
+
+    /** The receiver of incoming bytes */
     private volatile StreamReceiver receiver;
+
+    /** Internal state to cancel the reading thread */
     private final AtomicBoolean running = new AtomicBoolean(true);
+
+    /** Counter to track the number of received bytes */
     private final AtomicLong receivedByteCount = new AtomicLong(0);
+
+    /** Counter to track the number of transmitted bytes */
     private final AtomicLong transmittedByteCount = new AtomicLong(0);
 
-    private @Nullable Runnable onClose;
+    /** The callback to execute when the connection is closed */
+    private @Nullable Runnable _onClose;
+
+    /** The logger to use for internal errors */
     private @Nullable Logger log;
 
+    /**
+     * Encapsulate a socket in a connection.
+     * @param socket The socket to wrap.
+     */
     SocketStreamConnection(Socket socket) {
         this(socket, null);
     }
 
-    SocketStreamConnection(Socket socket, @Nullable Logger log) {
+    /**
+     * Encapsulate a socket in a connection.
+     * @param socket The socket to wrap.
+     * @param logger The logger to use for internal errors
+     */
+    SocketStreamConnection(Socket socket, @Nullable Logger logger) {
         // Use a fake logger if none is provided
         if (log == null) {
             this.log = new NoLogger();
         } else {
-            this.log = log;
+            this.log = logger;
         }
         this.socket = socket;
         startReading();
     }
 
+    /**
+     * Set the logger for internal errors (read, write, or close)
+     * @param logger The logger to use
+     */
     public void setLogger(@NotNull Logger logger) {
         log = logger;
     }
@@ -119,6 +144,14 @@ public class SocketStreamConnection extends Actor implements StreamConnection {
         return transmittedByteCount.get();
     }
 
+    /**
+     * Reset the byte counts for this connection
+     */
+    public void resetCounters() {
+        receivedByteCount.set(0);
+        transmittedByteCount.set(0);
+    }
+
     // MARK: Connection
 
     /**
@@ -132,22 +165,28 @@ public class SocketStreamConnection extends Actor implements StreamConnection {
 
     @Override
     public void onClose(@Nullable Runnable callback) {
-        onClose = callback;
+        _onClose = callback;
     }
 
+    /**
+     * Close the socket, if it is not closed already.
+     *
+     * The callback provided to onClose() is run after the connection is closed.
+     */
     @Override
     public void close() {
         if (socket.isClosed()) {
             return;
         }
         try {
+            running.set(false);
             socket.close();
         } catch (IOException e) {
             log.warn("Failed to close socket: " + e);
         }
-        if (onClose != null) {
-            onClose(onClose);
-            onClose = null;
+        if (_onClose != null) {
+            this._onClose.run();
+            _onClose = null;
         }
     }
 }
