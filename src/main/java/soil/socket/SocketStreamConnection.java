@@ -88,8 +88,10 @@ public class SocketStreamConnection extends Actor implements StreamConnection {
         return run(() -> {
             try {
                 OutputStream out = socket.getOutputStream();
-                out.write(bytes);
-                out.flush();
+                synchronized(out) {
+                    out.write(bytes);
+                    out.flush();
+                }
                 transmittedByteCount.addAndGet(bytes.length);
             } catch (IOException e) {
                 log.error("Failed to send data over socket: " + e);
