@@ -7,7 +7,6 @@ import java.util.concurrent.*;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import soil.components.Receiver;
 import soil.components.Storage;
 import soil.log.Logger;
 import soil.primitives.Message;
@@ -83,7 +82,7 @@ public class HostedStorage implements MessageReceiver, Storage {
      * Access the connection to directly send data.
      * @return The stored message connection over which the storage is hosted
      */
-    public Receiver getConnection() {
+    public MessageConnection getConnection() {
         return connection;
     }
 

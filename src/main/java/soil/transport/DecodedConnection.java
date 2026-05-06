@@ -50,6 +50,10 @@ public class DecodedConnection extends Actor implements EncodedMessageReceiver, 
         connection.setReceiver(this);
     }
 
+    /**
+     * Set the logger to receive encoding issues
+     * @param logger The logger to use for future messages
+     */
     public void setLogger(@Nullable Logger logger) {
         if (logger != null) {
             this.log = logger;

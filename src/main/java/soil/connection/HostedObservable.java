@@ -45,6 +45,14 @@ public class HostedObservable implements MessageReceiver, Receiver {
         connection.setReceiver(this);
     }
 
+    /**
+     * Access the connection to directly send data.
+     * @return The stored message connection over which the storage is hosted
+     */
+    public MessageConnection getConnection() {
+        return connection;
+    }
+
     // MARK: Subscription handling
 
     /**

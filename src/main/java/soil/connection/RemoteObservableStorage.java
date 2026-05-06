@@ -36,6 +36,14 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
         connection.setReceiver(this);
     }
 
+    /**
+     * Access the underlying connection.
+     * @return The stored message connection where the observable is connected
+     */
+    public MessageConnection getConnection() {
+        return storage.getConnection();
+    }
+
     // MARK: MessageReceiver
 
     @Override

@@ -46,10 +46,18 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
     }
 
     /**
-     * Access the connection to directly send data.
+     * Access the undelying connection.
      * @return The stored message connection over which the observable storage is hosted
      */
-    public Receiver getConnection() {
+    public MessageConnection getConnection() {
+        return storage.getConnection();
+    }
+
+    /**
+     * Access the remote to directly send data.
+     * @return The stored message connection over which the observable storage is hosted
+     */
+    public Receiver getRemote() {
         return observable;
     }
 

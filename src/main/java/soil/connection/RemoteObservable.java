@@ -32,10 +32,10 @@ public final class RemoteObservable implements MessageReceiver, Observable {
     }
 
     /**
-     * Access the connection to directly send data.
+     * Access the underlying connection.
      * @return The stored message connection where the observable is connected
      */
-    public Receiver getConnection() {
+    public MessageConnection getConnection() {
         return connection;
     }
 

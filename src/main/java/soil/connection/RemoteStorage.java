@@ -40,6 +40,14 @@ public class RemoteStorage implements MessageReceiver, Storage {
         this(connection, Duration.ofSeconds(30));
     }
 
+    /**
+     * Access the underlying connection.
+     * @return The stored message connection where the observable is connected
+     */
+    public MessageConnection getConnection() {
+        return connection;
+    }
+
     private long nextRequestId() {
         return lastRequestId.incrementAndGet();
     }
