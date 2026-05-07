@@ -146,7 +146,7 @@ public final class SubscriptionTree {
     // MARK: Subscription Queries
 
     /**
-     Use the subscriptions to remove all excluded parts of a tree.
+     Use the subscription rules to remove all excluded parts of a tree.
      @param tree The original tree to strip
      @param path The path of the tree in relation to the subscription tree
      @return The reduced tree, if any inclusion rules match.

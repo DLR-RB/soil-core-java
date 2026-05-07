@@ -78,7 +78,7 @@ class RemoteStorageTest {
         }
 
         // Check value exists on server
-        Sample sample1 = connectedClient.currentSample(path).get(5, TimeUnit.SECONDS);
+        Sample sample1 = connectedClient.getStorage().currentSample(path).get(5, TimeUnit.SECONDS);
         assertNotNull(sample1);
         assertEquals(123, sample1.value().integerValue());
         InstantAssertions.assertInstantClose(now, sample1.timestamp(), Duration.ofMillis(1));
@@ -117,7 +117,7 @@ class RemoteStorageTest {
         }
 
         // Check that no value is present on server
-        List<Sample> allClientSamples = connectedClient.samples(path).get(5, TimeUnit.SECONDS);
+        List<Sample> allClientSamples = connectedClient.getStorage().samples(path).get(5, TimeUnit.SECONDS);
         assertTrue(allClientSamples.isEmpty());
 
         // Check that no value is present from client
@@ -139,7 +139,7 @@ class RemoteStorageTest {
     }
 
     @Test
-    void testByteStream() throws Exception {
+    void testStorageWithObservationOverByteStream() throws Exception {
 
         // Create bidirectional stream
         BidirectionalStream connection = new BidirectionalStream();
@@ -148,34 +148,31 @@ class RemoteStorageTest {
         TestStorage remoteTestStorage = new TestStorage();
         ObservingStorage remoteStorage = new ObservingStorage(remoteTestStorage);
 
-        var connectionToLocal = connection.one
+        MessageConnection connectionToLocal = connection.one
                         .apply(new SyncByteLengthFraming())
                         .apply(new JsonEncoding());
 
         HostedObservableStorage remoteConnectionToLocal = new HostedObservableStorage(remoteStorage, connectionToLocal);
 
-        assertEquals(0, remoteConnectionToLocal.numberOfSubscriptions());
-
         // Local side
         TestStorage localStorage = new TestStorage();
 
-        var connectionToRemote = connection.two
+        MessageConnection connectionToRemote = connection.two
                         .apply(new SyncByteLengthFraming())
                         .apply(new JsonEncoding());
 
         RemoteObservableStorage localConnectionToRemote = new RemoteObservableStorage(connectionToRemote);
-
-        Subscription subscription = localConnectionToRemote.subscribe(localStorage);
+        localConnectionToRemote.setReceiver(localStorage);
 
         // Subscribe to the target path
         Path path = new Path("a", "b");
         Instant now = Instant.now();
 
-        subscription.include(path, 0l).join();
+        localConnectionToRemote.include(path, 0l).join();
 
         // Verify byte counts for subscription message
         {
-            int messageLength = "{\"type\":\"include\",\"path\":[\"a\",\"b\"],\"depth\":0,\"id\":1}"
+            int messageLength = "{\"type\":\"include\",\"path\":[\"a\",\"b\"],\"depth\":0}"
                 .getBytes(StandardCharsets.UTF_8).length;
 
             long rCount = waitUntilChanged(0, connection.one::getReceivedBytes);
@@ -188,42 +185,41 @@ class RemoteStorageTest {
             connection.resetCounters();
         }
 
-        assertEquals(1, waitUntilChanged(0, remoteConnectionToLocal::numberOfSubscriptions));
-
-        // Send data to remote, wait until written
-        localConnectionToRemote.receive(new Value.IntegerValue(123), path, now).join();
+        // Add data on the remote, expect it to be transmitted to client
+        remoteStorage.receive(new Value.IntegerValue(123), path, now).join();
         assertTrue(remoteTestStorage.waitForWrite());
 
-        // Verify echoed subscription bytes
+        // Verify the transmitted subscription bytes
         {
             int messageLength = "{\"path\":[\"a\",\"b\"],\"valueType\": \"integer\", \"value\": 123,\"time\":792080931}]}"
                 .getBytes(StandardCharsets.UTF_8).length + 4;
 
-            long r1 = waitUntilChanged(0, connection.one::getReceivedBytes);
-            long s1 = waitUntilChanged(0, connection.one::getSentBytes);
-            long r2 = waitUntilChanged(0, connection.two::getReceivedBytes);
-            long s2 = waitUntilChanged(0, connection.two::getSentBytes);
+            long sent = waitUntilChanged(0, connection.one::getSentBytes);
+            assertNotEquals(0, sent);
+            assertTrue(sent >= messageLength);
+            assertTrue(sent <= messageLength + 9);
 
-            assertTrue(r1 >= messageLength);
-            assertTrue(r1 <= messageLength + 9);
-            assertTrue(r2 >= messageLength);
-            assertTrue(r2 <= messageLength + 9);
+            long received = waitUntilChanged(0, connection.two::getReceivedBytes);
+            assertNotEquals(0, received);
+            assertTrue(received >= messageLength);
+            assertTrue(received <= messageLength + 9);
 
-            assertEquals(r1, s2);
-            assertEquals(r2, s1);
-
+            assertEquals(sent, received);
             connection.resetCounters();
         }
 
-        // Ensure that echoed messages are stored
+        // Ensure that the subscribed data is stored
         assertTrue(localStorage.waitForWrite());
 
-        // Verify value exists locally (echoed back)
+        // Verify value exists locally
         {
             Sample sample = localStorage.currentSample(path).join();
             assertNotNull(sample);
             assertEquals(Value.of(123), sample.value());
             InstantAssertions.assertInstantClose(now, sample.timestamp(), Duration.ofMillis(1));
         }
+
+        // Prevent unused variable
+        remoteConnectionToLocal.getConnection().close();
     }
 }

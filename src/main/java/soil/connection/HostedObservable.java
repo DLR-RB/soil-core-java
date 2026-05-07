@@ -1,14 +1,11 @@
 package soil.connection;
 
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 
 import org.jetbrains.annotations.NotNull;
 
 import soil.components.Observable;
 import soil.components.Receiver;
-import soil.components.Subscription;
 import soil.primitives.Message;
 import soil.primitives.Path;
 import soil.primitives.SampleTree;
@@ -28,9 +25,6 @@ public class HostedObservable implements MessageReceiver, Receiver {
     /** The connection used to expose the observable */
     private final @NotNull MessageConnection connection;
 
-    /** Subscriptions keyed by subscription id */
-    private final @NotNull Map<Long, Subscription> subscriptions = new ConcurrentHashMap<>();
-
     /**
      * Create a hosted observable over a connection.
      *
@@ -43,6 +37,8 @@ public class HostedObservable implements MessageReceiver, Receiver {
 
         // Register to receive messages from the connection
         connection.setReceiver(this);
+        // Forward data matching the subscriptions to the connection
+        observable.setReceiver(connection);
     }
 
     /**
@@ -51,6 +47,14 @@ public class HostedObservable implements MessageReceiver, Receiver {
      */
     public MessageConnection getConnection() {
         return connection;
+    }
+
+    /**
+     * Access the wrapped observable
+     * @return The observable exposed over the connection.
+     */
+    public Observable getObservable() {
+        return observable;
     }
 
     // MARK: Subscription handling
@@ -62,37 +66,15 @@ public class HostedObservable implements MessageReceiver, Receiver {
      */
     private @NotNull CompletableFuture<Void> handleSubscriptionRequest(@NotNull Message request) {
         return CompletableFuture.runAsync(() -> {
-            Subscription subscription = getOrCreateSubscription(request.id() != null ? request.id() : 0);
             switch (request.type()) {
-                case SUBSCRIPTION_INCLUSION -> subscription.include(request.path(), request.depth());
-                case SUBSCRIPTION_EXCLUSION -> subscription.exclude(request.path(), request.depth());
-                case SUBSCRIPTION_DELETION -> subscription.deleteRules(request.path(), request.depth());
+                case SUBSCRIPTION_INCLUSION -> observable.include(request.path(), request.depth());
+                case SUBSCRIPTION_EXCLUSION -> observable.exclude(request.path(), request.depth());
+                case SUBSCRIPTION_DELETION -> observable.deleteRules(request.path(), request.depth());
                 default -> {
                     // Non-subscription messages are handled elsewhere
                 }
             }
         });
-    }
-
-    /**
-     * Get an existing subscription or create a new one.
-     *
-     * @param id The subscription id
-     * @return The existing or newly created subscription
-     */
-    private @NotNull Subscription getOrCreateSubscription(long id) {
-        Subscription subscription = subscriptions.get(id);
-        if (subscription != null) {
-            return subscription;
-        }
-        subscription = observable.subscribe(this);
-        subscriptions.put(id, subscription);
-        return subscription;
-    }
-
-    /** Returns the number of active subscriptions */
-    public int numberOfSubscriptions() {
-        return subscriptions.size();
     }
 
     // MARK: MessageReceiver

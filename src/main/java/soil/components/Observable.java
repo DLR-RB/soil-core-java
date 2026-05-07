@@ -1,12 +1,19 @@
 package soil.components;
 
+import java.util.concurrent.CompletableFuture;
+
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import soil.primitives.Path;
+import soil.primitives.SampleTree;
+import soil.primitives.SubTree;
 
 /**
- * A component that tracks and responds to subscriptions.
+ * A component that tracks and responds to subscription requests.
  *
  * The name "Observable" indicates that changes to the component's data
- * can be monitored using subscriptions.
+ * can be monitored using subscription rules.
  *
  * Rejected terms:
  * - Broker: implies negotiating data transfer
@@ -17,10 +24,84 @@ import org.jetbrains.annotations.NotNull;
 public interface Observable {
 
     /**
-     * Create a subscription for a receiver.
+     * Set the receiver for data matching the subscription.
      *
      * @param receiver the receiver of data matching the subscription
-     * @return a CompletableFuture that completes with the created Subscription
      */
-    @NotNull Subscription subscribe(Receiver receiver);
+    void setReceiver(@Nullable Receiver receiver);
+
+    /**
+     * Get the receiver for matching data.
+     * @return The receiver, if set
+     */
+    @Nullable Receiver getReceiver();
+
+    /**
+     * Include a path in the subscription.
+     *
+     * @param path the path to include
+     * @param depth the depth of the inclusion; null indicates the full sub-tree
+     * @return a request handle that can be used to wait until inclusion is complete
+     */
+    @NotNull CompletableFuture<Void> include(@NotNull Path path, @Nullable Long depth);
+
+    /**
+     * Exclude a path from the subscription.
+     *
+     * @param path the path to exclude
+     * @param depth the depth of the exclusion; null indicates the full sub-tree
+     * @return a request handle that can be used to wait until exclusion is complete
+     */
+    @NotNull CompletableFuture<Void> exclude(@NotNull Path path, @Nullable Long depth);
+
+    /**
+     * Delete subscription rules at a path with a given depth.
+     *
+     * @param path the path for which to delete rules
+     * @param depth the depth of the deletion
+     * @return a request handle that can be used to wait until the deletion is complete
+     */
+    @NotNull CompletableFuture<Void> deleteRules(@NotNull Path path, @Nullable Long depth);
+
+    /**
+     * Check if a particular path is covered by the current subscription rules.
+     * @param path The path to check against the subscription rules
+     * @return `true`, if the path matches
+     */
+    boolean isSubscribed(Path path);
+
+    /**
+     * Use the subscription rules to remove all excluded parts of a tree.
+     * @param tree The original tree to strip
+     * @param path The path of the tree in relation to the subscription tree
+     * @return The reduced tree, if any inclusion rules match, otherwise `null`
+     */
+    @Nullable SampleTree reduce(@NotNull SampleTree tree, @NotNull Path path);
+
+    /**
+     * Forward the tree and path if it matches the subscription rules.
+     * @param tree The tree to distribute
+     * @param path The path of the tree
+     */
+    default @NotNull CompletableFuture<Void> distribute(SampleTree tree, Path path) {
+        // Get the receiver of the subscription data
+        Receiver receiver = getReceiver();
+        if (receiver == null) {
+            return CompletableFuture.completedFuture(null);
+        }
+
+        // Filter the data according to the subscription rules
+        SampleTree reduced = reduce(tree, path);
+        if (reduced == null) {
+            return CompletableFuture.completedFuture(null);
+        }
+
+        // Select only the smallest tree,
+        // in case the subscription rules removed some parts
+        // that left only a single path at the root
+        SubTree sub = reduced.containedTree();
+        Path finalPath = path.extend(sub.path());
+
+        return receiver.receive(sub.tree(), finalPath);
+    }
 }

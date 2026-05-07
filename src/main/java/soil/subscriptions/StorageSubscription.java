@@ -1,68 +1,104 @@
 package soil.subscriptions;
 
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+import soil.components.Observable;
 import soil.components.Receiver;
-import soil.components.Subscription;
 import soil.primitives.Path;
-import soil.primitives.Sample;
+import soil.primitives.SampleTree;
 
 /**
  * A class to manage a single storage subscription.
  */
-public final class StorageSubscription implements Subscription {
+public final class StorageSubscription implements Observable {
 
     /** The receiver of updates that match the subscription */
-    private final Receiver receiver;
-
-    /** Callback to cancel the subscription */
-    private Runnable cancelCallback;
+    private @Nullable Receiver receiver;
 
     /** Root of the subscription tree */
     private final SubscriptionTree root = new SubscriptionTree();
 
-    public StorageSubscription(Receiver receiver, Runnable cancelCallback) {
+    public StorageSubscription(Receiver receiver) {
         this.receiver = receiver;
-        this.cancelCallback = cancelCallback;
     }
 
-    // ------------------- Receiver Notification -------------------
-
-    public void receive(List<Sample> samples, Path path) {
-        receiver.receive(samples, path);
+    /**
+     * Set the receiver for data matching the subscription.
+     *
+     * @param receiver the receiver of data matching the subscription
+     */
+    public void setReceiver(@Nullable Receiver receiver) {
+        this.receiver = receiver;
     }
 
-    // ------------------- Subscription -------------------
-
-    public boolean isSubscribed(Path path) {
-        return root.isSubscribed(path);
+    /**
+     * Get the receiver for matching data.
+     * @return The receiver, if set
+     */
+    @Override
+    public @Nullable Receiver getReceiver() {
+        return receiver;
     }
 
+    /**
+     * Include a path in the subscription.
+     *
+     * @param path the path to include
+     * @param depth the depth of the inclusion; null indicates the full sub-tree
+     * @return a request handle that can be used to wait until inclusion is complete
+     */
     @Override
     public CompletableFuture<Void> include(Path path, Long depth) {
         root.include(path, depth);
         return CompletableFuture.completedFuture(null);
     }
 
+    /**
+     * Exclude a path from the subscription.
+     *
+     * @param path the path to exclude
+     * @param depth the depth of the exclusion; null indicates the full sub-tree
+     * @return a request handle that can be used to wait until exclusion is complete
+     */
     @Override
     public CompletableFuture<Void> exclude(Path path, Long depth) {
         root.exclude(path, depth);
         return CompletableFuture.completedFuture(null);
     }
 
+    /**
+     * Delete subscription rules at a path with a given depth.
+     *
+     * @param path the path for which to delete rules
+     * @param depth the depth of the deletion
+     * @return a request handle that can be used to wait until the deletion is complete
+     */
     @Override
     public CompletableFuture<Void> deleteRules(Path path, Long depth) {
         root.deleteRulesAt(path, depth);
         return CompletableFuture.completedFuture(null);
     }
 
+    /**
+     * Check if a particular path is covered by the current subscription rules.
+     * @param path The path to check against the subscription rules
+     * @return `true`, if the path matches
+     */
     @Override
-    public CompletableFuture<Void> cancel() {
-        if (cancelCallback != null) {
-            cancelCallback.run();
-            cancelCallback = null;
-        }
-        return CompletableFuture.completedFuture(null);
+    public boolean isSubscribed(Path path) {
+        return root.isSubscribed(path);
+    }
+
+    /**
+     * Use the subscription rules to remove all excluded parts of a tree.
+     * @param tree The original tree to strip
+     * @param path The path of the tree in relation to the subscription tree
+     * @return The reduced tree, if any inclusion rules match, otherwise `null`
+     */
+    @Override
+    public @Nullable SampleTree reduce(@NotNull SampleTree tree, @NotNull Path path) {
+        return root.reduce(tree, path);
     }
 }

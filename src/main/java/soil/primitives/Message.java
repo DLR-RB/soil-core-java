@@ -229,12 +229,10 @@ public record Message(
      */
     public static Message include(
         Path path,
-        Long depth,
-        long subscription
+        Long depth
     ) {
         return subscriptionRequest(
             MessageType.SUBSCRIPTION_INCLUSION,
-            subscription,
             path,
             depth
         );
@@ -245,12 +243,10 @@ public record Message(
      */
     public static Message exclude(
         Path path,
-        Long depth,
-        long subscription
+        Long depth
     ) {
         return subscriptionRequest(
             MessageType.SUBSCRIPTION_EXCLUSION,
-            subscription,
             path,
             depth
         );
@@ -261,12 +257,10 @@ public record Message(
      */
     public static Message deleteRules(
         Path path,
-        Long depth,
-        long subscription
+        Long depth
     ) {
         return subscriptionRequest(
             MessageType.SUBSCRIPTION_DELETION,
-            subscription,
             path,
             depth
         );
@@ -277,7 +271,6 @@ public record Message(
      */
     public static Message subscriptionRequest(
         MessageType type,
-        long subscription,
         Path path,
         @Nullable Long depth
     ) {
@@ -289,7 +282,7 @@ public record Message(
             null,
             depth,
             null,
-            subscription
+            null
         );
     }
 }

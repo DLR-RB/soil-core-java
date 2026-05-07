@@ -1,18 +1,15 @@
 package soil.connection;
 
-import java.time.Instant;
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
+import soil.components.Observable;
 import soil.components.ObservableStorage;
 import soil.components.Receiver;
 import soil.components.Storage;
 import soil.primitives.Message;
 import soil.primitives.Path;
-import soil.primitives.Sample;
 import soil.primitives.SampleTree;
 import soil.transport.MessageConnection;
 import soil.transport.MessageReceiver;
@@ -23,7 +20,7 @@ import soil.transport.MessageReceiver;
  * Internally hosts both HostedObservable and HostedStorage and
  * dispatches incoming messages to the correct component.
  */
-public class HostedObservableStorage implements MessageReceiver, Storage {
+public class HostedObservableStorage implements MessageReceiver, Receiver {
 
     /** The observable exposed over the connection */
     private final @NotNull HostedObservable observable;
@@ -38,6 +35,7 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
      * @param connection The connection over which the storage should be exposed
      */
     public HostedObservableStorage(@NotNull ObservableStorage observable, @NotNull MessageConnection connection) {
+        // The hosted observable forwards matching data to the connection
         this.observable = new HostedObservable(observable, connection);
         this.storage = new HostedStorage(observable, connection);
 
@@ -46,7 +44,7 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
     }
 
     /**
-     * Access the undelying connection.
+     * Access the underlying connection.
      * @return The stored message connection over which the observable storage is hosted
      */
     public MessageConnection getConnection() {
@@ -54,16 +52,19 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
     }
 
     /**
-     * Access the remote to directly send data.
-     * @return The stored message connection over which the observable storage is hosted
+     * Access the wrapped observable.
+     * @return The observable exposed over the connection
      */
-    public Receiver getRemote() {
-        return observable;
+    public Observable getObservable() {
+        return observable.getObservable();
     }
 
-    /** Returns the number of subscriptions currently registered by the component. */
-    public int numberOfSubscriptions() {
-        return observable.numberOfSubscriptions();
+    /**
+     * Access the wrapped storage.
+     * @return The storage exposed over the connection
+     */
+    public Storage getStorage() {
+        return storage.getStorage();
     }
 
     // MARK: Message Receiver
@@ -89,24 +90,7 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
         };
     }
 
-    // MARK: Storage
-
-    /**
-     * Receive samples for a path.
-     * Returns a future that completes when the underlying storage received the samples,
-     * and the observable has checked for matching subscriptions
-     *
-     * @param samples the samples to store
-     * @param path the path associated with the samples
-     * @return A future to wait until the samples are stored and subscriptions are checked.
-     */
-    @Override
-    public @NotNull CompletableFuture<Void> receive(List<Sample> samples, @NotNull Path path) {
-        // We only forward the data to the storage,
-        // since the storage will forward the data to triggered subscriptions,
-        // which will in turn send the data over the connection.
-        return storage.receive(samples, path);
-    }
+    // MARK: Receiver
 
     /**
      * Receive a tree of samples recursively.
@@ -124,17 +108,5 @@ public class HostedObservableStorage implements MessageReceiver, Storage {
         // since the storage will forward the data to triggered subscriptions,
         // which will in turn send the data over the connection.
         return storage.receive(tree, path);
-    }
-
-    @Override
-    public @NotNull CompletableFuture<SampleTree> tree(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
-        // The hosted observable does not care about retrieval from storage
-        return storage.tree(path, start, end, depth, limitPerNode);
-    }
-
-    @Override
-    public @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
-        // The hosted observable does not care about deletion
-        return storage.delete(path, start, end, depth);
     }
 }

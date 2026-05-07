@@ -11,8 +11,6 @@ import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
 import soil.connection.RemoteObservable;
-import soil.primitives.Message;
-import soil.primitives.MessageType;
 import soil.primitives.Path;
 import soil.primitives.Sample;
 import soil.primitives.SampleTree;
@@ -23,11 +21,12 @@ import soil.utils.BidirectionalConnection;
 
 class BasicReceiver implements Receiver {
 
-    boolean didReceiveData = false;
+    Path receivedPath = null;
 
     @Override
     public @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
-        didReceiveData = true;
+        receivedPath = path;
+        System.out.print(tree);
         return CompletableFuture.completedFuture(null);
     }
 }
@@ -44,31 +43,24 @@ public class RemoteObservableTest {
     void testSubscriptionToMessageChild() throws Exception {
         BidirectionalConnection connection = new BidirectionalConnection();
 
-        // Client: Wrap one side with JSON encoding and connect RemoteStorage
+        // Client side: Treat the other side as an observable
         MessageConnection connectionToRemote = connection.one.apply(new JsonEncoding());
         RemoteObservable observable = new RemoteObservable(connectionToRemote);
 
-        BasicReceiver rootReceiver = new BasicReceiver();
-        Subscription rootSubscription = observable.subscribe(rootReceiver);
-        rootSubscription.include(Path.of("some"), 0l).get();
+        // Forward data from the remote to the subscriber
+        BasicReceiver subscriber = new BasicReceiver();
+        observable.setReceiver(subscriber);
+        observable.include(Path.of("some", "path"), 0l).get();
 
-        BasicReceiver childReceiver = new BasicReceiver();
-        Subscription childSubscription = observable.subscribe(childReceiver);
-        childSubscription.include(Path.of("some", "path"), 0l).get();
-
-        Message message = new Message(
-            MessageType.DATA,
-            Path.of("some"),
-            new SampleTree(
+        // Show data to the observable and ensure that it arrives
+        MessageConnection connectionToClient = connection.two.apply(new JsonEncoding());
+        connectionToClient.receive(new SampleTree(
                 List.of(new Sample(Value.of(123), Instant.now())),
                 Map.of("path", new SampleTree(
                     List.of(new Sample(Value.of(234), Instant.now()))
                 ))
-            ),
-            null, null, null, null, null);
-        observable.didReceive(message);
+            ), Path.of("some")).join();
 
-        assertEquals(true, rootReceiver.didReceiveData);
-        assertEquals(true, childReceiver.didReceiveData);
+        assertEquals(Path.of("some", "path"), subscriber.receivedPath);
     }
 }

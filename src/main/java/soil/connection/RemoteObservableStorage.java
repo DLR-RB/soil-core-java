@@ -4,9 +4,11 @@ import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
 import soil.components.ObservableStorage;
 import soil.components.Receiver;
-import soil.components.Subscription;
 import soil.primitives.Message;
 import soil.primitives.Path;
 import soil.primitives.Sample;
@@ -63,28 +65,133 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
 
     // MARK: Observable
 
+    /**
+     * Set the receiver for data matching the subscription.
+     *
+     * @param receiver the receiver of data matching the subscription
+     */
     @Override
-    public Subscription subscribe(Receiver receiver) {
-        return observable.subscribe(receiver);
+    public void setReceiver(@Nullable Receiver receiver) {
+        observable.setReceiver(receiver);
+    }
+
+    /**
+     * Get the receiver for matching data from the remote.
+     * @return The receiver, if set
+     */
+    @Override
+    public @Nullable Receiver getReceiver() {
+        return observable.getReceiver();
+    }
+
+    /**
+     * Include a path in the subscription.
+     *
+     * @param path the path to include
+     * @param depth the depth of the inclusion; null indicates the full sub-tree
+     * @return a request handle that can be used to wait until inclusion is complete
+     */
+    @Override
+    public @NotNull CompletableFuture<Void> include(@NotNull Path path,@Nullable Long depth) {
+        return observable.include(path, depth);
+    }
+
+    /**
+     * Exclude a path from the subscription.
+     *
+     * @param path the path to exclude
+     * @param depth the depth of the exclusion; null indicates the full sub-tree
+     * @return a request handle that can be used to wait until exclusion is complete
+     */
+    @Override
+    public @NotNull CompletableFuture<Void> exclude(@NotNull Path path, @Nullable Long depth) {
+        return observable.exclude(path, depth);
+    }
+
+    /**
+     * Delete subscription rules at a path with a given depth.
+     *
+     * @param path the path for which to delete rules
+     * @param depth the depth of the deletion
+     * @return a request handle that can be used to wait until the deletion is complete
+     */
+    @Override
+    public @NotNull CompletableFuture<Void> deleteRules(@NotNull Path path, @Nullable Long depth) {
+        return observable.deleteRules(path, depth);
+    }
+
+    /**
+     * Check if a particular path is covered by the current subscription rules.
+     * @param path The path to check against the subscription rules
+     * @return `true`, if the path matches
+     */
+    @Override
+    public boolean isSubscribed(Path path) {
+        return observable.isSubscribed(path);
+    }
+
+    /**
+     * Use the subscription rules to remove all excluded parts of a tree.
+     * @param tree The original tree to strip
+     * @param path The path of the tree in relation to the subscription tree
+     * @return The reduced tree, if any inclusion rules match, otherwise `null`
+     */
+    @Override
+    public @Nullable SampleTree reduce(@NotNull SampleTree tree, @NotNull Path path) {
+        return observable.reduce(tree, path);
     }
 
     // MARK: Storage
 
-    @Override
-    public CompletableFuture<Void> receive(List<Sample> samples, Path path) {
-        return storage.receive(samples, path);
-    }
-
+    /**
+     * Receive a tree of samples.
+     *
+     * @param tree The tree to store
+     * @param path The root path of the tree
+     * @return A request handle to wait until the tree is stored
+     */
     @Override
     public CompletableFuture<Void> receive(SampleTree tree, Path path) {
         return storage.receive(tree, path);
     }
 
+    /**
+     * Receive samples for a path.
+     *
+     * The default implementation creates a SampleTree and calls `receive(SampleTree, Path)`.
+     *
+     * @param samples the samples to store
+     * @param path the path associated with the samples
+     * @return a future that can be awaited for completion of the reception
+     */
+    @Override
+    public CompletableFuture<Void> receive(List<Sample> samples, Path path) {
+        return storage.receive(samples, path);
+    }
+
+    /**
+     * Retrieve a tree for a given path and interval.
+     *
+     * @param path The requested path
+     * @param start The start of the interval (exclusive)
+     * @param end The end of the interval (inclusive)
+     * @param depth The number of levels to include below the path
+     * @param limitPerNode The maximum number of samples for each node in the tree
+     * @return The requested tree
+     */
     @Override
     public CompletableFuture<SampleTree> tree(Path path, Instant start, Instant end, Long depth, Long limitPerNode) {
         return storage.tree(path, start, end, depth, limitPerNode);
     }
 
+    /**
+     * Delete data from storage.
+     * @param path The path of the node targeted for the delete.
+     * @param start The start of the interval to delete (exclusive, `null` indicates from beginning of time)
+     * @param end The end of the interval to delete (inclusive, `null` indicates to end of time)
+     * @param depth The number of levels to include for deletion below the given path, `null` means the full sub-tree.
+     * @return A future that can be awaited for completion.
+     */
     @Override
     public CompletableFuture<Void> delete(Path path, Instant start, Instant end, Long depth) {
         return storage.delete(path, start, end, depth);

@@ -1,7 +1,5 @@
 package soil.connection;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.NotNull;
@@ -9,7 +7,6 @@ import org.jetbrains.annotations.Nullable;
 
 import soil.components.Observable;
 import soil.components.Receiver;
-import soil.components.Subscription;
 import soil.primitives.Message;
 import soil.primitives.Path;
 import soil.primitives.SampleTree;
@@ -23,8 +20,10 @@ import soil.transport.MessageReceiver;
 public final class RemoteObservable implements MessageReceiver, Observable {
 
     private final MessageConnection connection;
-    private final Map<Integer, RemoteSubscriptionData> subscriptions = new HashMap<>();
-    private int lastSubscriptionId = 0;
+    private final SubscriptionTree rules = new SubscriptionTree();
+
+    /** The receiver of remote data */
+    private @Nullable Receiver receiver;
 
     public RemoteObservable(@NotNull MessageConnection connection) {
         this.connection = connection;
@@ -39,73 +38,110 @@ public final class RemoteObservable implements MessageReceiver, Observable {
         return connection;
     }
 
-    // MARK: Subscription ID
-
-    private synchronized int nextSubscriptionId() {
-        lastSubscriptionId += 1;
-        return lastSubscriptionId;
-    }
-
     // MARK: Transport layer
 
     private void didReceiveData(@NotNull Message message) {
         SampleTree tree = message.tree();
         Path path = message.path();
-
-        for (RemoteSubscriptionData data : subscriptions.values()) {
-            // Reduce the received tree according to the subscription rules
-            SampleTree reduced = data.rules.reduce(tree, path);
-            if (reduced == null) {
-                continue;
-            }
-            // Note: We don't wait for subscription receiver requests
-            data.receiver.receive(reduced, path);
-        }
+        distribute(tree, path);
     }
 
     private @NotNull CompletableFuture<Void> send(@NotNull Message message) {
         return connection.send(message); // delegates to connection
     }
 
-    // MARK: Subscription management
+    // MARK: Observable
 
-    @NotNull CompletableFuture<Void> include(@NotNull Path path,@Nullable Long depth, int id) {
-        RemoteSubscriptionData data = subscriptions.get(id);
-        if (data == null) {
-            return CompletableFuture.completedFuture(null);
-        }
-        data.rules.include(path, depth);
-        return send(Message.include(path, depth, id));
+    /**
+     * Set the receiver for data matching the subscription.
+     *
+     * @param receiver the receiver of data matching the subscription
+     */
+    @Override
+    public void setReceiver(@Nullable Receiver receiver) {
+        this.receiver = receiver;
     }
 
-    @NotNull CompletableFuture<Void> exclude(@NotNull Path path, @Nullable Long depth, int id) {
-        RemoteSubscriptionData data = subscriptions.get(id);
-        if (data == null) {
-            return CompletableFuture.completedFuture(null);
-        }
-        data.rules.exclude(path, depth);
-        return send(Message.exclude(path, depth, id));
+    /**
+     * Get the receiver for matching data from the remote.
+     * @return The receiver, if set
+     */
+    @Override
+    public @Nullable Receiver getReceiver() {
+        return receiver;
     }
 
-    @NotNull CompletableFuture<Void> deleteRules(@NotNull Path path, @Nullable Long depth, int id) {
-        RemoteSubscriptionData data = subscriptions.get(id);
-        if (data == null) {
-            return CompletableFuture.completedFuture(null);
-        }
-        data.rules.deleteRulesAt(path, depth);
-        return send(Message.deleteRules(path, depth, id));
+    /**
+     * Include a path in the subscription.
+     *
+     * @param path the path to include
+     * @param depth the depth of the inclusion; null indicates the full sub-tree
+     * @return a request handle that can be used to wait until inclusion is complete
+     */
+    @Override
+    public @NotNull CompletableFuture<Void> include(@NotNull Path path,@Nullable Long depth) {
+        rules.include(path, depth);
+        return send(Message.include(path, depth));
     }
 
-    @NotNull CompletableFuture<Void> cancel(int id) {
-        if (!subscriptions.containsKey(id)) {
-            return CompletableFuture.completedFuture(null);
-        }
-        subscriptions.remove(id);
-        return send(Message.deleteRules(new Path(), null, id));
+    /**
+     * Exclude a path from the subscription.
+     *
+     * @param path the path to exclude
+     * @param depth the depth of the exclusion; null indicates the full sub-tree
+     * @return a request handle that can be used to wait until exclusion is complete
+     */
+    @Override
+    public @NotNull CompletableFuture<Void> exclude(@NotNull Path path, @Nullable Long depth) {
+        rules.exclude(path, depth);
+        return send(Message.exclude(path, depth));
+    }
+
+    /**
+     * Delete subscription rules at a path with a given depth.
+     *
+     * @param path the path for which to delete rules
+     * @param depth the depth of the deletion
+     * @return a request handle that can be used to wait until the deletion is complete
+     */
+    @Override
+    public @NotNull CompletableFuture<Void> deleteRules(@NotNull Path path, @Nullable Long depth) {
+        rules.deleteRulesAt(path, depth);
+        return send(Message.deleteRules(path, depth));
+    }
+
+    /**
+     * Check if a particular path is covered by the current subscription rules.
+     * @param path The path to check against the subscription rules
+     * @return `true`, if the path matches
+     */
+    @Override
+    public boolean isSubscribed(Path path) {
+        return rules.isSubscribed(path);
+    }
+
+    /**
+     * Use the subscription rules to remove all excluded parts of a tree.
+     * @param tree The original tree to strip
+     * @param path The path of the tree in relation to the subscription tree
+     * @return The reduced tree, if any inclusion rules match, otherwise `null`
+     */
+    @Override
+    public @Nullable SampleTree reduce(@NotNull SampleTree tree, @NotNull Path path) {
+        return rules.reduce(tree, path);
     }
 
     // MARK: MessageReceiver
 
+    /**
+     * Process a received message.
+     *
+     * Note: This function is called by the wrapped connection, and should not be called manually.
+     *
+     * @param message The message to receive.
+     * @return A future that completes once the message
+     *         has been fully processed.
+     */
     @Override
     public @NotNull CompletableFuture<Void> didReceive(@NotNull Message message) {
         switch (message.type()) {
@@ -116,61 +152,5 @@ public final class RemoteObservable implements MessageReceiver, Observable {
             }
         }
         return CompletableFuture.completedFuture(null);
-    }
-
-    // MARK: Observable
-
-    @Override
-    public @NotNull Subscription subscribe(@NotNull Receiver receiver) {
-        int id = nextSubscriptionId();
-        RemoteSubscriptionData data = new RemoteSubscriptionData(id, receiver, this);
-        subscriptions.put(id, data);
-        return data.subscription;
-    }
-
-    // MARK: RemoteSubscriptionData
-
-    private static final class RemoteSubscriptionData {
-        final Receiver receiver;
-        final SubscriptionTree rules;
-        final RemoteSubscription subscription;
-
-        RemoteSubscriptionData(int id, Receiver receiver, RemoteObservable manager) {
-            this.receiver = receiver;
-            this.rules = new SubscriptionTree();
-            this.subscription = new RemoteSubscription(id, manager);
-        }
-    }
-
-    // MARK: RemoteSubscription
-
-    public static final class RemoteSubscription implements Subscription {
-        private final int id;
-        private final @NotNull RemoteObservable manager;
-
-        public RemoteSubscription(int id, @NotNull RemoteObservable manager) {
-            this.id = id;
-            this.manager = manager;
-        }
-
-        @Override
-        public @NotNull CompletableFuture<Void> include(@NotNull Path path, @Nullable Long depth) {
-            return manager.include(path, depth, id);
-        }
-
-        @Override
-        public @NotNull CompletableFuture<Void> exclude(@NotNull Path path, @Nullable Long depth) {
-            return manager.exclude(path, depth, id);
-        }
-
-        @Override
-        public @NotNull CompletableFuture<Void> deleteRules(@NotNull Path path, @Nullable Long depth) {
-            return manager.deleteRules(path, depth, id);
-        }
-
-        @Override
-        public @NotNull CompletableFuture<Void> cancel() {
-            return manager.cancel(id);
-        }
     }
 }

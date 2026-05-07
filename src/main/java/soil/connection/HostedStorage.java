@@ -1,17 +1,16 @@
 package soil.connection;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.*;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import soil.components.Receiver;
 import soil.components.Storage;
 import soil.log.Logger;
 import soil.primitives.Message;
 import soil.primitives.Path;
-import soil.primitives.Sample;
 import soil.primitives.SampleTree;
 import soil.transport.MessageConnection;
 import soil.transport.MessageReceiver;
@@ -25,7 +24,7 @@ import soil.transport.MessageReceiver;
  *
  * This class also implements the storage interface locally, forwarding all actions to the underlying storage.
  */
-public class HostedStorage implements MessageReceiver, Storage {
+public class HostedStorage implements MessageReceiver, Receiver {
 
     /** The hosted storage implementation */
     private final @NotNull Storage storage;
@@ -61,10 +60,7 @@ public class HostedStorage implements MessageReceiver, Storage {
      * @param storage    The storage to expose
      * @param connection The transport connection
      */
-    public HostedStorage(
-        @NotNull Storage storage,
-        @NotNull MessageConnection connection
-    ) {
+    public HostedStorage(@NotNull Storage storage, @NotNull MessageConnection connection) {
         this(storage, connection, null);
     }
 
@@ -76,11 +72,19 @@ public class HostedStorage implements MessageReceiver, Storage {
         return this.log;
     }
 
+    /**
+     * Access the wrapped storage.
+     * @return The storage exposed over the connection
+     */
+    public @NotNull Storage getStorage() {
+        return storage;
+    }
+
     // MARK: Connection
 
     /**
-     * Access the connection to directly send data.
-     * @return The stored message connection over which the storage is hosted
+     * Access the underlying connection.
+     * @return The stored message connection over which the observable storage is hosted
      */
     public MessageConnection getConnection() {
         return connection;
@@ -197,41 +201,10 @@ public class HostedStorage implements MessageReceiver, Storage {
         });
     }
 
-    // MARK: Storage
-
-    @Override
-    public @NotNull CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {
-        return storage.receive(samples, path);
-    }
+    // MARK: Receiver
 
     @Override
     public @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
         return storage.receive(tree, path);
-    }
-
-    @Override
-    public @NotNull CompletableFuture<@NotNull SampleTree> tree(
-        @NotNull Path path,
-        @Nullable Instant start,
-        @Nullable Instant end,
-        @Nullable Long depth,
-        @Nullable Long limitPerNode
-    ) {
-        return storage.tree(path, start, end, depth, limitPerNode);
-    }
-
-    @Override
-    public @NotNull CompletableFuture<Void> delete(
-        @NotNull Path path,
-        @Nullable Instant start,
-        @Nullable Instant end,
-        @Nullable Long depth
-    ) {
-        return storage.delete(
-            path,
-            start,
-            end,
-            depth
-        );
     }
 }

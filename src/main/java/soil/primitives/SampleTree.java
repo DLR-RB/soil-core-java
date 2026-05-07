@@ -200,7 +200,7 @@ public record SampleTree(
         while (current.samples.isEmpty() && current.children.size() == 1) {
             Map.Entry<String, SampleTree> entry = current.children.entrySet().iterator().next();
             current = entry.getValue();
-            path.appending(entry.getKey());
+            path = path.appending(entry.getKey());
         }
         return new SubTree(path, current);
     }
@@ -234,6 +234,9 @@ public record SampleTree(
             result += samples.size() + " samples";
         }
         if (!children.isEmpty()) {
+            if (!"".equals(result)) {
+                result += ", ";
+            }
             result += children.size() + " children";
         }
         return result;

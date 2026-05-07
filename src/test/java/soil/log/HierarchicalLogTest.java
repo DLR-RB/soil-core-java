@@ -122,7 +122,7 @@ public class HierarchicalLogTest {
 
         logging.resetCounter();
 
-        log.setLevel(LogLevel.WARN);
+        log.setLevel(LogLevel.WARN).join();
         log.error("An error");
         log.warn("A warning");
         log.info("An info message");

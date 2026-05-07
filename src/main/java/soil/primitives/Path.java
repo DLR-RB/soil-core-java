@@ -62,6 +62,12 @@ public final class Path implements Comparable<Path> {
         components.add(component);
     }
 
+    private Path(List<String> original, List<String> suffix) {
+        components = new ArrayList<>(original.size() + suffix.size());
+        components.addAll(original);
+        components.addAll(suffix);
+    }
+
     /**
      * Creates a Path from varargs.
      *
@@ -79,9 +85,7 @@ public final class Path implements Comparable<Path> {
         return new Path();
     }
 
-    // -------------------------------------------------------------------------
-    // Accessors
-    // -------------------------------------------------------------------------
+    // MARK: Accessors
 
     /** Returns the list of components. Immutable. */
     public List<String> getComponents() {
@@ -116,9 +120,7 @@ public final class Path implements Comparable<Path> {
         return new Path(components, component);
     }
 
-    // -------------------------------------------------------------------------
-    // Path operations
-    // -------------------------------------------------------------------------
+    // MARK: Path operations
 
     /**
      * Checks if this path starts with the given prefix path.
@@ -154,9 +156,19 @@ public final class Path implements Comparable<Path> {
         return new Path(components.subList(prefix.size(), components.size()));
     }
 
-    // -------------------------------------------------------------------------
-    // Comparable
-    // -------------------------------------------------------------------------
+    /**
+     * Extend the path with a suffix
+     * @param suffix The path to append
+     * @return A new path consisting of the joined paths
+     */
+    public Path extend(Path suffix) {
+        if (suffix.isEmpty()) {
+            return this;
+        }
+        return new Path(components, suffix.components);
+    }
+
+    // MARK: Comparable
 
     /**
      * Compares paths lexicographically by their components.
@@ -184,9 +196,7 @@ public final class Path implements Comparable<Path> {
         return this.size() - other.size();
     }
 
-    // -------------------------------------------------------------------------
-    // Equality / Hash
-    // -------------------------------------------------------------------------
+    // MARK: Equality / Hash
 
     @Override
     public boolean equals(Object obj) {
