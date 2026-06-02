@@ -1,12 +1,18 @@
 package soil.connection;
 
+import java.util.concurrent.CompletableFuture;
+
+import org.jetbrains.annotations.NotNull;
+
 import soil.components.Receiver;
+import soil.primitives.Path;
+import soil.primitives.SampleTree;
 import soil.transport.MessageConnection;
 
 /**
  * Process data from a remote component that transmits data
  */
-public final class RemoteTransmitter {
+public final class RemoteTransmitter implements Receiver {
 
     /**
      * The connection to receive messages
@@ -66,5 +72,15 @@ public final class RemoteTransmitter {
      */
     public MessageConnection getConnection() {
         return connection;
+    }
+
+    // MARK: Receiver
+
+    /**
+     * Send data to the remote over the underlying connection
+     */
+    @Override
+    public @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
+        return connection.receive(tree, path);
     }
 }

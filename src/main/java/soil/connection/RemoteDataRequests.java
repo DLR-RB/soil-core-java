@@ -4,7 +4,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+import soil.components.Receiver;
 import soil.primitives.Message;
 
 /**
@@ -15,8 +17,28 @@ public final class RemoteDataRequests {
     /** The currently active requests, indexed by their ID */
     private final ConcurrentMap<Long, DataRequest> activeRequests = new ConcurrentHashMap<>();
 
+    /** The collector for messages received outside of requests */
+    private @Nullable RemoteDataCollector collector;
+
     /** Create a handler to manage requests. */
     public RemoteDataRequests() {
+    }
+
+    /**
+     * Set the receiver for data from this connection.
+     *
+     * @param receiver The receiver of the data coming in over this connection
+     */
+    void setReceiver(@Nullable Receiver receiver) {
+        if (receiver == null) {
+            this.collector = null;
+            return;
+        }
+        if (collector != null) {
+            collector.setReceiver(receiver);
+        } else {
+            this.collector = new RemoteDataCollector(receiver);
+        }
     }
 
     /**
@@ -45,12 +67,13 @@ public final class RemoteDataRequests {
     public boolean didReceive(@NotNull Message response) {
         Long id = response.id();
         if (id == null) {
+            forwardToReceiver(response);
             return false; // No request ID, ignore message
         }
 
         DataRequest request = activeRequests.get(id);
         if (request == null) {
-            System.out.println("Remote Data Requests: No active request " + id);
+            forwardToReceiver(response);
             return false; // No active request
         }
 
@@ -63,6 +86,13 @@ public final class RemoteDataRequests {
         }
 
         return true;
+    }
+
+    private void forwardToReceiver(Message message) {
+        if (collector == null) {
+            return;
+        }
+        collector.didReceive(message);
     }
 
     /**

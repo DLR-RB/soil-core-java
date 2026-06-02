@@ -12,6 +12,8 @@ import soil.transport.MessageReceiver;
 
 /**
  * Combine messages with ids into trees.
+ *
+ * TODO: Improve timeout by extending the cancelation time as long as messages are received
  */
 public final class RemoteDataCollector extends Actor implements MessageReceiver {
 
@@ -36,7 +38,17 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver 
     private final ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
 
     /**
+     * Create a handler to manage messages with a default timeout of 60 seconds
+     * @param receiver The receiver of complete data in messages
+     */
+    public RemoteDataCollector(Receiver receiver) {
+        this(receiver, 60);
+    }
+
+    /**
      * Create a handler to manage messages.
+     * @param receiver The receiver of complete data in messages
+     * @param batchTimeoutSeconds The time to wait for the completion of data batches
      */
     public RemoteDataCollector(Receiver receiver, double batchTimeoutSeconds) {
         this.receiver = receiver;
@@ -105,16 +117,16 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver 
      */
     @Override
     public CompletableFuture<Void> didReceive(Message message) {
+        if (message.type() != MessageType.DATA) {
+            return CompletableFuture.completedFuture(null);
+        }
+
         return run(() -> {
             didReceiveMessage(message);
         });
     }
 
     private void didReceiveMessage(Message message) {
-        if (message.type() != MessageType.DATA) {
-            return;
-        }
-
         Long id = message.id();
 
         // No batch id → forward directly

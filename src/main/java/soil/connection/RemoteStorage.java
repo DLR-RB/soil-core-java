@@ -5,7 +5,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.jetbrains.annotations.Nullable;
 
+import soil.components.Receiver;
 import soil.components.Storage;
 import soil.primitives.Message;
 import soil.primitives.MessageType;
@@ -38,6 +40,15 @@ public class RemoteStorage implements MessageReceiver, Storage {
 
     public RemoteStorage(MessageConnection connection) {
         this(connection, Duration.ofSeconds(30));
+    }
+
+    /**
+     * Set the receiver for data received by the remote that was not requested
+     *
+     * @param receiver The receiver of the data coming in over this connection
+     */
+    void setReceiver(@Nullable Receiver receiver) {
+        requests.setReceiver(receiver);
     }
 
     /**
