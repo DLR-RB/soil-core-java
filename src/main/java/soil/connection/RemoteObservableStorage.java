@@ -31,7 +31,16 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
      * @param connection The connection where the component is hosted
      */
     public RemoteObservableStorage(MessageConnection connection) {
-        this.observable = new RemoteObservable(connection);
+        this(connection, true);
+    }
+
+    /**
+     * Create a connection to an observable storage over a connection.
+     * @param connection The connection where the component is hosted
+     * @param limitReceptionToSubscription Only forward received subscription data to the receiver, ignore other data
+     */
+    public RemoteObservableStorage(MessageConnection connection, boolean limitReceptionToSubscription) {
+        this.observable = new RemoteObservable(connection, limitReceptionToSubscription);
         this.storage = new RemoteStorage(connection);
 
         // Register this object as the receiver of messages
@@ -56,9 +65,10 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
                     storage.didReceive(message);
                     observable.didReceive(message);
                 }
-                case REQUEST, DELETION_REQUEST -> storage.didReceive(message);
+                case REQUEST, DELETION_REQUEST ->
+                    storage.didReceive(message);
                 case SUBSCRIPTION_INCLUSION, SUBSCRIPTION_DELETION, SUBSCRIPTION_EXCLUSION ->
-                        observable.didReceive(message);
+                    observable.didReceive(message);
             }
         });
     }

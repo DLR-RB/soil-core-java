@@ -47,7 +47,7 @@ public class RemoteStorage implements MessageReceiver, Storage {
      *
      * @param receiver The receiver of the data coming in over this connection
      */
-    void setReceiver(@Nullable Receiver receiver) {
+    public void setReceiver(@Nullable Receiver receiver) {
         requests.setReceiver(receiver);
     }
 

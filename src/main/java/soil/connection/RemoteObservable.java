@@ -21,12 +21,23 @@ public final class RemoteObservable implements MessageReceiver, Observable {
 
     private final MessageConnection connection;
     private final SubscriptionTree rules = new SubscriptionTree();
+    private final boolean limitReceptionToSubscription;
 
     /** The receiver of remote data */
     private @Nullable Receiver receiver;
 
     public RemoteObservable(@NotNull MessageConnection connection) {
+        this(connection, true);
+    }
+
+    /**
+     *
+     * @param connection The message connection that hosts the observable
+     * @param limitReceptionToSubscription Indicate if only received data matching subscriptions should be forwarded to the receiver.
+     */
+    public RemoteObservable(@NotNull MessageConnection connection, boolean limitReceptionToSubscription) {
         this.connection = connection;
+        this.limitReceptionToSubscription = limitReceptionToSubscription;
         connection.setReceiver(this); // Register to receive messages
     }
 
@@ -41,9 +52,16 @@ public final class RemoteObservable implements MessageReceiver, Observable {
     // MARK: Transport layer
 
     private void didReceiveData(@NotNull Message message) {
+        if (receiver == null) {
+            return;
+        }
         SampleTree tree = message.tree();
         Path path = message.path();
-        distribute(tree, path);
+        if (limitReceptionToSubscription) {
+            distribute(tree, path);
+        } else {
+            receiver.receive(tree, path);
+        }
     }
 
     private @NotNull CompletableFuture<Void> send(@NotNull Message message) {

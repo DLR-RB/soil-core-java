@@ -22,9 +22,16 @@ public final class ObservingStorage implements ObservableStorage {
     /** Subscriptions indexed by their id */
     private final StorageSubscription subscription;
 
+    private final boolean limitReceptionToSubscription;
+
     public ObservingStorage(Storage storage) {
+        this(storage, true);
+    }
+
+    public ObservingStorage(Storage storage, boolean limitReceptionToSubscription) {
         this.storage = storage;
         subscription = new StorageSubscription(null);
+        this.limitReceptionToSubscription = limitReceptionToSubscription;
     }
 
     // MARK: Observable
@@ -116,9 +123,19 @@ public final class ObservingStorage implements ObservableStorage {
     @Override
     public CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
         // First store the new data, then distribute it to the subscriptions
-        return storage.receive(tree, path).thenRun(() -> {
-            distribute(tree, path);
-        });
+        return storage.receive(tree, path).thenCompose(v -> forwardToReceiver(tree, path));
+    }
+
+    private CompletableFuture<Void> forwardToReceiver(@NotNull SampleTree tree, @NotNull Path path) {
+        Receiver receiver = subscription.getReceiver();
+        if (receiver == null) {
+            return CompletableFuture.completedFuture(null);
+        }
+        if (limitReceptionToSubscription) {
+            return distribute(tree, path);
+        } else {
+            return receiver.receive(tree, path);
+        }
     }
 
     /**
