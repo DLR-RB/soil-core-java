@@ -1,10 +1,16 @@
 package soil.transport;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 import soil.components.ObservableStorage;
 import soil.connection.HostedObservableStorage;
 import soil.connection.RemoteObservableStorage;
+import soil.debug.PrintReceiver;
+import soil.log.LogLevel;
+import soil.log.Logger;
+import soil.primitives.Message;
 import soil.primitives.Path;
 import soil.primitives.Sample;
 import soil.primitives.SampleTree;
@@ -21,6 +27,7 @@ import soil.utils.TestStorage;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -87,6 +94,50 @@ public class TcpSocketTest {
             fail("Failed to create client or read: " + e);
         }
     }
+
+    @Test
+    void testMultipleMessagesInterleaving() throws IOException, InterruptedException {
+        PrintReceiver printer = new PrintReceiver();
+        Logger logger = printer.logger(LogLevel.DEBUG, Path.of());
+        TcpSocketServer server = new TcpSocketServer(0);
+        TestServer serverHandler = new TestServer();
+        assertTrue(server.start(serverHandler));
+        int port = server.waitForPort();
+        assertTrue(port >= 0);
+
+        Thread.sleep(1000);
+
+        TcpSocketClient client = new TcpSocketClient("localhost", port);
+        SocketStreamConnection socket = client.connect();
+        MessageConnection connectionToServer = socket.apply(new SyncByteLengthFraming()).apply(new JsonEncoding());
+
+        Thread.sleep(1000);
+
+        SocketStreamConnection serverSocket = serverHandler.getMostRecentConnection();
+        assertNotNull(serverSocket);
+        MessageConnection connectionToClient = serverSocket
+            .apply(new SyncByteLengthFraming(), logger)
+            .apply(new JsonEncoding(), logger);
+
+        ReceptionCounter counter = new ReceptionCounter();
+        connectionToClient.setReceiver(counter);
+
+        connectionToServer.receive(Value.of("Some very long string that takes a while to send so that the messages may overlap"), Path.of("some", "longer", "path"));
+        connectionToServer.receive(Value.of("More text to test"), Path.of("another", "path"));
+        connectionToServer.receive(Value.of(123l), Path.of("some", "number"));
+        connectionToServer.receive(Value.of("Even more"), Path.of("more"));
+    }
+}
+
+class ReceptionCounter implements MessageReceiver {
+
+    volatile int counter = 0;
+
+    @Override
+    public @NotNull CompletableFuture<Void> didReceive(@NotNull Message message) {
+        counter += 1;
+        return CompletableFuture.completedFuture(null);
+    }
 }
 
 class TestServer implements ConnectionHandler {
@@ -112,7 +163,7 @@ class TestServer implements ConnectionHandler {
         clients.add(connection);
     }
 
-    SocketStreamConnection getMostRecentConnection() {
+    @Nullable SocketStreamConnection getMostRecentConnection() {
         if (clients.isEmpty()) {
             return null;
         }

@@ -437,4 +437,17 @@ class JsonEncodingTest {
         Message decodedOriginal = jsonEncoding.decode(encodedOriginal);
         messagesAlmostEqual(original, decodedOriginal);
     }
+
+    @Test
+    void testJsonCharactersInStrings() throws IOException {
+        Message original = new Message(
+            MessageType.DATA,
+            Path.of("}\"a,b,\""),
+            new SampleTree(Value.of("\"")),
+            null, null, null, null, null);
+
+        byte[] encoded = jsonEncoding.encode(original);
+        Message decoded = jsonEncoding.decode(encoded);
+        messagesAlmostEqual(original, decoded);
+    }
 }
