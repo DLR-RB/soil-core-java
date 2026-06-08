@@ -130,4 +130,17 @@ public class DecodedStream extends Actor implements StreamReceiver, EncodedMessa
     public void close() {
         stream.close();
     }
+
+    // MARK: Equatable
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (o instanceof DecodedStream other) {
+            return other.framing.equals(framing) && other.stream.equals(stream);
+        }
+        return false;
+    }
 }

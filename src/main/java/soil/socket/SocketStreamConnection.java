@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.Socket;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -18,6 +19,9 @@ import soil.stream.StreamConnection;
 import soil.stream.StreamReceiver;
 
 public class SocketStreamConnection extends Actor implements StreamConnection {
+
+    /** A unique identifier to identify the connection */
+    private final long uniqueId;
 
     /** The wrapped TCP socket connection */
     private final Socket socket;
@@ -54,6 +58,7 @@ public class SocketStreamConnection extends Actor implements StreamConnection {
      * @param logger The logger to use for internal errors
      */
     SocketStreamConnection(Socket socket, @Nullable Logger logger) {
+        this.uniqueId = ThreadLocalRandom.current().nextLong();
         // Use a fake logger if none is provided
         if (log == null) {
             this.log = new NoLogger();
@@ -62,6 +67,14 @@ public class SocketStreamConnection extends Actor implements StreamConnection {
         }
         this.socket = socket;
         startReading();
+    }
+
+    /**
+     * The unique identifier of this connection.
+     * @return A random integer assigned during object creation.
+     */
+    public long getUniqueId() {
+        return uniqueId;
     }
 
     /**
@@ -190,5 +203,21 @@ public class SocketStreamConnection extends Actor implements StreamConnection {
             this._onClose.run();
             _onClose = null;
         }
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (o instanceof SocketStreamConnection other) {
+            return other.uniqueId == uniqueId;
+        }
+        return false;
+    }
+
+    @Override
+    public int hashCode() {
+        return Long.hashCode(uniqueId);
     }
 }

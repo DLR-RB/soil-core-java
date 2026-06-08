@@ -135,4 +135,17 @@ public class DecodedConnection extends Actor implements EncodedMessageReceiver, 
     public void onClose(@Nullable Runnable callback) {
         connection.onClose(callback);
     }
+
+    // MARK: Equatable
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (o instanceof DecodedConnection other) {
+            return other.encoding.equals(encoding) && other.connection.equals(connection);
+        }
+        return false;
+    }
 }
