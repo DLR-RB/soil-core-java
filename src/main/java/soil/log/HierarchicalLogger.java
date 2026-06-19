@@ -140,7 +140,8 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
     private @NotNull CompletableFuture<Void> logUnconditionally(@NotNull LogLevel msgLevel, @NotNull String message) {
         // Send message to backend receiver
         Value value = Value.of(message);
-        return receiver().accept(value, path().appending(msgLevel.toString()));
+        // Using acceptCurrent() ensures that a timestamp is added
+        return receiver().acceptCurrent(value, path().appending(msgLevel.toString()));
     }
 
     // MARK: Child loggers
