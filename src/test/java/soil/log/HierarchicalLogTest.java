@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -21,7 +22,7 @@ class LogStorage implements Storage {
 
     private @NotNull Storage cache;
 
-    volatile int numberOfMessages = 0;
+    private AtomicInteger numberOfMessages = new AtomicInteger(0);
 
     public LogStorage() {
         this.cache = new CurrentStateStorage();
@@ -58,7 +59,7 @@ class LogStorage implements Storage {
     public @NotNull CompletableFuture<Void> accept(@NotNull List<Sample> samples, @NotNull Path path) {
         List<String> components = path.getComponents();
         if (components.isEmpty() || !"level".equals(path.getComponents().getLast())) {
-            numberOfMessages += samples.size();
+            numberOfMessages.addAndGet(samples.size());
             return CompletableFuture.completedFuture(null);
         }
         return cache.accept(samples, path); // Add new log levels to the cache
@@ -102,7 +103,11 @@ class LogStorage implements Storage {
     }
 
     public void resetCounter() {
-        numberOfMessages = 0;
+        numberOfMessages.set(0);
+    }
+
+    public int getNumberOfMessages() {
+        return numberOfMessages.get();
     }
 }
 
@@ -119,7 +124,7 @@ public class HierarchicalLogTest {
         log.info("An info message");
         log.debug("A debug message").join();
         Thread.sleep(50);
-        assertEquals(3, logging.numberOfMessages);
+        assertEquals(3, logging.getNumberOfMessages());
 
         logging.resetCounter();
 
@@ -129,7 +134,7 @@ public class HierarchicalLogTest {
         log.info("An info message");
         log.debug("A debug message").join();
         Thread.sleep(50);
-        assertEquals(2, logging.numberOfMessages);
+        assertEquals(2, logging.getNumberOfMessages());
     }
 
     @Test
@@ -144,7 +149,7 @@ public class HierarchicalLogTest {
         log.info("An info message");
         log.debug("A debug message").join();
         Thread.sleep(50);
-        assertEquals(2, logging.numberOfMessages);
+        assertEquals(2, logging.getNumberOfMessages());
 
         logging.resetCounter();
 
@@ -154,7 +159,7 @@ public class HierarchicalLogTest {
         log.info("An info message");
         log.debug("A debug message").join();
         Thread.sleep(50);
-        assertEquals(3, logging.numberOfMessages);
+        assertEquals(3, logging.getNumberOfMessages());
     }
 
     @Test
@@ -170,7 +175,7 @@ public class HierarchicalLogTest {
         log.info("An info message");
         log.debug("A debug message").join();
         Thread.sleep(50);
-        assertEquals(3, logging.numberOfMessages);
+        assertEquals(3, logging.getNumberOfMessages());
 
         logging.resetCounter();
 
@@ -180,6 +185,6 @@ public class HierarchicalLogTest {
         log.info("An info message");
         log.debug("A debug message").join();
         Thread.sleep(50);
-        assertEquals(2, logging.numberOfMessages);
+        assertEquals(2, logging.getNumberOfMessages());
     }
 }
