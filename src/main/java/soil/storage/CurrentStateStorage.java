@@ -90,14 +90,15 @@ class CurrentSampleTreeNode {
         if (sample == null) {
             return;
         }
+        Sample insertable = sample.withTimeSet();
         if (this.sample == null) {
-            this.sample = sample;
+            this.sample = insertable;
             return;
         }
-        if (this.sample.isAfter(sample)) {
+        if (this.sample.isAfter(insertable)) {
             return;
         }
-        this.sample = sample.withTimeSet();
+        this.sample = insertable;
     }
 
     CurrentSampleTreeNode findOrCreateNode(@NotNull Path path) {
