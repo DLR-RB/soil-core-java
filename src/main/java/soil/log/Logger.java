@@ -2,6 +2,7 @@ package soil.log;
 
 import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import soil.nodes.receiver.typed.StringReceiverNode;
 
@@ -17,6 +18,13 @@ public interface Logger extends StringReceiverNode {
      * @param level The new log level
      */
     public CompletableFuture<Void> setLevel(@NotNull LogLevel level);
+
+    /**
+     * Get the current log level threshold for this logger.
+     *
+     * @return The current log level
+     */
+    public @NotNull CompletableFuture<@Nullable LogLevel> getLevel();
 
     /**
      * Log a message at the given level.

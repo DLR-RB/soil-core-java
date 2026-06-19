@@ -118,6 +118,8 @@ public class HierarchicalLogTest {
         LogStorage logging = new LogStorage();
         Logger log = logging.logger("some", "path");
         log.setLevel(LogLevel.INFO).join();
+        LogLevel level = log.getLevel().join();
+        assertEquals(LogLevel.INFO, level);
 
         log.error("An error");
         log.warn("A warning");

@@ -3,6 +3,7 @@ package soil.log;
 import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import soil.components.Receiver;
 import soil.primitives.Path;
@@ -28,6 +29,15 @@ public class NoLogger implements Logger, Receiver {
     public CompletableFuture<Void> setLevel(@NotNull LogLevel level) {
         // Ignore the level
         return CompletableFuture.completedFuture(null);
+    }
+
+    /**
+     * Get the current log level threshold for this logger.
+     *
+     * @return The current log level
+     */
+    public @NotNull CompletableFuture<@Nullable LogLevel> getLevel() {
+        return CompletableFuture.completedFuture(LogLevel.ERROR);
     }
 
     @Override
