@@ -19,7 +19,7 @@ public final class ObservingStorage implements ObservableStorage {
 
     private final Storage storage;
 
-    /** Subscriptions indexed by their id */
+    /** The subscription rules for this storage */
     private final StorageSubscription subscription;
 
     private final boolean limitReceptionToSubscription;
@@ -63,8 +63,8 @@ public final class ObservingStorage implements ObservableStorage {
      * @return a request handle that can be used to wait until inclusion is complete
      */
     @Override
-    public @NotNull CompletableFuture<Void> include(@NotNull Path path, @Nullable Long depth) {
-        return subscription.include(path, depth);
+    public @NotNull CompletableFuture<Void> subscribe(@NotNull Path path, @Nullable Long depth) {
+        return subscription.subscribe(path, depth);
     }
 
     /**
@@ -75,8 +75,8 @@ public final class ObservingStorage implements ObservableStorage {
      * @return a request handle that can be used to wait until exclusion is complete
      */
     @Override
-    public @NotNull CompletableFuture<Void> exclude(@NotNull Path path, @Nullable Long depth) {
-        return subscription.exclude(path, depth);
+    public @NotNull CompletableFuture<Void> unsubscribe(@NotNull Path path, @Nullable Long depth) {
+        return subscription.unsubscribe(path, depth);
     }
 
     /**

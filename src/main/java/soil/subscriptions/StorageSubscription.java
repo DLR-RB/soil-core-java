@@ -50,7 +50,7 @@ public final class StorageSubscription implements Observable {
      * @return a request handle that can be used to wait until inclusion is complete
      */
     @Override
-    public CompletableFuture<Void> include(Path path, Long depth) {
+    public CompletableFuture<Void> subscribe(Path path, Long depth) {
         root.include(path, depth);
         return CompletableFuture.completedFuture(null);
     }
@@ -63,7 +63,7 @@ public final class StorageSubscription implements Observable {
      * @return a request handle that can be used to wait until exclusion is complete
      */
     @Override
-    public CompletableFuture<Void> exclude(Path path, Long depth) {
+    public CompletableFuture<Void> unsubscribe(Path path, Long depth) {
         root.exclude(path, depth);
         return CompletableFuture.completedFuture(null);
     }

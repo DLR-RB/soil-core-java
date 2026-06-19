@@ -102,8 +102,8 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
      * @return a request handle that can be used to wait until inclusion is complete
      */
     @Override
-    public @NotNull CompletableFuture<Void> include(@NotNull Path path,@Nullable Long depth) {
-        return observable.include(path, depth);
+    public @NotNull CompletableFuture<Void> subscribe(@NotNull Path path,@Nullable Long depth) {
+        return observable.subscribe(path, depth);
     }
 
     /**
@@ -114,8 +114,8 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
      * @return a request handle that can be used to wait until exclusion is complete
      */
     @Override
-    public @NotNull CompletableFuture<Void> exclude(@NotNull Path path, @Nullable Long depth) {
-        return observable.exclude(path, depth);
+    public @NotNull CompletableFuture<Void> unsubscribe(@NotNull Path path, @Nullable Long depth) {
+        return observable.unsubscribe(path, depth);
     }
 
     /**

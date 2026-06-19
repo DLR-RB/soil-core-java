@@ -67,8 +67,8 @@ public class HostedObservable implements MessageReceiver, Receiver {
     private @NotNull CompletableFuture<Void> handleSubscriptionRequest(@NotNull Message request) {
         return CompletableFuture.runAsync(() -> {
             switch (request.type()) {
-                case SUBSCRIPTION_INCLUSION -> observable.include(request.path(), request.depth());
-                case SUBSCRIPTION_EXCLUSION -> observable.exclude(request.path(), request.depth());
+                case SUBSCRIPTION_INCLUSION -> observable.subscribe(request.path(), request.depth());
+                case SUBSCRIPTION_EXCLUSION -> observable.unsubscribe(request.path(), request.depth());
                 case SUBSCRIPTION_DELETION -> observable.deleteRules(request.path(), request.depth());
                 default -> {
                     // Non-subscription messages are handled elsewhere

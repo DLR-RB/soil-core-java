@@ -227,7 +227,7 @@ public record Message(
     /**
      * Subscription inclusion request.
      */
-    public static Message include(
+    public static Message subscribe(
         Path path,
         Long depth
     ) {
@@ -241,7 +241,7 @@ public record Message(
     /**
      * Subscription exclusion request.
      */
-    public static Message exclude(
+    public static Message unsubscribe(
         Path path,
         Long depth
     ) {

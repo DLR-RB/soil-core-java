@@ -97,9 +97,9 @@ public final class RemoteObservable implements MessageReceiver, Observable {
      * @return a request handle that can be used to wait until inclusion is complete
      */
     @Override
-    public @NotNull CompletableFuture<Void> include(@NotNull Path path,@Nullable Long depth) {
+    public @NotNull CompletableFuture<Void> subscribe(@NotNull Path path,@Nullable Long depth) {
         rules.include(path, depth);
-        return send(Message.include(path, depth));
+        return send(Message.subscribe(path, depth));
     }
 
     /**
@@ -110,9 +110,9 @@ public final class RemoteObservable implements MessageReceiver, Observable {
      * @return a request handle that can be used to wait until exclusion is complete
      */
     @Override
-    public @NotNull CompletableFuture<Void> exclude(@NotNull Path path, @Nullable Long depth) {
+    public @NotNull CompletableFuture<Void> unsubscribe(@NotNull Path path, @Nullable Long depth) {
         rules.exclude(path, depth);
-        return send(Message.exclude(path, depth));
+        return send(Message.unsubscribe(path, depth));
     }
 
     /**

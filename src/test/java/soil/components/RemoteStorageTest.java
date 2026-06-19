@@ -168,7 +168,7 @@ class RemoteStorageTest {
         Path path = new Path("a", "b");
         Instant now = Instant.now();
 
-        localConnectionToRemote.include(path, 0l).join();
+        localConnectionToRemote.subscribe(path, 0l).join();
 
         // Verify byte counts for subscription message
         {

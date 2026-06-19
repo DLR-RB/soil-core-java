@@ -43,7 +43,7 @@ public interface Observable {
      * @param depth the depth of the inclusion; null indicates the full sub-tree
      * @return a request handle that can be used to wait until inclusion is complete
      */
-    @NotNull CompletableFuture<Void> include(@NotNull Path path, @Nullable Long depth);
+    @NotNull CompletableFuture<Void> subscribe(@NotNull Path path, @Nullable Long depth);
 
     /**
      * Exclude a path from the subscription.
@@ -52,7 +52,7 @@ public interface Observable {
      * @param depth the depth of the exclusion; null indicates the full sub-tree
      * @return a request handle that can be used to wait until exclusion is complete
      */
-    @NotNull CompletableFuture<Void> exclude(@NotNull Path path, @Nullable Long depth);
+    @NotNull CompletableFuture<Void> unsubscribe(@NotNull Path path, @Nullable Long depth);
 
     /**
      * Delete subscription rules at a path with a given depth.
@@ -102,6 +102,101 @@ public interface Observable {
         SubTree sub = reduced.containedTree();
         Path finalPath = path.extend(sub.path());
 
-        return receiver.receive(sub.tree(), finalPath);
+        return receiver.accept(sub.tree(), finalPath);
     }
+
+    // MARK: Default implementations for optional arguments
+
+    /**
+     * Subscribe to the full tree.
+     *
+     * @return a request handle that can be used to wait until inclusion is complete
+     */
+    default @NotNull CompletableFuture<Void> subscribe() {
+        return subscribe(Path.empty(), null);
+    }
+
+    /**
+     * Subscribe to the full tree at a path.
+     *
+     * @param path the path to include
+     * @return a request handle that can be used to wait until inclusion is complete
+     */
+    default @NotNull CompletableFuture<Void> subscribe(@NotNull Path path) {
+        return subscribe(path, null);
+    }
+
+    /**
+     * Subscribe to the full tree up to a given depth.
+     *
+     * @param depth the depth of the inclusion; null indicates the full sub-tree
+     * @return a request handle that can be used to wait until inclusion is complete
+     */
+    default @NotNull CompletableFuture<Void> subscribe(@Nullable Long depth) {
+        return subscribe(Path.empty(), depth);
+    }
+
+    /**
+     * Exclude the full tree from the subscriptions.
+     *
+     * Note that inclusion rules below the root node will remain active and take priority.
+     * Use `deleteRules()` to remove subcription rules.
+     *
+     * @return a request handle that can be used to wait until exclusion is complete
+     */
+    default @NotNull CompletableFuture<Void> unsubscribe() {
+        return unsubscribe(Path.empty(), null);
+    }
+
+    /**
+     * Exclude the tree at a path from the subscription.
+     *
+     * @param path the path to exclude
+     * @return a request handle that can be used to wait until exclusion is complete
+     */
+    default @NotNull CompletableFuture<Void> unsubscribe(@NotNull Path path) {
+        return unsubscribe(path, null);
+    }
+
+    /**
+     * Exclude a number of levels below the root from the subscription.
+     *
+     * @param depth the depth of the exclusion; null indicates the full sub-tree
+     * @return a request handle that can be used to wait until exclusion is complete
+     */
+    default @NotNull CompletableFuture<Void> unsubscribe(@Nullable Long depth) {
+        return unsubscribe(Path.empty(), depth);
+    }
+
+    /**
+     * Delete all subscription rules.
+     *
+     * @return a request handle that can be used to wait until the deletion is complete
+     */
+    default @NotNull CompletableFuture<Void> deleteRules() {
+        return deleteRules(Path.empty(), null);
+    }
+
+    /**
+     * Delete all subscription rules at and below a path.
+     *
+     * @param path the path for which to delete rules
+     * @param depth the depth of the deletion
+     * @return a request handle that can be used to wait until the deletion is complete
+     */
+    default @NotNull CompletableFuture<Void> deleteRules(@NotNull Path path) {
+        return deleteRules(path, null);
+    }
+
+    /**
+     * Delete all subscription rules at the root with a given depth.
+     *
+     * @param path the path for which to delete rules
+     * @param depth the depth of the deletion
+     * @return a request handle that can be used to wait until the deletion is complete
+     */
+    default @NotNull CompletableFuture<Void> deleteRules(@Nullable Long depth) {
+        return deleteRules(Path.empty(), depth);
+    }
+
 }
