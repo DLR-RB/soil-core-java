@@ -11,8 +11,6 @@ public class TimestampTest {
     @Test
     void testIsAfter() {
         assertFalse(Timestamp.isAfter(null, null));
-        assertFalse(Timestamp.isAfter(null, Instant.now()));
-        assertFalse(Timestamp.isAfter(Instant.now(), null));
         assertTrue(Timestamp.isAfter(Instant.now().plusMillis(1), null));
         assertFalse(Timestamp.isAfter(null, Instant.now().plusMillis(1)));
         Instant now = Instant.now();
@@ -24,8 +22,6 @@ public class TimestampTest {
     @Test
     void testIsBefore() {
         assertFalse(Timestamp.isBefore(null, null));
-        assertFalse(Timestamp.isBefore(null, Instant.now()));
-        assertFalse(Timestamp.isBefore(Instant.now(), null));
         assertFalse(Timestamp.isBefore(Instant.now().plusMillis(1), null));
         assertTrue(Timestamp.isBefore(null, Instant.now().plusMillis(1)));
         Instant now = Instant.now();

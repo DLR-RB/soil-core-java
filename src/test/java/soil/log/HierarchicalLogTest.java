@@ -109,7 +109,7 @@ class LogStorage implements Storage {
 public class HierarchicalLogTest {
 
     @Test
-    void testSingleLogger() {
+    void testSingleLogger() throws InterruptedException {
         LogStorage logging = new LogStorage();
         Logger log = logging.logger("some", "path");
         log.setLevel(LogLevel.INFO).join();
@@ -118,6 +118,7 @@ public class HierarchicalLogTest {
         log.warn("A warning");
         log.info("An info message");
         log.debug("A debug message").join();
+        Thread.sleep(50);
         assertEquals(3, logging.numberOfMessages);
 
         logging.resetCounter();
@@ -127,11 +128,12 @@ public class HierarchicalLogTest {
         log.warn("A warning");
         log.info("An info message");
         log.debug("A debug message").join();
+        Thread.sleep(50);
         assertEquals(2, logging.numberOfMessages);
     }
 
     @Test
-    void testHigherLevel() {
+    void testHigherLevel() throws InterruptedException {
         LogStorage logging = new LogStorage();
         Logger parent = logging.logger("some");
         Logger log = parent.child("path");
@@ -141,6 +143,7 @@ public class HierarchicalLogTest {
         log.warn("A warning");
         log.info("An info message");
         log.debug("A debug message").join();
+        Thread.sleep(50);
         assertEquals(2, logging.numberOfMessages);
 
         logging.resetCounter();
@@ -150,11 +153,12 @@ public class HierarchicalLogTest {
         log.warn("A warning");
         log.info("An info message");
         log.debug("A debug message").join();
+        Thread.sleep(50);
         assertEquals(3, logging.numberOfMessages);
     }
 
     @Test
-    void overrideWithLowerLevel() {
+    void overrideWithLowerLevel() throws InterruptedException {
         LogStorage logging = new LogStorage();
         Logger parent = logging.logger("some");
         Logger log = parent.child("path");
@@ -165,6 +169,7 @@ public class HierarchicalLogTest {
         log.warn("A warning");
         log.info("An info message");
         log.debug("A debug message").join();
+        Thread.sleep(50);
         assertEquals(3, logging.numberOfMessages);
 
         logging.resetCounter();
@@ -174,6 +179,7 @@ public class HierarchicalLogTest {
         log.warn("A warning");
         log.info("An info message");
         log.debug("A debug message").join();
+        Thread.sleep(50);
         assertEquals(2, logging.numberOfMessages);
     }
 }
