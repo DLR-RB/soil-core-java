@@ -35,7 +35,7 @@ public interface ReceiverNode extends TreeNode {
 
     /** Ingest a new value with the current timestamp */
     default CompletableFuture<Void> set(@NotNull Value value) {
-        return receiver().accept(value, path());
+        return receiver().acceptCurrent(value, path());
     }
 
     /**
