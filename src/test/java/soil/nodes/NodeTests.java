@@ -35,6 +35,7 @@ public class NodeTests {
         node.set(value).join();
         Long result = node.get().join();
 
+        assertNotNull(result);
         assertEquals(123, result.longValue());
     }
 

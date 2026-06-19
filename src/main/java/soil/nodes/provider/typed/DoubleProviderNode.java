@@ -15,6 +15,9 @@ public interface DoubleProviderNode extends ProviderNode {
      */
     default CompletableFuture<@Nullable Double> get() {
         return currentValue().thenApply(value -> {
+            if (value == null) {
+                return null;
+            }
             return value.doubleValue();
         });
     }

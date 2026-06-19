@@ -29,7 +29,7 @@ import soil.primitives.Value;
 public interface ProviderNode extends TreeNode {
 
     /** The provider attached to this node */
-    Provider provider();
+    @NotNull Provider provider();
 
     // MARK: Get
 

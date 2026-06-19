@@ -17,6 +17,9 @@ public interface IntProviderNode extends ProviderNode {
      */
     default @NotNull CompletableFuture<@Nullable Long> get() {
         return currentValue().thenApply(value -> {
+            if (value == null) {
+                return null;
+            }
             return value.integerValue();
         });
     }

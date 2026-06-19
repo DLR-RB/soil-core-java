@@ -1,10 +1,12 @@
 package soil.storage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
 
 import org.junit.jupiter.api.Test;
 
@@ -26,6 +28,20 @@ public class InMemoryStorageTests {
     }
 
     @Test
+    void testAddCurrentTimeToValue() throws InterruptedException, ExecutionException {
+        Instant start = Instant.now();
+        InMemoryStorage storage = new InMemoryStorage();
+        storage.accept(Value.of(123), Path.of()).get();
+        //List<Sample> all = storage.samples(Path.of()).get();
+        //assertTrue(all.size() > 0);
+        Sample stored = storage.currentSample(Path.of()).get();
+        assertNotNull(stored);
+        assertNotNull(stored.time());
+        assertTrue(!start.isAfter(stored.time()));
+        assertTrue(Instant.now().isAfter(stored.time()));
+    }
+
+    @Test
     void testSelectNoStartNoEnd() {
         InMemoryStorage storage = createStorageWithSamples(100);
         Path root = new Path();
@@ -39,7 +55,7 @@ public class InMemoryStorageTests {
         Path root = new Path();
         Instant start = Instant.ofEpochMilli(1000); // 1st item, excluded
         List<Sample> samples = storage.samples(root, start, null).join();
-        assertEquals(samples.size(), 1);
+        assertEquals(1, samples.size());
     }
 
     @Test
@@ -66,7 +82,7 @@ public class InMemoryStorageTests {
         Path root = new Path();
         Instant end = Instant.ofEpochMilli(2000); // 2nd item, included
         List<Sample> samples = storage.samples(root, null, end).join();
-        assertEquals(samples.size(), 2);
+        assertEquals(2, samples.size());
     }
 
     @Test

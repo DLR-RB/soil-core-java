@@ -97,7 +97,7 @@ class CurrentSampleTreeNode {
         if (this.sample.isAfter(sample)) {
             return;
         }
-        this.sample = sample;
+        this.sample = sample.withTimeSet();
     }
 
     CurrentSampleTreeNode findOrCreateNode(@NotNull Path path) {
@@ -160,7 +160,6 @@ class CurrentSampleTreeNode {
         if (sample == null) {
             return false;
         }
-        Instant current = sample.timestamp();
 
         if (start == null) {
             if (end == null) {
@@ -168,17 +167,17 @@ class CurrentSampleTreeNode {
                 return true;
             }
             // From beginning of time to end (inclusive)
-            return !current.isAfter(end);
+            return !sample.isAfter(end);
         }
         if (end == null) {
             // From start (exclusive) to end of time
-            return current.isAfter(start);
+            return sample.isAfter(start);
         }
         if (start.isAfter(end)) {
             // Reverse interval
             // End is inclusive, start is exclusive
-            return !current.isBefore(end) && current.isBefore(start);
+            return !sample.isBefore(end) && sample.isBefore(start);
         }
-        return current.isAfter(start) && !current.isAfter(end);
+        return sample.isAfter(start) && !sample.isAfter(end);
     }
 }

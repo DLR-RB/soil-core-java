@@ -69,16 +69,16 @@ class MutableSampleTree {
     private final Map<String, MutableSampleTree> children = new HashMap<>();
     private final List<Sample> samples = new CopyOnWriteArrayList<>();
 
-    // -----------------------
-    // Tree mutation methods
-    // -----------------------
+    // MARK: Tree mutation
 
     MutableSampleTree child(@NotNull String name) {
         return children.computeIfAbsent(name, k -> new MutableSampleTree());
     }
 
-    void save(@NotNull List<Sample> newSamples) {
-        for (Sample s : newSamples) insertSampleIntoHistory(s);
+    void save(@NotNull List<Sample> samples) {
+        for (Sample sample : samples) {
+            insertSampleIntoHistory(sample);
+        }
     }
 
     void save(@NotNull SampleTree tree) {
@@ -89,13 +89,16 @@ class MutableSampleTree {
     }
 
     private void insertSampleIntoHistory(@NotNull Sample sample) {
-        if (samples.isEmpty() || samples.get(samples.size() - 1).compareTo(sample) <= 0) {
-            samples.add(sample);
+        Sample insertable = sample.withTimeSet();
+        if (samples.isEmpty() || samples.get(samples.size() - 1).compareTo(insertable) <= 0) {
+            samples.add(insertable);
         } else {
             // binary insert to keep samples sorted
-            int index = Collections.binarySearch(samples, sample);
-            if (index < 0) index = -index - 1;
-            samples.add(index, sample);
+            int index = Collections.binarySearch(samples, insertable);
+            if (index < 0) {
+                index = -index - 1;
+            }
+            samples.add(index, insertable);
         }
     }
 
@@ -235,7 +238,7 @@ class MutableSampleTree {
         int low = 0, high = samples.size();
         while (low < high) {
             int mid = (low + high) / 2;
-            if (!samples.get(mid).timestamp().isAfter(timestamp)) {
+            if (!samples.get(mid).isAfter(timestamp)) {
                 low = mid + 1;
             } else {
                 high = mid;
@@ -248,7 +251,7 @@ class MutableSampleTree {
         int low = 0, high = samples.size();
         while (low < high) {
             int mid = (low + high) / 2;
-            if (samples.get(mid).timestamp().isBefore(timestamp)) {
+            if (samples.get(mid).isBefore(timestamp)) {
                 low = mid + 1;
             } else {
                 high = mid;

@@ -34,18 +34,7 @@ public final class Timestamp {
      * @return true, if lhs is before rhs, using the current time for null values
      */
     public static boolean isBefore(@Nullable Instant lhs, @Nullable Instant rhs) {
-        if (lhs != null) {
-            if (rhs != null) {
-                return lhs.isBefore(rhs);
-            }
-            return lhs.isBefore(Instant.now());
-        }
-        // lhs is null
-        if (rhs == null) {
-            // Both are null, so at the same time
-            return false;
-        }
-        return Instant.now().isBefore(rhs);
+        return compare(lhs, rhs) < 0;
     }
 
     /**
@@ -57,7 +46,7 @@ public final class Timestamp {
      * @return true, if lhs is after rhs, using the current time for null values
      */
     public static boolean isAfter(@Nullable Instant lhs, @Nullable Instant rhs) {
-        return !isBefore(lhs, rhs);
+        return compare(lhs, rhs) > 0;
     }
 
     /**
