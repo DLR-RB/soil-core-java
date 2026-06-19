@@ -121,9 +121,9 @@ public final class ObservingStorage implements ObservableStorage {
      * @return A future to wait for the storage of the data.
      */
     @Override
-    public CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
+    public CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         // First store the new data, then distribute it to the subscriptions
-        return storage.receive(tree, path).thenCompose(v -> forwardToReceiver(tree, path));
+        return storage.accept(tree, path).thenCompose(v -> forwardToReceiver(tree, path));
     }
 
     private CompletableFuture<Void> forwardToReceiver(@NotNull SampleTree tree, @NotNull Path path) {
@@ -134,7 +134,7 @@ public final class ObservingStorage implements ObservableStorage {
         if (limitReceptionToSubscription) {
             return distribute(tree, path);
         } else {
-            return receiver.receive(tree, path);
+            return receiver.accept(tree, path);
         }
     }
 

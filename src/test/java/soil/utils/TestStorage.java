@@ -44,8 +44,8 @@ public class TestStorage implements Storage {
     }
 
     @Override
-    public CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
-        return wrapped.receive(tree, path).thenRun(() -> {
+    public CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
+        return wrapped.accept(tree, path).thenRun(() -> {
             didWrite.set(true);
         });
     }

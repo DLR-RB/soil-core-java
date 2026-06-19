@@ -64,7 +64,7 @@ class RemoteStorageTest {
         Instant now = Instant.now();
         Path path = new Path("a", "b");
 
-        connectedRemote.receive(Value.of(123), path, now).join();
+        connectedRemote.accept(Value.of(123), path, now).join();
         assertTrue(serverStorage.waitForWrite());
         serverStorage.resetWaiting();
 
@@ -186,7 +186,7 @@ class RemoteStorageTest {
         }
 
         // Add data on the remote, expect it to be transmitted to client
-        remoteStorage.receive(new Value.IntegerValue(123), path, now).join();
+        remoteStorage.accept(new Value.IntegerValue(123), path, now).join();
         assertTrue(remoteTestStorage.waitForWrite());
 
         // Verify the transmitted subscription bytes

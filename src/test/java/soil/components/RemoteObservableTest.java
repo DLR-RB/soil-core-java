@@ -24,7 +24,7 @@ class BasicReceiver implements Receiver {
     Path receivedPath = null;
 
     @Override
-    public @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         receivedPath = path;
         System.out.print(tree);
         return CompletableFuture.completedFuture(null);
@@ -54,7 +54,7 @@ public class RemoteObservableTest {
 
         // Show data to the observable and ensure that it arrives
         MessageConnection connectionToClient = connection.two.apply(new JsonEncoding());
-        connectionToClient.receive(new SampleTree(
+        connectionToClient.accept(new SampleTree(
                 List.of(new Sample(Value.of(123), Instant.now())),
                 Map.of("path", new SampleTree(
                     List.of(new Sample(Value.of(234), Instant.now()))

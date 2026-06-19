@@ -20,7 +20,7 @@ public class InMemoryStorageTests {
 
         Path root = new Path();
         for (int i = 1; i <= count; i += 1) {
-            storage.receive(new Sample(Value.of(i), Instant.ofEpochMilli(i * 1000)), root);
+            storage.accept(new Sample(Value.of(i), Instant.ofEpochMilli(i * 1000)), root);
         }
         return storage;
     }
@@ -111,7 +111,7 @@ public class InMemoryStorageTests {
     @Test
     void testIncludeEmptyChildren() {
         InMemoryStorage storage = new InMemoryStorage();
-        storage.receive(Value.of(123), Path.of("some", "child"));
+        storage.accept(Value.of(123), Path.of("some", "child"));
 
         SampleTree tree = storage.tree(new Path(), null, 1l).join();
         assertEquals(tree.children().size(), 1);

@@ -60,7 +60,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
         if (limitReceptionToSubscription) {
             distribute(tree, path);
         } else {
-            receiver.receive(tree, path);
+            receiver.accept(tree, path);
         }
     }
 

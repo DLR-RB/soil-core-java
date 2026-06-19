@@ -95,7 +95,7 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver 
      */
     private void didComplete(Long id, SampleTree tree, Path path) {
         activeBatches.remove(id);
-        receiver.receive(tree, path);
+        receiver.accept(tree, path);
     }
 
     /**
@@ -131,7 +131,7 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver 
 
         // No batch id → forward directly
         if (id == null) {
-            receiver.receive(message.tree(), message.path());
+            receiver.accept(message.tree(), message.path());
             return;
         }
 

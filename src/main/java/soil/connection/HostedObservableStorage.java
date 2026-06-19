@@ -103,10 +103,10 @@ public class HostedObservableStorage implements MessageReceiver, Receiver {
      * @return A future to wait until the tree is stored and subscriptions are checked
      */
     @Override
-    public @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         // We only forward the data to the storage,
         // since the storage will forward the data to triggered subscriptions,
         // which will in turn send the data over the connection.
-        return storage.receive(tree, path);
+        return storage.accept(tree, path);
     }
 }

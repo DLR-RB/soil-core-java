@@ -126,7 +126,7 @@ public class HostedStorage implements MessageReceiver, Receiver {
         Path path = message.path();
         Long id = message.id();
 
-        CompletableFuture<Void> request = storage.receive(tree, path);
+        CompletableFuture<Void> request = storage.accept(tree, path);
 
         // Check if the message contains an id,
         // which means that an acknowledgement is expected
@@ -204,7 +204,7 @@ public class HostedStorage implements MessageReceiver, Receiver {
     // MARK: Receiver
 
     @Override
-    public @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
-        return storage.receive(tree, path);
+    public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
+        return storage.accept(tree, path);
     }
 }

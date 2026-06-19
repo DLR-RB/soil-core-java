@@ -24,13 +24,13 @@ public class InMemoryStorage extends Actor implements Storage {
 
     // MARK: Receiver
 
-    public CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {
+    public CompletableFuture<Void> accept(@NotNull List<Sample> samples, @NotNull Path path) {
         return run(() -> {
             root.findOrCreateNode(path).save(samples);
         });
     }
 
-    public CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
+    public CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         return run(() -> {
             root.findOrCreateNode(path).save(tree);
         });

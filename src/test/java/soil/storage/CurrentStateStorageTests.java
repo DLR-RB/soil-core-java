@@ -21,7 +21,7 @@ public class CurrentStateStorageTests {
         CurrentStateStorage storage = new CurrentStateStorage();
         Sample sample = new Sample(Value.of(3.14), Instant.now());
         Path path = new Path("some");
-        storage.receive(sample, path).join();
+        storage.accept(sample, path).join();
         Sample stored = storage.currentSample(path).join();
         assertNotNull(stored);
         assertEquals(sample, stored);
@@ -32,8 +32,8 @@ public class CurrentStateStorageTests {
         CurrentStateStorage storage = new CurrentStateStorage();
         Sample sample = new Sample(Value.of(3.14), Instant.now());
         Path path = new Path("some");
-        storage.receive(Value.nullValue(), path, sample.timestamp().minus(1, ChronoUnit.SECONDS)); // Value to be overwritten
-        storage.receive(sample, path).join();
+        storage.accept(Value.nullValue(), path, sample.timestamp().minus(1, ChronoUnit.SECONDS)); // Value to be overwritten
+        storage.accept(sample, path).join();
         Sample stored = storage.currentSample(path).join();
         assertNotNull(stored);
         assertEquals(sample, stored);
@@ -45,8 +45,8 @@ public class CurrentStateStorageTests {
         Sample newer = new Sample(Value.of(3.14), Instant.now());
         Sample older = new Sample(Value.nullValue(), newer.timestamp().minus(1, ChronoUnit.SECONDS));
         Path path = new Path("some");
-        storage.receive(newer, path).join(); // Store newer sample
-        storage.receive(older, path).join(); // Value not stored
+        storage.accept(newer, path).join(); // Store newer sample
+        storage.accept(older, path).join(); // Value not stored
         Sample stored = storage.currentSample(path).join();
         assertNotNull(stored);
         assertEquals(newer, stored);
@@ -62,7 +62,7 @@ public class CurrentStateStorageTests {
             new Sample(Value.of(8), Instant.ofEpochSecond(4))
         );
         Path path = new Path("some");
-        storage.receive(samples, path).join();
+        storage.accept(samples, path).join();
         List<Sample> stored = storage.samples(path).join();
         assertNotNull(stored);
         assertEquals(1, stored.size());

@@ -35,7 +35,7 @@ public interface ReceiverNode extends TreeNode {
 
     /** Ingest a new value with the current timestamp */
     default CompletableFuture<Void> set(@NotNull Value value) {
-        return receiver().receive(value, path());
+        return receiver().accept(value, path());
     }
 
     /**
@@ -54,12 +54,12 @@ public interface ReceiverNode extends TreeNode {
      * @return A request handle.
      */
     default CompletableFuture<Void> set(@NotNull Value value, @NotNull Instant timestamp) {
-        return receiver().receive(value, path(), timestamp);
+        return receiver().accept(value, path(), timestamp);
     }
 
     /** Ingest a new timestamped value */
     default CompletableFuture<Void> set(Sample sample) {
-        return receiver().receive(sample, path());
+        return receiver().accept(sample, path());
     }
 
     /**
@@ -69,7 +69,7 @@ public interface ReceiverNode extends TreeNode {
      * @return a future that can be awaited for completion of the reception
      */
     default CompletableFuture<Void> set(@NotNull List<Sample> samples) {
-        return receiver().receive(samples, path());
+        return receiver().accept(samples, path());
     }
 
     /**
@@ -79,7 +79,7 @@ public interface ReceiverNode extends TreeNode {
      * @return A request handle to wait until the tree is stored
      */
     default CompletableFuture<Void> set(@NotNull SampleTree tree) {
-        return receiver().receive(tree, path());
+        return receiver().accept(tree, path());
     }
 
     /**

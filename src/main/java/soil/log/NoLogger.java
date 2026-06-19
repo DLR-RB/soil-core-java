@@ -143,7 +143,7 @@ public class NoLogger implements Logger, Receiver {
      * Receive a tree and ignore it.
      */
     @Override
-    public @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         // Ignore all data
         return CompletableFuture.completedFuture(null);
     }

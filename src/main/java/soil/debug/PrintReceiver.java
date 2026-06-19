@@ -27,7 +27,7 @@ public class PrintReceiver implements Receiver {
     }
 
     @Override
-    public @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         print(tree, path);
         return CompletableFuture.completedFuture(null);
     }

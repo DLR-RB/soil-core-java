@@ -161,22 +161,22 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
      * @return A request handle to wait until the tree is stored
      */
     @Override
-    public CompletableFuture<Void> receive(SampleTree tree, Path path) {
-        return storage.receive(tree, path);
+    public CompletableFuture<Void> accept(SampleTree tree, Path path) {
+        return storage.accept(tree, path);
     }
 
     /**
      * Receive samples for a path.
      *
-     * The default implementation creates a SampleTree and calls `receive(SampleTree, Path)`.
+     * The default implementation creates a SampleTree and calls `accept(SampleTree, Path)`.
      *
      * @param samples the samples to store
      * @param path the path associated with the samples
      * @return a future that can be awaited for completion of the reception
      */
     @Override
-    public CompletableFuture<Void> receive(List<Sample> samples, Path path) {
-        return storage.receive(samples, path);
+    public CompletableFuture<Void> accept(List<Sample> samples, Path path) {
+        return storage.accept(samples, path);
     }
 
     /**

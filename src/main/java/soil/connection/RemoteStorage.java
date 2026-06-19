@@ -97,13 +97,13 @@ public class RemoteStorage implements MessageReceiver, Storage {
     // MARK: Storage
 
     @Override
-    public CompletableFuture<Void> receive(List<Sample> samples, Path path) {
-        return connection.receive(samples, path);
+    public CompletableFuture<Void> accept(List<Sample> samples, Path path) {
+        return connection.accept(samples, path);
     }
 
     @Override
-    public CompletableFuture<Void> receive(SampleTree tree, Path path) {
-        return connection.receive(tree, path);
+    public CompletableFuture<Void> accept(SampleTree tree, Path path) {
+        return connection.accept(tree, path);
     }
 
     @Override

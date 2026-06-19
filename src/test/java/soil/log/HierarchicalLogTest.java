@@ -39,29 +39,29 @@ class LogStorage implements Storage {
     }
 
     @Override
-    public CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
+    public CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         return CompletableFuture.runAsync(() -> {
             // Insert samples at this node
             if (!tree.samples().isEmpty()) {
-                receive(tree.samples(), path).join();
+                accept(tree.samples(), path).join();
             }
 
             // Recursively insert children
             for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
                 Path childPath = path.appending(entry.getKey());
-                receive(entry.getValue(), childPath).join();
+                accept(entry.getValue(), childPath).join();
             }
         });
     }
 
     @Override
-    public @NotNull CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull List<Sample> samples, @NotNull Path path) {
         List<String> components = path.getComponents();
         if (components.isEmpty() || !"level".equals(path.getComponents().getLast())) {
             numberOfMessages += samples.size();
             return CompletableFuture.completedFuture(null);
         }
-        return cache.receive(samples, path); // Add new log levels to the cache
+        return cache.accept(samples, path); // Add new log levels to the cache
     }
 
     @Override

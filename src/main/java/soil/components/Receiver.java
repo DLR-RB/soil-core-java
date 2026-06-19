@@ -47,19 +47,19 @@ public interface Receiver {
      * @param path The root path of the tree
      * @return A request handle to wait until the tree is stored
      */
-    @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path);
+    @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path);
 
     /**
      * Receive samples for a path.
      *
-     * The default implementation creates a SampleTree and calls `receive(SampleTree, Path)`.
+     * The default implementation creates a SampleTree and calls `accept(SampleTree, Path)`.
      *
      * @param samples the samples to store
      * @param path the path associated with the samples
      * @return a future that can be awaited for completion of the reception
      */
-    default @NotNull CompletableFuture<Void> receive(@NotNull List<Sample> samples, @NotNull Path path) {
-        return receive(new SampleTree(samples), path);
+    default @NotNull CompletableFuture<Void> accept(@NotNull List<Sample> samples, @NotNull Path path) {
+        return accept(new SampleTree(samples), path);
     }
 
     /**
@@ -70,26 +70,33 @@ public interface Receiver {
      * @param timestamp The timestamp associated with the value.
      * @return A request handle.
      */
-    default @NotNull CompletableFuture<Void> receive(@NotNull Value value, @NotNull Path path, @NotNull Instant timestamp) {
-        return receive(new Sample(value, timestamp), path);
+    default @NotNull CompletableFuture<Void> accept(@NotNull Value value, @NotNull Path path, @NotNull Instant timestamp) {
+        return accept(new Sample(value, timestamp), path);
     }
 
     /**
-     * Overload with default timestamp = current().
+     * Accept a value for a path without a timestamp
      */
-    default @NotNull CompletableFuture<Void> receive(@NotNull Value value, @NotNull Path path) {
-        return receive(value, path, Instant.now());
+    default @NotNull CompletableFuture<Void> accept(@NotNull Value value, @NotNull Path path) {
+        return accept(new Sample(value), path);
     }
 
     /**
-     * Save a timestamped value for a path.
+     * Accept a value for a path
+     */
+    default @NotNull CompletableFuture<Void> acceptCurrent(@NotNull Value value, @NotNull Path path) {
+        return accept(value, path, Instant.now());
+    }
+
+    /**
+     * Accept a timestamped value for a path.
      *
      * @param sample The timestamped value to store.
      * @param path   The path of the value.
      * @return A request handle.
      */
-    default @NotNull CompletableFuture<Void> receive(@NotNull Sample sample, @NotNull Path path) {
-        return receive(List.of(sample), path);
+    default @NotNull CompletableFuture<Void> accept(@NotNull Sample sample, @NotNull Path path) {
+        return accept(List.of(sample), path);
     }
 
     // MARK: Nodes

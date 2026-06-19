@@ -80,7 +80,7 @@ public final class RemoteTransmitter implements Receiver {
      * Send data to the remote over the underlying connection
      */
     @Override
-    public @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
-        return connection.receive(tree, path);
+    public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
+        return connection.accept(tree, path);
     }
 }

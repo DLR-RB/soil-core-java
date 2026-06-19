@@ -65,7 +65,7 @@ public interface MessageConnection extends Receiver, Connection {
      * as possible. Transmission happens asynchronously.
      */
     @Override
-    default @NotNull CompletableFuture<Void> receive(@NotNull SampleTree tree, @NotNull Path path) {
+    default @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         Message message = Message.tree(tree, path);
         return send(message);
     }

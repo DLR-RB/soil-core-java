@@ -54,7 +54,7 @@ public class TcpSocketTest {
             SocketStreamConnection socket = client.connect();
             MessageConnection conn = socket.apply(new SyncByteLengthFraming()).apply(new JsonEncoding());
             RemoteObservableStorage remote = new RemoteObservableStorage(conn);
-            remote.receive(Value.of(123), path).join();
+            remote.accept(Value.of(123), path).join();
 
             assertTrue(serverHandler.storage.waitForWrite());
             serverHandler.storage.resetWaiting();
@@ -122,10 +122,10 @@ public class TcpSocketTest {
         ReceptionCounter counter = new ReceptionCounter();
         connectionToClient.setReceiver(counter);
 
-        connectionToServer.receive(Value.of("Some very long string that takes a while to send so that the messages may overlap"), Path.of("some", "longer", "path"));
-        connectionToServer.receive(Value.of("More text to test"), Path.of("another", "path"));
-        connectionToServer.receive(Value.of(123l), Path.of("some", "number"));
-        connectionToServer.receive(Value.of("Even more"), Path.of("more"));
+        connectionToServer.accept(Value.of("Some very long string that takes a while to send so that the messages may overlap"), Path.of("some", "longer", "path"));
+        connectionToServer.accept(Value.of("More text to test"), Path.of("another", "path"));
+        connectionToServer.accept(Value.of(123l), Path.of("some", "number"));
+        connectionToServer.accept(Value.of("Even more"), Path.of("more"));
     }
 }
 

@@ -109,7 +109,7 @@ public class DefaultLogger extends DefaultStringReceiverNode implements Logger {
     private CompletableFuture<Void> logUnconditionally(@NotNull LogLevel msgLevel, @NotNull String message) {
         // Send message to backend receiver
         Value value = Value.of(message);
-        return receiver().receive(value, path().appending(msgLevel.toString()));
+        return receiver().accept(value, path().appending(msgLevel.toString()));
     }
 
     // MARK: Child loggers
