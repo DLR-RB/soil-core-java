@@ -17,12 +17,28 @@ import org.jetbrains.annotations.Nullable;
 public record Sample(@NotNull Value value, @Nullable Instant timestamp) implements Comparable<Sample> {
 
     /**
-     * Create a sample with the given value.
+     * Create a sample with a value and an optional timestamp.
+     */
+    public Sample {
+        Objects.requireNonNull(value, "value cannot be null");
+    }
+
+    /**
+     * Create a sample with the given value and without a timestamp.
      *
-     * @param value the value to store
+     * @param value The value contained in the sample
      */
     public Sample(@NotNull Value value) {
         this(value, null);
+    }
+
+    /**
+     * Create a sample from a value with the current time
+     * @param value The value contained in the sample
+     * @return The sample, set to the current time.
+     */
+    static @NotNull Sample fromCurrentValue(@NotNull Value value) {
+        return new Sample(value, Instant.now());
     }
 
     /**
@@ -37,13 +53,6 @@ public record Sample(@NotNull Value value, @Nullable Instant timestamp) implemen
     }
 
     /**
-     * Ensure non-null value and timestamp.
-     */
-    public Sample {
-        Objects.requireNonNull(value, "value cannot be null");
-    }
-
-    /**
      * The time of the sample, either the included timestamp or the current time.
      * @return The timestamp or the current time.
      */
@@ -52,6 +61,28 @@ public record Sample(@NotNull Value value, @Nullable Instant timestamp) implemen
             return timestamp;
         }
         return Instant.now();
+    }
+
+    /**
+     * Create a new sample with the same value and the current time.
+     * @return The sample with the current time.
+     */
+    public @NotNull Sample withCurrentTime() {
+        return fromCurrentValue(value);
+    }
+
+    /**
+     * Create a sample with the same value and a time set.
+     *
+     * A new sample with the current time is created, if the timestamp is not set.
+     * @return The sample with the time set.
+     */
+    public @NotNull Sample withTimeSet() {
+        if (timestamp == null) {
+            return fromCurrentValue(value);
+        } else {
+            return this;
+        }
     }
 
     /**
