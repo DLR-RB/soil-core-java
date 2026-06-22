@@ -32,13 +32,12 @@ public class InMemoryStorageTests {
         Instant start = Instant.now();
         InMemoryStorage storage = new InMemoryStorage();
         storage.accept(Value.of(123), Path.of()).get();
-        //List<Sample> all = storage.samples(Path.of()).get();
-        //assertTrue(all.size() > 0);
+
         Sample stored = storage.currentSample(Path.of()).get();
         assertNotNull(stored);
         assertNotNull(stored.time());
         assertTrue(!start.isAfter(stored.time()));
-        assertTrue(Instant.now().isAfter(stored.time()));
+        assertTrue(!Instant.now().isBefore(stored.time()));
     }
 
     @Test

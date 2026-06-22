@@ -100,7 +100,7 @@ public interface Observable {
         // in case the subscription rules removed some parts
         // that left only a single path at the root
         SubTree sub = reduced.containedTree();
-        Path finalPath = path.extend(sub.path());
+        Path finalPath = path.appending(sub.path());
 
         return receiver.accept(sub.tree(), finalPath);
     }

@@ -25,9 +25,7 @@ public record SampleTree(
      * @param children the map of child nodes by path component
      */
     public SampleTree {
-        // Defensive copy to ensure immutability
-        samples = List.copyOf(samples);
-        children = Map.copyOf(children);
+
     }
 
     /**
@@ -36,27 +34,25 @@ public record SampleTree(
      * @param samples the list of samples at the root node
      */
     public SampleTree(@NotNull List<Sample> samples) {
-        // Defensive copy to ensure immutability
-        this(samples, Collections.emptyMap());
+        this(samples, Map.of());
     }
 
     /**
      * Create an empty tree (no samples, no children).
      */
     public SampleTree() {
-        this(Collections.emptyList(), Collections.emptyMap());
+        this(List.of(), Map.of());
     }
 
     /**
      * Create a tree with a value at the root and optional timestamp and children.
      *
      * @param value the Value at the root
-     * @param timestamp the optional timestamp (defaults to Instant.now())
+     * @param timestamp the optional timestamp
      * @param children child nodes of this tree
      */
     public SampleTree(@NotNull Value value, @Nullable Instant timestamp, @NotNull Map<String, SampleTree> children) {
-        this(Collections.singletonList(new Sample(value, timestamp)),
-             Collections.unmodifiableMap(new HashMap<>(children)));
+        this(List.of(new Sample(value, timestamp)), children);
     }
 
     /**
@@ -67,7 +63,7 @@ public record SampleTree(
      * @param children child nodes of this tree
      */
     public SampleTree(@NotNull Value value, @Nullable Instant time) {
-        this(Collections.singletonList(new Sample(value, time)));
+        this(List.of(new Sample(value, time)));
     }
 
     /**
@@ -86,8 +82,7 @@ public record SampleTree(
      * @param children child nodes of this tree
      */
     public SampleTree(@NotNull Sample sample, @NotNull Map<String, SampleTree> children) {
-        this(Collections.singletonList(sample),
-             Collections.unmodifiableMap(new HashMap<>(children)));
+        this(List.of(sample)/* Prevents null */, children);
     }
 
     /**

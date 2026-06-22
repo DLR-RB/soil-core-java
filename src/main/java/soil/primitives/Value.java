@@ -1,6 +1,5 @@
 package soil.primitives;
 
-import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.stream.Collectors;
 
@@ -70,15 +69,6 @@ public sealed interface Value
     }
 
     record DataValue(@NotNull byte[] value) implements Value {
-        public DataValue(byte[] value) {
-            this.value = value == null ? new byte[0] : Arrays.copyOf(value, value.length);
-        }
-
-        public byte[] value() {
-            // return a copy to prevent external mutation
-            return Arrays.copyOf(value, value.length);
-        }
-
         @Override
         public ValueType getValueType() {
             return ValueType.DATA;
@@ -91,11 +81,6 @@ public sealed interface Value
     }
 
     record PathValue(Path value) implements Value {
-        public PathValue(@NotNull Path value) {
-            // Defensive copy + unmodifiable wrapper
-            this.value = value.copy();
-        }
-
         @Override
         public ValueType getValueType() {
             return ValueType.PATH;

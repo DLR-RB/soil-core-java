@@ -1,6 +1,7 @@
 package soil.primitives;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -14,14 +15,15 @@ import org.jetbrains.annotations.NotNull;
  */
 public final class Path implements Comparable<Path> {
 
-    /** The list of path components (immutable copy). */
+    /** The list of path components */
     private final List<String> components;
 
     // MARK: Constructors
 
     /**
      * Creates a Path from a list of strings.
-     * Makes an immutable copy of the provided list.
+     * @apiNote The provided list is stored internally.
+     * Be careful if the list may be mutated after the path object is created.
      *
      * @param components the path components
      * @throws NullPointerException if components or any element is null
@@ -36,7 +38,7 @@ public final class Path implements Comparable<Path> {
         for (String s: components) {
             Objects.requireNonNull(s, "path component cannot be null");
         }
-        this.components = List.copyOf(components);
+        this.components = components;
     }
 
     /**
@@ -62,10 +64,26 @@ public final class Path implements Comparable<Path> {
         components.add(component);
     }
 
+    /**
+     * Create a path from an exising path and an added suffix
+     * @param original The existing path
+     * @param component The component to append
+     */
     private Path(List<String> original, List<String> suffix) {
         components = new ArrayList<>(original.size() + suffix.size());
         components.addAll(original);
         components.addAll(suffix);
+    }
+
+    /**
+     * Create a path from an exising path and an added suffix
+     * @param original The existing path
+     * @param suffix The suffix to append
+     */
+    private Path(List<String> original, String[] suffix) {
+        components = new ArrayList<>(original.size() + suffix.length);
+        components.addAll(original);
+        Collections.addAll(components, suffix);
     }
 
     /**
@@ -87,7 +105,7 @@ public final class Path implements Comparable<Path> {
 
     // MARK: Accessors
 
-    /** Returns the list of components. Immutable. */
+    /** Returns the list of components. */
     public List<String> getComponents() {
         return components;
     }
@@ -102,8 +120,12 @@ public final class Path implements Comparable<Path> {
         return components.get(index);
     }
 
+    /**
+     * Create a copy of the path with an immutable copy of the components.
+     * @return
+     */
     public Path copy() {
-        return new Path(components);
+        return new Path(List.copyOf(components));
     }
 
     /** Indicate if the path does not contain any components */
@@ -118,6 +140,36 @@ public final class Path implements Comparable<Path> {
      */
     public Path appending(String component) {
         return new Path(components, component);
+    }
+
+    /**
+     * Create a new path with the additional suffix appended.
+     * @param suffix The suffix to append
+     * @return The new path with the appended suffix.
+     */
+    public Path appending(String... suffix) {
+        return new Path(components, suffix);
+    }
+
+    /**
+     * Create a new path with the additional suffix appended.
+     * @param suffix The suffix to append
+     * @return The new path with the appended suffix.
+     */
+    public Path appending(List<String> suffix) {
+        return new Path(components, suffix);
+    }
+
+    /**
+     * Create a new path from this path with a suffix appended.
+     * @param suffix The path to append
+     * @return A new path consisting of the joined paths
+     */
+    public Path appending(Path suffix) {
+        if (suffix.isEmpty()) {
+            return this;
+        }
+        return new Path(components, suffix.components);
     }
 
     // MARK: Path operations
@@ -154,18 +206,6 @@ public final class Path implements Comparable<Path> {
             return this;
         }
         return new Path(components.subList(prefix.size(), components.size()));
-    }
-
-    /**
-     * Extend the path with a suffix
-     * @param suffix The path to append
-     * @return A new path consisting of the joined paths
-     */
-    public Path extend(Path suffix) {
-        if (suffix.isEmpty()) {
-            return this;
-        }
-        return new Path(components, suffix.components);
     }
 
     // MARK: Comparable
