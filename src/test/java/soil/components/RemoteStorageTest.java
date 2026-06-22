@@ -31,10 +31,9 @@ import java.nio.charset.StandardCharsets;
 class RemoteStorageTest {
 
     private static <T> T waitUntilChanged(T initialValue, Supplier<T> supplier) throws InterruptedException {
-        T current;
         int tries = 10;
         while (tries > 0) {
-            current = supplier.get();
+            T current = supplier.get();
 
             if (!Objects.equals(current, initialValue)) {
                 return current;
@@ -169,6 +168,7 @@ class RemoteStorageTest {
         Instant now = Instant.now();
 
         localConnectionToRemote.subscribe(path, 0l).join();
+        assertTrue(localConnectionToRemote.isSubscribed(path));
 
         // Verify byte counts for subscription message
         {
@@ -185,8 +185,12 @@ class RemoteStorageTest {
             connection.resetCounters();
         }
 
-        // Add data on the remote, expect it to be transmitted to client
-        remoteStorage.accept(new Value.IntegerValue(123), path, now).join();
+        // Add data on the remote, expect it to be transmitted to the client
+        waitUntilChanged(false, () -> {
+            return remoteStorage.isSubscribed(path);
+        });
+        assertTrue(remoteStorage.isSubscribed(path));
+        remoteStorage.accept(Value.of(123), path, now).join();
         assertTrue(remoteTestStorage.waitForWrite());
 
         // Verify the transmitted subscription bytes
