@@ -84,6 +84,7 @@ public class HostedObservableStorage implements MessageReceiver, Receiver {
     @Override
     public @NotNull CompletableFuture<Void> didReceive(@NotNull Message message) {
         return switch (message.type()) {
+            // TODO: Prevent data received over the connection from triggering subscriptions?
             case DATA, REQUEST, DELETION_REQUEST -> storage.didReceive(message);
             case SUBSCRIPTION_INCLUSION, SUBSCRIPTION_EXCLUSION, SUBSCRIPTION_DELETION ->
                 observable.didReceive(message);
@@ -105,7 +106,7 @@ public class HostedObservableStorage implements MessageReceiver, Receiver {
     @Override
     public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         // We only forward the data to the storage,
-        // since the storage will forward the data to triggered subscriptions,
+        // since the storage is already observable, and will forward the data to triggered subscriptions,
         // which will in turn send the data over the connection.
         return storage.accept(tree, path);
     }
