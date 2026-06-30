@@ -98,7 +98,7 @@
 		<repository>
 			<id>central</id>
 			<name>RB Artifactory-releases</name>
-			<url>https://artifactory.gsoc.dlr.de/artifactory/luna-maven-local</url>
+			<url>https://artifactory.gsoc.dlr.de/artifactory/gxcc-maven-releases-local</url>
 		</repository>
 	</distributionManagement>
 </project>
