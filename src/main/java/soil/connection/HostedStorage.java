@@ -8,12 +8,12 @@ import org.jetbrains.annotations.Nullable;
 
 import soil.components.Receiver;
 import soil.components.Storage;
+import soil.data.Path;
+import soil.data.SampleTree;
 import soil.log.Logger;
-import soil.primitives.Message;
-import soil.primitives.Path;
-import soil.primitives.SampleTree;
-import soil.transport.MessageConnection;
-import soil.transport.MessageReceiver;
+import soil.messaging.Message;
+import soil.messaging.MessageConnection;
+import soil.messaging.MessageReceiver;
 
 /**
  * Exposes a Storage over a MessageConnection transport.

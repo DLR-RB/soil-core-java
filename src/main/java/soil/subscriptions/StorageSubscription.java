@@ -6,8 +6,8 @@ import org.jetbrains.annotations.Nullable;
 
 import soil.components.Observable;
 import soil.components.Receiver;
-import soil.primitives.Path;
-import soil.primitives.SampleTree;
+import soil.data.Path;
+import soil.data.SampleTree;
 
 /**
  * A class to manage a single storage subscription.

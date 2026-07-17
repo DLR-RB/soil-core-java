@@ -5,8 +5,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import soil.components.Receiver;
-import soil.primitives.Path;
-import soil.primitives.Value;
+import soil.data.Path;
+import soil.data.Value;
 import soil.nodes.receiver.defaults.DefaultStringReceiverNode;
 
 /**

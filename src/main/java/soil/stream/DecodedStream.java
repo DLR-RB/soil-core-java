@@ -8,6 +8,7 @@ import org.jetbrains.annotations.Nullable;
 
 import soil.framing.FrameConnection;
 import soil.framing.FrameReceiver;
+import soil.framing.StreamFraming;
 import soil.log.Logger;
 import soil.utils.Actor;
 

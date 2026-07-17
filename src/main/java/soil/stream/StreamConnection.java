@@ -4,9 +4,10 @@ import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.NotNull;
 
+import soil.components.Connection;
 import soil.framing.FrameConnection;
+import soil.framing.StreamFraming;
 import soil.log.Logger;
-import soil.transport.Connection;
 
 /**
  * A connection to a component that transmits and receives bytes.

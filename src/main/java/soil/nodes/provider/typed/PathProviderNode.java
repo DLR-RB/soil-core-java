@@ -3,8 +3,8 @@ package soil.nodes.provider.typed;
 import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.Nullable;
 
+import soil.data.Path;
 import soil.nodes.provider.ProviderNode;
-import soil.primitives.Path;
 
 public interface PathProviderNode extends ProviderNode {
 

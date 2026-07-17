@@ -11,12 +11,12 @@ import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
 
 import soil.connection.RemoteObservable;
-import soil.primitives.Path;
-import soil.primitives.Sample;
-import soil.primitives.SampleTree;
-import soil.primitives.Value;
-import soil.transport.MessageConnection;
-import soil.transport.json.JsonEncoding;
+import soil.data.Path;
+import soil.data.Sample;
+import soil.data.SampleTree;
+import soil.data.Value;
+import soil.encoding.json.JsonEncoding;
+import soil.messaging.MessageConnection;
 import soil.utils.BidirectionalConnection;
 
 class BasicReceiver implements Receiver {

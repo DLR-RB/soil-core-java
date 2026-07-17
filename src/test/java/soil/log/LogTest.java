@@ -9,9 +9,9 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import soil.components.Receiver;
-import soil.primitives.Path;
-import soil.primitives.Sample;
-import soil.primitives.SampleTree;
+import soil.data.Path;
+import soil.data.Sample;
+import soil.data.SampleTree;
 
 import org.jetbrains.annotations.NotNull;
 

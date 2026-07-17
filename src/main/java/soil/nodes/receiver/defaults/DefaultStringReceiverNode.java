@@ -3,8 +3,8 @@ package soil.nodes.receiver.defaults;
 import org.jetbrains.annotations.NotNull;
 
 import soil.components.Receiver;
+import soil.data.Path;
 import soil.nodes.receiver.typed.StringReceiverNode;
-import soil.primitives.Path;
 
 public class DefaultStringReceiverNode extends DefaultReceiverNode implements StringReceiverNode {
 

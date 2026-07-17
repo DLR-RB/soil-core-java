@@ -8,11 +8,11 @@ import soil.components.Observable;
 import soil.components.ObservableStorage;
 import soil.components.Receiver;
 import soil.components.Storage;
-import soil.primitives.Message;
-import soil.primitives.Path;
-import soil.primitives.SampleTree;
-import soil.transport.MessageConnection;
-import soil.transport.MessageReceiver;
+import soil.data.Path;
+import soil.data.SampleTree;
+import soil.messaging.Message;
+import soil.messaging.MessageConnection;
+import soil.messaging.MessageReceiver;
 
 /**
  * Expose an observable storage over a connection.

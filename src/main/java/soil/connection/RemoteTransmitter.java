@@ -7,9 +7,9 @@ import org.jetbrains.annotations.Nullable;
 
 import soil.components.Distributor;
 import soil.components.Receiver;
-import soil.primitives.Path;
-import soil.primitives.SampleTree;
-import soil.transport.MessageConnection;
+import soil.data.Path;
+import soil.data.SampleTree;
+import soil.messaging.MessageConnection;
 
 /**
  * Process data from a remote component that transmits data

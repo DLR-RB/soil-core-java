@@ -5,8 +5,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import soil.components.Storage;
-import soil.primitives.Path;
-import soil.primitives.Value;
+import soil.data.Path;
+import soil.data.Value;
 import soil.nodes.storage.StorageNode;
 import soil.nodes.storage.defaults.DefaultStringStorageNode;
 import soil.nodes.storage.typed.StringStorageNode;

@@ -1,7 +1,7 @@
 package soil.nodes.storage.defaults;
 
-import soil.primitives.Path;
 import soil.components.Storage;
+import soil.data.Path;
 import soil.nodes.storage.typed.IntStorageNode;
 
 /**

@@ -6,6 +6,9 @@ import java.util.List;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import soil.data.Path;
+import soil.data.Sample;
+import soil.data.SampleTree;
 import soil.nodes.provider.ProviderNode;
 import soil.nodes.provider.defaults.DefaultDataProviderNode;
 import soil.nodes.provider.defaults.DefaultDoubleProviderNode;
@@ -18,9 +21,6 @@ import soil.nodes.provider.typed.DoubleProviderNode;
 import soil.nodes.provider.typed.IntProviderNode;
 import soil.nodes.provider.typed.PathProviderNode;
 import soil.nodes.provider.typed.StringProviderNode;
-import soil.primitives.Path;
-import soil.primitives.Sample;
-import soil.primitives.SampleTree;
 
 
 /**

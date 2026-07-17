@@ -7,10 +7,10 @@ import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.NotNull;
 
-import soil.primitives.Path;
-import soil.primitives.Sample;
-import soil.primitives.SampleTree;
-import soil.primitives.Value;
+import soil.data.Path;
+import soil.data.Sample;
+import soil.data.SampleTree;
+import soil.data.Value;
 
 /**
  * A transmitter is a component that can send data over a connection.

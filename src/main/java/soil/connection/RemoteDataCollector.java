@@ -7,11 +7,11 @@ import org.jetbrains.annotations.Nullable;
 
 import soil.components.Distributor;
 import soil.components.Receiver;
-import soil.primitives.Message;
-import soil.primitives.MessageType;
-import soil.primitives.Path;
-import soil.primitives.SampleTree;
-import soil.transport.MessageReceiver;
+import soil.data.Path;
+import soil.data.SampleTree;
+import soil.messaging.Message;
+import soil.messaging.MessageReceiver;
+import soil.messaging.MessageType;
 import soil.utils.Actor;
 
 /**

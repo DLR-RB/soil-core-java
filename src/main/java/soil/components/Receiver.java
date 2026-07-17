@@ -13,6 +13,10 @@ import soil.nodes.receiver.defaults.DefaultIntReceiverNode;
 import soil.nodes.receiver.defaults.DefaultPathReceiverNode;
 import soil.nodes.receiver.defaults.DefaultReceiverNode;
 import soil.nodes.receiver.defaults.DefaultStringReceiverNode;
+import soil.data.Path;
+import soil.data.Sample;
+import soil.data.SampleTree;
+import soil.data.Value;
 import soil.log.DefaultLogger;
 import soil.log.LogLevel;
 import soil.log.Logger;
@@ -20,10 +24,6 @@ import soil.nodes.receiver.ReceiverNode;
 import soil.nodes.receiver.typed.IntReceiverNode;
 import soil.nodes.receiver.typed.PathReceiverNode;
 import soil.nodes.receiver.typed.StringReceiverNode;
-import soil.primitives.Path;
-import soil.primitives.Sample;
-import soil.primitives.SampleTree;
-import soil.primitives.Value;
 
 
 /**

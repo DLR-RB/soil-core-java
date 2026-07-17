@@ -5,9 +5,9 @@ import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.NotNull;
 
 import soil.components.Receiver;
-import soil.primitives.Path;
-import soil.primitives.SampleTree;
-import soil.primitives.SubTree;
+import soil.data.Path;
+import soil.data.SampleTree;
+import soil.data.SubTree;
 
 
 public class TestReceiver extends Actor implements Receiver {

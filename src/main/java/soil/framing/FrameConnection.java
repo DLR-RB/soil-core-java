@@ -5,11 +5,11 @@ import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import soil.components.Connection;
+import soil.encoding.MessageEncoding;
 import soil.log.Logger;
-import soil.transport.Connection;
-import soil.transport.DecodedConnection;
-import soil.transport.MessageConnection;
-import soil.transport.MessageEncoding;
+import soil.messaging.DecodedConnection;
+import soil.messaging.MessageConnection;
 
 /**
  * A connection to a component that transmits and receives frames.

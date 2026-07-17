@@ -7,15 +7,15 @@ import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import soil.data.Path;
+import soil.data.Sample;
+import soil.data.SampleTree;
+import soil.data.Value;
 import soil.log.Logger;
-import soil.primitives.Message;
-import soil.primitives.MessageType;
-import soil.primitives.Path;
-import soil.primitives.Sample;
-import soil.primitives.SampleTree;
-import soil.primitives.Value;
-import soil.transport.MessageConnection;
-import soil.transport.MessageReceiver;
+import soil.messaging.Message;
+import soil.messaging.MessageConnection;
+import soil.messaging.MessageReceiver;
+import soil.messaging.MessageType;
 import soil.utils.Actor;
 
 /**

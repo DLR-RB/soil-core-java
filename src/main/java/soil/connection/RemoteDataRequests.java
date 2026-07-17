@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
 
 import soil.components.Distributor;
 import soil.components.Receiver;
-import soil.primitives.Message;
+import soil.messaging.Message;
 
 /**
  * Handle active requests to a remote storage component.

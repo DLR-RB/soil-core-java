@@ -12,13 +12,13 @@ import org.jetbrains.annotations.Nullable;
 import soil.components.Distributor;
 import soil.components.Receiver;
 import soil.components.Storage;
-import soil.primitives.Message;
-import soil.primitives.MessageType;
-import soil.primitives.Path;
-import soil.primitives.Sample;
-import soil.primitives.SampleTree;
-import soil.transport.MessageConnection;
-import soil.transport.MessageReceiver;
+import soil.data.Path;
+import soil.data.Sample;
+import soil.data.SampleTree;
+import soil.messaging.Message;
+import soil.messaging.MessageConnection;
+import soil.messaging.MessageReceiver;
+import soil.messaging.MessageType;
 
 /**
  * Encapsulate a remote component that provides storage to treat it like local storage.

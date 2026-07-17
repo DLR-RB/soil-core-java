@@ -8,8 +8,8 @@ import org.jetbrains.annotations.Nullable;
 import soil.components.ObservableStorage;
 import soil.components.Receiver;
 import soil.components.Storage;
-import soil.primitives.Path;
-import soil.primitives.SampleTree;
+import soil.data.Path;
+import soil.data.SampleTree;
 import soil.subscriptions.StorageSubscription;
 
 /**

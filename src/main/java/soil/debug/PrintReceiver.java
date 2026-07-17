@@ -11,9 +11,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import soil.components.Receiver;
-import soil.primitives.Path;
-import soil.primitives.Sample;
-import soil.primitives.SampleTree;
+import soil.data.Path;
+import soil.data.Sample;
+import soil.data.SampleTree;
 
 /**
  * A simple receiver that prints all received data to system out.

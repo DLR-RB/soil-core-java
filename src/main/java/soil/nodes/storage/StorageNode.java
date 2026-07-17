@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import soil.components.Provider;
 import soil.components.Receiver;
 import soil.components.Storage;
+import soil.data.Path;
 import soil.nodes.provider.ProviderNode;
 import soil.nodes.receiver.ReceiverNode;
 import soil.nodes.storage.defaults.DefaultDataStorageNode;
@@ -22,7 +23,6 @@ import soil.nodes.storage.typed.DoubleStorageNode;
 import soil.nodes.storage.typed.IntStorageNode;
 import soil.nodes.storage.typed.PathStorageNode;
 import soil.nodes.storage.typed.StringStorageNode;
-import soil.primitives.Path;
 
 public interface StorageNode extends ProviderNode, ReceiverNode {
 

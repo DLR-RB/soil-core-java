@@ -8,8 +8,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import soil.components.Storage;
-import soil.primitives.Path;
-import soil.primitives.SampleTree;
+import soil.data.Path;
+import soil.data.SampleTree;
 import soil.storage.InMemoryStorage;
 
 public class TestStorage implements Storage {

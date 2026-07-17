@@ -2,15 +2,15 @@ package soil.connection;
 
 import org.junit.jupiter.api.Test;
 
-import soil.primitives.Message;
-import soil.primitives.Path;
-import soil.primitives.Sample;
-import soil.primitives.SampleTree;
-import soil.primitives.SubTree;
-import soil.primitives.Timestamp;
-import soil.primitives.Value;
-import soil.transport.MessageConnection;
-import soil.transport.json.JsonEncoding;
+import soil.data.Path;
+import soil.data.Sample;
+import soil.data.SampleTree;
+import soil.data.SubTree;
+import soil.data.Timestamp;
+import soil.data.Value;
+import soil.encoding.json.JsonEncoding;
+import soil.messaging.Message;
+import soil.messaging.MessageConnection;
 import soil.utils.BidirectionalConnection;
 import soil.utils.TestMessageReceiver;
 import soil.utils.TestReceiver;

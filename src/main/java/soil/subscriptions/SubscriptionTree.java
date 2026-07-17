@@ -4,9 +4,9 @@ import java.util.*;
 
 import org.jetbrains.annotations.Nullable;
 
-import soil.primitives.Path;
-import soil.primitives.Sample;
-import soil.primitives.SampleTree;
+import soil.data.Path;
+import soil.data.Sample;
+import soil.data.SampleTree;
 
 /**
  * A class to manage a single subscription.

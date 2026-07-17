@@ -1,9 +1,9 @@
 package soil.nodes.storage.defaults;
 
 import soil.components.Storage;
+import soil.data.Path;
 import soil.nodes.storage.StorageNode;
 import soil.nodes.tree.DefaultTreeNode;
-import soil.primitives.Path;
 
 
 public class DefaultStorageNode extends DefaultTreeNode implements StorageNode {

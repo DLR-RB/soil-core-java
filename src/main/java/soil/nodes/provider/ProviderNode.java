@@ -7,6 +7,9 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import soil.components.Provider;
+import soil.data.Sample;
+import soil.data.SampleTree;
+import soil.data.Value;
 import soil.nodes.provider.defaults.DefaultProviderNode;
 import soil.nodes.provider.defaults.DefaultDataProviderNode;
 import soil.nodes.provider.defaults.DefaultDoubleProviderNode;
@@ -19,9 +22,6 @@ import soil.nodes.provider.typed.IntProviderNode;
 import soil.nodes.provider.typed.PathProviderNode;
 import soil.nodes.provider.typed.StringProviderNode;
 import soil.nodes.tree.TreeNode;
-import soil.primitives.Sample;
-import soil.primitives.SampleTree;
-import soil.primitives.Value;
 
 /**
  * A node in the tree of a provider.

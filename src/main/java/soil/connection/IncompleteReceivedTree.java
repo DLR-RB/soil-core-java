@@ -2,11 +2,11 @@ package soil.connection;
 
 import java.util.concurrent.Future;
 
-import soil.primitives.Message;
-import soil.primitives.MutableSampleTree;
-import soil.primitives.MutableSubTree;
-import soil.primitives.Path;
-import soil.primitives.SampleTree;
+import soil.data.MutableSampleTree;
+import soil.data.MutableSubTree;
+import soil.data.Path;
+import soil.data.SampleTree;
+import soil.messaging.Message;
 
 /**
  * A request for data that is not completed

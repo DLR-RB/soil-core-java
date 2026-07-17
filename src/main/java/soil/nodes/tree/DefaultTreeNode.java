@@ -2,7 +2,7 @@ package soil.nodes.tree;
 
 import org.jetbrains.annotations.NotNull;
 
-import soil.primitives.Path;
+import soil.data.Path;
 
 public class DefaultTreeNode implements TreeNode {
 

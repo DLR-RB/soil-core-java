@@ -7,6 +7,7 @@ import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import soil.data.Path;
 import soil.log.HierarchicalLogger;
 import soil.log.Logger;
 import soil.nodes.storage.StorageNode;
@@ -21,7 +22,6 @@ import soil.nodes.storage.typed.DoubleStorageNode;
 import soil.nodes.storage.typed.IntStorageNode;
 import soil.nodes.storage.typed.PathStorageNode;
 import soil.nodes.storage.typed.StringStorageNode;
-import soil.primitives.Path;
 
 /**
  * A component that provides all operations required to store, retrieve, and delete data

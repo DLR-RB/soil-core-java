@@ -1,8 +1,8 @@
 package soil.nodes.storage.defaults;
 
 import soil.components.Storage;
+import soil.data.Path;
 import soil.nodes.storage.typed.StringStorageNode;
-import soil.primitives.Path;
 
 public class DefaultStringStorageNode extends DefaultStorageNode implements StringStorageNode {
 

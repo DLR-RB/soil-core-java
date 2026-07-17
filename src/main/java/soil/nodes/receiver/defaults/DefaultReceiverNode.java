@@ -3,9 +3,9 @@ package soil.nodes.receiver.defaults;
 import org.jetbrains.annotations.NotNull;
 
 import soil.components.Receiver;
+import soil.data.Path;
 import soil.nodes.receiver.ReceiverNode;
 import soil.nodes.tree.DefaultTreeNode;
-import soil.primitives.Path;
 
 public class DefaultReceiverNode extends DefaultTreeNode implements ReceiverNode {
 

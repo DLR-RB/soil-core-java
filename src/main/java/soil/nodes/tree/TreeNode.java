@@ -1,6 +1,6 @@
 package soil.nodes.tree;
 
-import soil.primitives.Path;
+import soil.data.Path;
 
 /**
  * A node in a data tree

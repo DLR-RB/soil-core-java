@@ -8,11 +8,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.jetbrains.annotations.NotNull;
 
-import soil.primitives.Message;
-import soil.primitives.MutableSampleTree;
-import soil.primitives.Path;
-import soil.primitives.Sample;
-import soil.primitives.SampleTree;
+import soil.data.MutableSampleTree;
+import soil.data.Path;
+import soil.data.Sample;
+import soil.data.SampleTree;
+import soil.messaging.Message;
 
 /**
  * A request for data that is not yet completed.

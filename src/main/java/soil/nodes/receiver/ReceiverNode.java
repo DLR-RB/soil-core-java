@@ -7,6 +7,9 @@ import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.NotNull;
 
 import soil.components.Receiver;
+import soil.data.Sample;
+import soil.data.SampleTree;
+import soil.data.Value;
 import soil.nodes.receiver.defaults.DefaultReceiverNode;
 import soil.nodes.receiver.defaults.DefaultDataReceiverNode;
 import soil.nodes.receiver.defaults.DefaultDoubleReceiverNode;
@@ -19,9 +22,6 @@ import soil.nodes.receiver.typed.IntReceiverNode;
 import soil.nodes.receiver.typed.PathReceiverNode;
 import soil.nodes.receiver.typed.StringReceiverNode;
 import soil.nodes.tree.TreeNode;
-import soil.primitives.Sample;
-import soil.primitives.SampleTree;
-import soil.primitives.Value;
 
 /**
  * A node in the tree of a receiver.

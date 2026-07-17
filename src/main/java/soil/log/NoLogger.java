@@ -6,8 +6,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import soil.components.Receiver;
-import soil.primitives.Path;
-import soil.primitives.SampleTree;
+import soil.data.Path;
+import soil.data.SampleTree;
 
 /**
  * A fake logger that ignores all log messages

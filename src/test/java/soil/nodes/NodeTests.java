@@ -5,14 +5,14 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 import soil.components.ObservableStorage;
+import soil.data.Path;
+import soil.data.Value;
 import soil.nodes.storage.StorageNode;
 import soil.nodes.storage.typed.DataStorageNode;
 import soil.nodes.storage.typed.DoubleStorageNode;
 import soil.nodes.storage.typed.IntStorageNode;
 import soil.nodes.storage.typed.PathStorageNode;
 import soil.nodes.storage.typed.StringStorageNode;
-import soil.primitives.Path;
-import soil.primitives.Value;
 import soil.storage.InMemoryStorage;
 import soil.storage.ObservingStorage;
 

@@ -4,8 +4,8 @@ import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.NotNull;
 
-import soil.primitives.Message;
-import soil.transport.MessageReceiver;
+import soil.messaging.Message;
+import soil.messaging.MessageReceiver;
 
 
 public class TestMessageReceiver extends Actor implements MessageReceiver {

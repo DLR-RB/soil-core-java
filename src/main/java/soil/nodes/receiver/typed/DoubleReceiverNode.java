@@ -4,8 +4,8 @@ import java.time.Instant;
 import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.NotNull;
 
+import soil.data.Value;
 import soil.nodes.receiver.ReceiverNode;
-import soil.primitives.Value;
 
 
 public interface DoubleReceiverNode extends ReceiverNode {

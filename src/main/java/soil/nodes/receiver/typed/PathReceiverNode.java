@@ -4,9 +4,9 @@ import java.time.Instant;
 import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.NotNull;
 
+import soil.data.Path;
+import soil.data.Value;
 import soil.nodes.receiver.ReceiverNode;
-import soil.primitives.Path;
-import soil.primitives.Value;
 
 
 public interface PathReceiverNode extends ReceiverNode {
