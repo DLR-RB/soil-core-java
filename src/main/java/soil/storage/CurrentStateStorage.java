@@ -14,6 +14,7 @@ import soil.components.Storage;
 import soil.primitives.Path;
 import soil.primitives.Sample;
 import soil.primitives.SampleTree;
+import soil.utils.Actor;
 
 /**
  * A storage implementation that only keeps the most recent value

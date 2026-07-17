@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import soil.log.Logger;
 import soil.log.NoLogger;
 import soil.primitives.Message;
-import soil.storage.Actor;
+import soil.utils.Actor;
 
 /**
  * Apply an encoding to a binary connection to create a message-based connection.

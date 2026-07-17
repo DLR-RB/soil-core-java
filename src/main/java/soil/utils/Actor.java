@@ -1,4 +1,4 @@
-package soil.storage;
+package soil.utils;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -9,10 +9,20 @@ public class Actor {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
+    /**
+     * Run an operation on the actor queue, and return a future
+     * @param runnable The operation to run
+     * @return The future that completes when the operation is finished
+     */
     protected CompletableFuture<Void> run(Runnable runnable) {
         return CompletableFuture.runAsync(runnable, executor);
     }
 
+    /**
+     * Run an operation on the actor queue, and return a future
+     * @param runnable The operation to run
+     * @return The future that completes when the operation is finished
+     */
     protected <U> CompletableFuture<U> run(Supplier<U> supplier) {
         return CompletableFuture.supplyAsync(supplier, executor);
     }

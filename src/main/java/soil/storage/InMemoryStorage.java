@@ -12,6 +12,7 @@ import soil.components.Storage;
 import soil.primitives.Path;
 import soil.primitives.Sample;
 import soil.primitives.SampleTree;
+import soil.utils.Actor;
 
 /**
  * A simple in-memory storage that keeps all values in memory.

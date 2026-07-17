@@ -6,9 +6,9 @@ import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.Nullable;
 
 import soil.log.Logger;
-import soil.storage.Actor;
 import soil.transport.EncodedMessageConnection;
 import soil.transport.EncodedMessageReceiver;
+import soil.utils.Actor;
 
 /**
  * Apply framing to a binary stream connection to create an encoded message connection.

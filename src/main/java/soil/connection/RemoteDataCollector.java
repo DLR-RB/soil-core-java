@@ -7,8 +7,8 @@ import soil.primitives.Message;
 import soil.primitives.MessageType;
 import soil.primitives.Path;
 import soil.primitives.SampleTree;
-import soil.storage.Actor;
 import soil.transport.MessageReceiver;
+import soil.utils.Actor;
 
 /**
  * Combine messages with ids into trees.

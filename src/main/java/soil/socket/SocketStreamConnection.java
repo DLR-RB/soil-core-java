@@ -14,9 +14,9 @@ import org.jetbrains.annotations.Nullable;
 
 import soil.log.Logger;
 import soil.log.NoLogger;
-import soil.storage.Actor;
 import soil.stream.StreamConnection;
 import soil.stream.StreamReceiver;
+import soil.utils.Actor;
 
 public class SocketStreamConnection extends Actor implements StreamConnection {
 
