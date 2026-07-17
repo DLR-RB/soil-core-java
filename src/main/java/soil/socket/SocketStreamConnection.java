@@ -141,7 +141,7 @@ public class SocketStreamConnection extends Actor implements StreamConnection {
                         byte[] actual = new byte[read];
                         System.arraycopy(buffer, 0, actual, 0, read);
                         receivedByteCount.addAndGet(read);
-                        receiver.didReceive(actual);
+                        receiver.accept(actual);
                     }
                 }
             } catch (IOException e) {

@@ -50,7 +50,7 @@ public final class BidirectionalStream {
         public CompletableFuture<Void> send(byte[] bytes) {
             return CompletableFuture.runAsync(() -> {
                 if (remote != null) {
-                    remote.didReceive(bytes);
+                    remote.accept(bytes);
                 }
                 sentBytes.addAndGet(bytes.length);
             });
@@ -71,9 +71,10 @@ public final class BidirectionalStream {
             this.remote = remote;
         }
 
-        public void didReceive(byte[] bytes) {
+        @Override
+        public void accept(byte[] bytes) {
             if (receiver != null) {
-                receiver.didReceive(bytes);
+                receiver.accept(bytes);
             }
             receivedBytes.addAndGet(bytes.length);
         }

@@ -75,7 +75,7 @@ public class DecodedStream extends Actor implements StreamReceiver, EncodedMessa
     // MARK: StreamReceiver
 
     @Override
-    public void didReceive(byte[] bytes) {
+    public void accept(byte[] bytes) {
         run(() -> {
             List<byte[]> messages;
             try {
