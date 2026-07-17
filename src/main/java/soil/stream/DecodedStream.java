@@ -97,7 +97,7 @@ public class DecodedStream extends Actor implements StreamReceiver, EncodedMessa
 
             // Forward each decoded message to the receiver
             for (byte[] msg : messages) {
-                localReceiver.didReceive(msg);
+                localReceiver.accept(msg);
             }
         });
     }

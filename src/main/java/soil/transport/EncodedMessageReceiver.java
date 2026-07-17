@@ -17,5 +17,5 @@ public interface EncodedMessageReceiver {
      * @param data The encoded message to process
      * @return A CompletableFuture representing the asynchronous processing of the message
      */
-    @NotNull CompletableFuture<Void> didReceive(@NotNull byte[] data);
+    @NotNull CompletableFuture<Void> accept(@NotNull byte[] data);
 }

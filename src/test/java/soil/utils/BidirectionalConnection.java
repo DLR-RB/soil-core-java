@@ -65,7 +65,7 @@ public final class BidirectionalConnection {
                     System.out.println("ERROR: Bidirectional connection '" + name + "': No remote to send data");
                     return;
                 }
-                remote.didReceive(data).join();
+                remote.accept(data).join();
             });
         }
 
@@ -79,14 +79,14 @@ public final class BidirectionalConnection {
         // --------------------------
 
         @Override
-        public CompletableFuture<Void> didReceive(byte[] data) {
+        public CompletableFuture<Void> accept(byte[] data) {
             return CompletableFuture.runAsync(() -> {
                 receivedMessages.incrementAndGet();
                 if (receiver == null) {
                     System.out.println("ERROR: Bidirectional connection '" + name + "': No receiver for data");
                     return;
                 }
-                receiver.didReceive(data).join();
+                receiver.accept(data).join();
             });
         }
 

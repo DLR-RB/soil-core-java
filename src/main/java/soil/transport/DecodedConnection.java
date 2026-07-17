@@ -69,7 +69,7 @@ public class DecodedConnection extends Actor implements EncodedMessageReceiver, 
      * Attempts to decode the message contained in the data and forwards it to the message receiver.
      */
     @Override
-    public CompletableFuture<Void> didReceive(byte[] data) {
+    public CompletableFuture<Void> accept(byte[] data) {
         return run(() -> {
             MessageReceiver localReceiver = receiver; // read once to avoid race
             if (localReceiver == null) {
