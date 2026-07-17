@@ -50,10 +50,10 @@ class JsonMessageDeserializer {
                 case "valueType" -> valueType = readValueType();
                 case "time" -> time = readInstant();
                 case "samples" -> readSamples(samples);
-                case "count" -> count = readInteger();
-                case "depth" -> depth = readInteger();
+                case "count" -> count = readNonNegativeInteger();
+                case "depth" -> depth = readNonNegativeInteger();
                 case "end" -> end = readInstant();
-                case "id" -> id = readInteger();
+                case "id" -> id = readNonNegativeInteger();
                 case "children" -> children = readChildren();
                 // Ignore unknown fields
                 default -> json.skipValue();
@@ -253,11 +253,14 @@ class JsonMessageDeserializer {
         return Timestamp.fromUnix(rawTimestamp);
     }
 
-    private Long readInteger() throws IllegalStateException {
+    private Long readNonNegativeInteger() throws IllegalStateException {
         if (json.isNull()) {
             return null;
         }
         long value = json.readLong();
+        if (value < 0) {
+            return 0l;
+        }
         return Long.valueOf(value);
     }
 
