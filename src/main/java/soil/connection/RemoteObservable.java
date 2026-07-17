@@ -76,8 +76,9 @@ public final class RemoteObservable implements MessageReceiver, Observable {
      * @param receiver the receiver of data matching the subscription
      */
     @Override
-    public void setReceiver(@Nullable Receiver receiver) {
+    public CompletableFuture<Void> setReceiver(@Nullable Receiver receiver) {
         this.receiver = receiver;
+        return CompletableFuture.completedFuture(null);
     }
 
     /**
@@ -85,8 +86,8 @@ public final class RemoteObservable implements MessageReceiver, Observable {
      * @return The receiver, if set
      */
     @Override
-    public @Nullable Receiver getReceiver() {
-        return receiver;
+    public @NotNull CompletableFuture<@Nullable Receiver> getReceiver() {
+        return CompletableFuture.completedFuture(receiver);
     }
 
     /**

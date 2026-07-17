@@ -29,8 +29,9 @@ public final class StorageSubscription implements Observable {
      *
      * @param receiver the receiver of data matching the subscription
      */
-    public void setReceiver(@Nullable Receiver receiver) {
+    public @NotNull CompletableFuture<Void> setReceiver(@Nullable Receiver receiver) {
         this.receiver = receiver;
+        return CompletableFuture.completedFuture(null);
     }
 
     /**
@@ -38,8 +39,8 @@ public final class StorageSubscription implements Observable {
      * @return The receiver, if set
      */
     @Override
-    public @Nullable Receiver getReceiver() {
-        return receiver;
+    public CompletableFuture<@Nullable Receiver> getReceiver() {
+        return CompletableFuture.completedFuture(receiver);
     }
 
     /**

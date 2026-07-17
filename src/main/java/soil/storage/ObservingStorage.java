@@ -42,8 +42,8 @@ public final class ObservingStorage implements ObservableStorage {
      * @param receiver the receiver of data matching the subscription
      */
     @Override
-    public void setReceiver(@Nullable Receiver receiver) {
-        subscription.setReceiver(receiver);
+    public @NotNull CompletableFuture<Void> setReceiver(@Nullable Receiver receiver) {
+        return subscription.setReceiver(receiver);
     }
 
     /**
@@ -51,7 +51,7 @@ public final class ObservingStorage implements ObservableStorage {
      * @return The receiver, if set
      */
     @Override
-    public @Nullable Receiver getReceiver() {
+    public @NotNull CompletableFuture<@Nullable Receiver> getReceiver() {
         return subscription.getReceiver();
     }
 
@@ -127,7 +127,7 @@ public final class ObservingStorage implements ObservableStorage {
     }
 
     private CompletableFuture<Void> forwardToReceiver(@NotNull SampleTree tree, @NotNull Path path) {
-        Receiver receiver = subscription.getReceiver();
+        Receiver receiver = subscription.getReceiver().join();
         if (receiver == null) {
             return CompletableFuture.completedFuture(null);
         }

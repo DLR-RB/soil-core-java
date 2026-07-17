@@ -21,20 +21,7 @@ import soil.primitives.SubTree;
  * - Notifier: suggests limited client agency; "notification" implies only events
  * - Publisher: not clear that observers request which data to receive
  */
-public interface Observable {
-
-    /**
-     * Set the receiver for data matching the subscription.
-     *
-     * @param receiver the receiver of data matching the subscription
-     */
-    void setReceiver(@Nullable Receiver receiver);
-
-    /**
-     * Get the receiver for matching data.
-     * @return The receiver, if set
-     */
-    @Nullable Receiver getReceiver();
+public interface Observable extends Distributor {
 
     /**
      * Include a path in the subscription.
@@ -85,7 +72,7 @@ public interface Observable {
      */
     default @NotNull CompletableFuture<Void> distribute(SampleTree tree, Path path) {
         // Get the receiver of the subscription data
-        Receiver receiver = getReceiver();
+        @Nullable Receiver receiver = getReceiver().join();
         if (receiver == null) {
             return CompletableFuture.completedFuture(null);
         }

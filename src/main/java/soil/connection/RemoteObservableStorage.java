@@ -81,8 +81,8 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
      * @param receiver the receiver of data matching the subscription
      */
     @Override
-    public void setReceiver(@Nullable Receiver receiver) {
-        observable.setReceiver(receiver);
+    public @NotNull CompletableFuture<Void> setReceiver(@Nullable Receiver receiver) {
+        return observable.setReceiver(receiver);
     }
 
     /**
@@ -90,7 +90,7 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
      * @return The receiver, if set
      */
     @Override
-    public @Nullable Receiver getReceiver() {
+    public @NotNull CompletableFuture<@Nullable Receiver> getReceiver() {
         return observable.getReceiver();
     }
 
