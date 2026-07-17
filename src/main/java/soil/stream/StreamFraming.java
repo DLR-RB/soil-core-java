@@ -14,7 +14,7 @@ public interface StreamFraming {
      * to make it suitable for transmission over a binary stream.
      *
      * @param message The encoded message
-     * @return The encoded message with framing added
+     * @return The encoded message with framing added (frame)
      * @throws Exception If the framing information could not be added
      */
     @NotNull byte[] encodeForStream(@NotNull byte[] message);

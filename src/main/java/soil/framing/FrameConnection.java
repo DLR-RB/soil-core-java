@@ -1,4 +1,4 @@
-package soil.transport;
+package soil.framing;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -6,11 +6,15 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import soil.log.Logger;
+import soil.transport.Connection;
+import soil.transport.DecodedConnection;
+import soil.transport.MessageConnection;
+import soil.transport.MessageEncoding;
 
 /**
- * A connection to a component that transmits and receives encoded messages.
+ * A connection to a component that transmits and receives frames.
  */
-public interface EncodedMessageConnection extends Connection {
+public interface FrameConnection extends Connection, FrameDistributor {
 
     /**
      * Send a message to the component via the underlying transport layer.
@@ -21,13 +25,6 @@ public interface EncodedMessageConnection extends Connection {
      */
     @NotNull CompletableFuture<Void> send(@NotNull byte[] message);
 
-    /**
-     * Set the receiver for encoded messages from this connection.
-     *
-     * @param receiver The receiver of the encoded messages coming in over this connection
-     * @return A CompletableFuture that completes when the receiver has been set
-     */
-    void setReceiver(@Nullable EncodedMessageReceiver receiver);
 
     /**
      * Convert this connection to a message connection using the provided encoding.

@@ -74,8 +74,8 @@ public class MessageSplitterTests {
         // Create the receiver that recombines them
         MessageConnection receivingConnection = connections.two.apply(new JsonEncoding());
         TestReceiver receiver = new TestReceiver();
-        RemoteTransmitter combiner =
-                new RemoteTransmitter(receiver, receivingConnection, 1.5);
+        RemoteTransmitter combiner = new RemoteTransmitter(receiver, receivingConnection, 1.5);
+        combiner.setReceiver(receiver).join();
 
         Path path = Path.of("xyz");
 
@@ -105,9 +105,6 @@ public class MessageSplitterTests {
 
         assertTrue(received.tree().equals(tree));
         assertEquals(path, received.path());
-
-        // Use variable to prevent warning
-        combiner.setReceiver(receiver);
     }
 
     @Test
@@ -131,8 +128,8 @@ public class MessageSplitterTests {
         // Create the receiver that recombines them
         MessageConnection receivingConnection = connections.two.apply(new JsonEncoding());
         TestReceiver receiver = new TestReceiver();
-        RemoteTransmitter combiner =
-                new RemoteTransmitter(receiver, receivingConnection, 1.5);
+        RemoteTransmitter combiner = new RemoteTransmitter(receiver, receivingConnection, 1.5);
+        combiner.setReceiver(receiver).join();
 
         Path path = Path.of("xyz");
 
@@ -145,8 +142,5 @@ public class MessageSplitterTests {
 
         assertEquals(path, received.path());
         assertTrue(received.tree().equals(tree));
-
-        // Use variable to prevent warning
-        combiner.setReceiver(receiver);
     }
 }

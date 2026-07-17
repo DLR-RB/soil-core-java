@@ -6,6 +6,8 @@ import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import soil.framing.FrameConnection;
+import soil.framing.FrameReceiver;
 import soil.log.Logger;
 import soil.log.NoLogger;
 import soil.primitives.Message;
@@ -14,10 +16,10 @@ import soil.utils.Actor;
 /**
  * Apply an encoding to a binary connection to create a message-based connection.
  */
-public class DecodedConnection extends Actor implements EncodedMessageReceiver, MessageConnection {
+public class DecodedConnection extends Actor implements FrameReceiver, MessageConnection {
 
     private final MessageEncoding encoding;
-    private final EncodedMessageConnection connection;
+    private final FrameConnection connection;
 
     private volatile @Nullable MessageReceiver receiver;
 
@@ -31,7 +33,7 @@ public class DecodedConnection extends Actor implements EncodedMessageReceiver, 
      * @param connection The binary connection to apply the encoding to
      * @param encoding   The encoding used for the binary connection
      */
-    public DecodedConnection(EncodedMessageConnection connection, MessageEncoding encoding) {
+    public DecodedConnection(FrameConnection connection, MessageEncoding encoding) {
         this(connection, encoding, null);
     }
 
@@ -42,13 +44,13 @@ public class DecodedConnection extends Actor implements EncodedMessageReceiver, 
      * @param encoding   The encoding used for the binary connection
      * @param logger The logger to process errors from encoding
      */
-    public DecodedConnection(EncodedMessageConnection connection, MessageEncoding encoding, @Nullable Logger logger) {
+    public DecodedConnection(FrameConnection connection, MessageEncoding encoding, @Nullable Logger logger) {
         this.connection = connection;
         this.encoding = encoding;
         setLogger(logger);
 
-        // Set this object as the receiver for encoded messages
-        connection.setReceiver(this);
+        // Set this object as the receiver for frames
+        connection.setReceiver(this).join();
     }
 
     /**

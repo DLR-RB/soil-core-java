@@ -49,7 +49,7 @@ public class RemoteObservableTest {
 
         // Forward data from the remote to the subscriber
         BasicReceiver subscriber = new BasicReceiver();
-        observable.setReceiver(subscriber);
+        observable.setReceiver(subscriber).join();
         observable.subscribe(Path.of("some", "path"), 0l).get();
 
         // Show data to the observable and ensure that it arrives

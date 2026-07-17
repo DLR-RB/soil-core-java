@@ -38,7 +38,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
     public RemoteObservable(@NotNull MessageConnection connection, boolean limitReceptionToSubscription) {
         this.connection = connection;
         this.limitReceptionToSubscription = limitReceptionToSubscription;
-        connection.setReceiver(this); // Register to receive messages
+        connection.setReceiver(this).join(); // Register to receive messages
     }
 
     /**

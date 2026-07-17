@@ -44,7 +44,7 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
         this.storage = new RemoteStorage(connection);
 
         // Register this object as the receiver of messages
-        connection.setReceiver(this);
+        connection.setReceiver(this).join();
     }
 
     /**

@@ -49,9 +49,7 @@ public class HostedStorage implements MessageReceiver, Receiver {
         this.storage = storage;
         this.connection = connection;
         this.log = logger;
-
-        // Register as message receiver (async)
-        connection.setReceiver(this);
+        connection.setReceiver(this).join();
     }
 
     /**

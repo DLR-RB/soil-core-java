@@ -161,7 +161,7 @@ class RemoteStorageTest {
                         .apply(new JsonEncoding());
 
         RemoteObservableStorage localConnectionToRemote = new RemoteObservableStorage(connectionToRemote);
-        localConnectionToRemote.setReceiver(localStorage);
+        localConnectionToRemote.setReceiver(localStorage).join();
 
         // Subscribe to the target path
         Path path = new Path("a", "b");

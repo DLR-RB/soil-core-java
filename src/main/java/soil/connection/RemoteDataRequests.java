@@ -1,18 +1,20 @@
 package soil.connection;
 
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import soil.components.Distributor;
 import soil.components.Receiver;
 import soil.primitives.Message;
 
 /**
  * Handle active requests to a remote storage component.
  */
-public final class RemoteDataRequests {
+public final class RemoteDataRequests implements Distributor {
 
     /** The currently active requests, indexed by their ID */
     private final ConcurrentMap<Long, DataRequest> activeRequests = new ConcurrentHashMap<>();
@@ -29,16 +31,25 @@ public final class RemoteDataRequests {
      *
      * @param receiver The receiver of the data coming in over this connection
      */
-    void setReceiver(@Nullable Receiver receiver) {
+    @Override
+    public @NotNull CompletableFuture<Void> setReceiver(@Nullable Receiver receiver) {
         if (receiver == null) {
             this.collector = null;
-            return;
+            return CompletableFuture.completedFuture(null);
         }
         if (collector != null) {
-            collector.setReceiver(receiver);
+            return collector.setReceiver(receiver);
         } else {
-            this.collector = new RemoteDataCollector(receiver);
+            collector = new RemoteDataCollector(receiver);
+            return CompletableFuture.completedFuture(null);
         }
+    }
+
+    public @NotNull CompletableFuture<@Nullable Receiver> getReceiver() {
+        if (collector == null) {
+            return CompletableFuture.completedFuture(null);
+        }
+        return collector.getReceiver();
     }
 
     /**

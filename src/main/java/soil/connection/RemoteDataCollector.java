@@ -2,6 +2,10 @@ package soil.connection;
 
 import java.util.concurrent.*;
 
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+import soil.components.Distributor;
 import soil.components.Receiver;
 import soil.primitives.Message;
 import soil.primitives.MessageType;
@@ -15,7 +19,7 @@ import soil.utils.Actor;
  *
  * TODO: Improve timeout by extending the cancelation time as long as messages are received
  */
-public final class RemoteDataCollector extends Actor implements MessageReceiver {
+public final class RemoteDataCollector extends Actor implements MessageReceiver, Distributor {
 
     /**
      * Timeout per batch in milliseconds
@@ -58,15 +62,17 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver 
     /**
      * Set the receiver for data received over the connection.
      */
-    public void setReceiver(Receiver receiver) {
-        this.receiver = receiver;
+    @Override
+    public @NotNull CompletableFuture<Void> setReceiver(Receiver receiver) {
+        return run(() -> { this.receiver = receiver; });
     }
 
     /**
      * Get the receiver of incoming messages.
      */
-    public Receiver getReceiver() {
-        return receiver;
+    @Override
+    public @NotNull CompletableFuture<@Nullable Receiver> getReceiver() {
+        return run(() -> receiver);
     }
 
     /**

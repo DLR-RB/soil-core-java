@@ -36,9 +36,9 @@ public class HostedObservable implements MessageReceiver, Receiver {
         this.connection = connection;
 
         // Register to receive messages from the connection
-        connection.setReceiver(this);
+        connection.setReceiver(this).join();
         // Forward data matching the subscriptions to the connection
-        observable.setReceiver(connection);
+        observable.setReceiver(connection).join();
     }
 
     /**

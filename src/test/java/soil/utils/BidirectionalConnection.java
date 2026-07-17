@@ -3,13 +3,14 @@ package soil.utils;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import soil.transport.EncodedMessageConnection;
-import soil.transport.EncodedMessageReceiver;
+import soil.framing.FrameConnection;
+import soil.framing.FrameReceiver;
 
 /**
- * A test class that simulates an encoded message connection between two components.
+ * A test class that simulates a frame connection between two components.
  */
 public final class BidirectionalConnection {
 
@@ -33,10 +34,10 @@ public final class BidirectionalConnection {
     /**
      * A single connection endpoint.
      */
-    public static class Connection implements EncodedMessageConnection, EncodedMessageReceiver {
+    public static class Connection implements FrameConnection, FrameReceiver {
 
-        private EncodedMessageReceiver receiver;
-        private EncodedMessageReceiver remote;
+        private FrameReceiver receiver;
+        private FrameReceiver remote;
 
         private final AtomicInteger sentMessages = new AtomicInteger(0);
         private final AtomicInteger receivedMessages = new AtomicInteger(0);
@@ -50,9 +51,7 @@ public final class BidirectionalConnection {
             this.name = name;
         }
 
-        // --------------------------
-        // EncodedMessageConnection implementation
-        // --------------------------
+        // MARK: FrameConnection implementation
 
         /**
          * Send data to the remote connection.
@@ -69,14 +68,20 @@ public final class BidirectionalConnection {
             });
         }
 
+        // MARK: FrameDistributor
+
         @Override
-        public void setReceiver(EncodedMessageReceiver receiver) {
+        public CompletableFuture<Void> setReceiver(FrameReceiver receiver) {
             this.receiver = receiver;
+            return CompletableFuture.completedFuture(null);
         }
 
-        // --------------------------
-        // EncodedMessageReceiver implementation
-        // --------------------------
+        @Override
+        public @NotNull CompletableFuture<@Nullable FrameReceiver> getReceiver() {
+            return CompletableFuture.completedFuture(receiver);
+        }
+
+        // MARK: FrameReceiver implementation
 
         @Override
         public CompletableFuture<Void> accept(byte[] data) {
@@ -90,10 +95,9 @@ public final class BidirectionalConnection {
             });
         }
 
-        // --------------------------
-        // Helper methods
-        // --------------------------
-        public void setRemote(EncodedMessageReceiver remote) {
+        // MARK: Helper methods
+
+        public void setRemote(FrameReceiver remote) {
             this.remote = remote;
         }
 

@@ -120,7 +120,7 @@ public class TcpSocketTest {
             .apply(new JsonEncoding(), logger);
 
         ReceptionCounter counter = new ReceptionCounter();
-        connectionToClient.setReceiver(counter);
+        connectionToClient.setReceiver(counter).join();
 
         connectionToServer.accept(Value.of("Some very long string that takes a while to send so that the messages may overlap"), Path.of("some", "longer", "path"));
         connectionToServer.accept(Value.of("More text to test"), Path.of("another", "path"));

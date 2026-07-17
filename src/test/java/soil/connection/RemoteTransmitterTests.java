@@ -27,7 +27,7 @@ public class RemoteTransmitterTests {
         MessageConnection two = connection.two.apply(new JsonEncoding());
 
         RemoteTransmitter transmitter = new RemoteTransmitter(receiver, one);
-        transmitter.setReceiver(receiver);
+        transmitter.setReceiver(receiver).join();
 
         SampleTree tree = new SampleTree(Value.of(123));
         Path path = Path.of("a", "b");
@@ -51,7 +51,7 @@ public class RemoteTransmitterTests {
         MessageConnection two = connection.two.apply(new JsonEncoding());
 
         RemoteTransmitter transmitter = new RemoteTransmitter(receiver, one);
-        transmitter.setReceiver(receiver);
+        transmitter.setReceiver(receiver).join();
 
         two.send(Message.tree(new SampleTree(Value.of(1)), Path.of("a", "b"), 123l, 2l)).join();
         two.send(Message.tree(new SampleTree(Value.of(2)), Path.of("a", "c"), 123l, 2l)).join();

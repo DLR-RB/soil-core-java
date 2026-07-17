@@ -1,4 +1,4 @@
-package soil.transport;
+package soil.framing;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -7,14 +7,14 @@ import org.jetbrains.annotations.NotNull;
 /**
  * A type that can receive messages.
  */
-public interface EncodedMessageReceiver {
+public interface FrameReceiver {
 
     /**
      * Process a received message.
      *
-     * Each call to this function contains exactly the bytes of one encoded message.
+     * Each call to this function contains exactly the bytes of one frame.
      *
-     * @param data The encoded message to process
+     * @param data The frame to process
      * @return A CompletableFuture representing the asynchronous processing of the message
      */
     @NotNull CompletableFuture<Void> accept(@NotNull byte[] data);

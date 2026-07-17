@@ -3,7 +3,9 @@ package soil.connection;
 import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
+import soil.components.Distributor;
 import soil.components.Receiver;
 import soil.primitives.Path;
 import soil.primitives.SampleTree;
@@ -12,7 +14,7 @@ import soil.transport.MessageConnection;
 /**
  * Process data from a remote component that transmits data
  */
-public final class RemoteTransmitter implements Receiver {
+public final class RemoteTransmitter implements Receiver, Distributor {
 
     /**
      * The connection to receive messages
@@ -40,7 +42,7 @@ public final class RemoteTransmitter implements Receiver {
         this.batches = new RemoteDataCollector(receiver, batchTimeout);
 
         // Register to receive messages from the component
-        connection.setReceiver(batches);
+        connection.setReceiver(batches).join();
     }
 
     /**
@@ -56,14 +58,15 @@ public final class RemoteTransmitter implements Receiver {
     /**
      * Set the receiver for data received over the connection.
      */
-    public void setReceiver(Receiver receiver) {
-        batches.setReceiver(receiver);
+    @Override
+    public @NotNull CompletableFuture<Void> setReceiver(Receiver receiver) {
+        return batches.setReceiver(receiver);
     }
 
     /**
      * Get the receiver of incoming messages.
      */
-    public Receiver getReceiver() {
+    public  @NotNull CompletableFuture<@Nullable Receiver> getReceiver() {
         return batches.getReceiver();
     }
 

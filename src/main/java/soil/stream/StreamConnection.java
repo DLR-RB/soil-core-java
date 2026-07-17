@@ -4,7 +4,7 @@ import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.NotNull;
 
-import soil.transport.EncodedMessageConnection;
+import soil.framing.FrameConnection;
 import soil.log.Logger;
 import soil.transport.Connection;
 
@@ -23,23 +23,23 @@ public interface StreamConnection extends Connection, StreamDistributor {
     @NotNull CompletableFuture<Void> send(@NotNull byte[] bytes);
 
     /**
-     * Convert this stream to an encoded message connection using the provided framing.
+     * Convert this stream to a frame connection using the provided framing.
      *
-     * @param framing The framing to use for encoded messages transmitted over the stream
+     * @param framing The framing to use for messages transmitted over the stream
      * @param logger The logger to use for errors during framing
-     * @return A CompletableFuture that completes with the encoded message connection
+     * @return A CompletableFuture that completes with the frame connection
      */
-    default @NotNull EncodedMessageConnection apply(@NotNull StreamFraming framing, Logger logger) {
+    default @NotNull FrameConnection apply(@NotNull StreamFraming framing, Logger logger) {
         return new DecodedStream(this, framing, logger);
     }
 
     /**
-     * Convert this stream to an encoded message connection using the provided framing.
+     * Convert this stream to a frame connection using the provided framing.
      *
-     * @param framing The framing to use for encoded messages transmitted over the stream
-     * @return A CompletableFuture that completes with the encoded message connection
+     * @param framing The framing to use for messages transmitted over the stream
+     * @return A CompletableFuture that completes with the frame connection
      */
-    default @NotNull EncodedMessageConnection apply(@NotNull StreamFraming framing) {
+    default @NotNull FrameConnection apply(@NotNull StreamFraming framing) {
         return apply(framing, null);
     }
 }

@@ -40,7 +40,7 @@ public class HostedObservableStorage implements MessageReceiver, Receiver {
         this.storage = new HostedStorage(observable, connection);
 
         // Receive messages in this class and redistribute
-        connection.setReceiver(this);
+        connection.setReceiver(this).join();
     }
 
     /**

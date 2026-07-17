@@ -3,17 +3,18 @@ package soil.stream;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import soil.framing.FrameConnection;
+import soil.framing.FrameReceiver;
 import soil.log.Logger;
-import soil.transport.EncodedMessageConnection;
-import soil.transport.EncodedMessageReceiver;
 import soil.utils.Actor;
 
 /**
- * Apply framing to a binary stream connection to create an encoded message connection.
+ * Apply framing to a binary stream connection to create a frame connection.
  */
-public class DecodedStream extends Actor implements StreamReceiver, EncodedMessageConnection {
+public class DecodedStream extends Actor implements StreamReceiver, FrameConnection {
 
     private final StreamFraming framing;
     private final StreamConnection stream;
@@ -21,7 +22,7 @@ public class DecodedStream extends Actor implements StreamReceiver, EncodedMessa
     private @Nullable Logger log;
 
     // Receiver can be null; volatile for thread safety
-    private volatile EncodedMessageReceiver receiver;
+    private volatile FrameReceiver receiver;
 
     /**
      * Wrap a binary stream with framing.
@@ -45,13 +46,13 @@ public class DecodedStream extends Actor implements StreamReceiver, EncodedMessa
         this.stream = stream;
 
         // Set this object as the receiver for stream bytes
-        stream.setReceiver(this);
+        stream.setReceiver(this).join();
     }
 
     /**
      * Send a message over the stream asynchronously.
      *
-     * @param message The encoded message to transmit
+     * @param message The frame to transmit
      * @return CompletableFuture representing the send operation
      */
     private CompletableFuture<Void> sendBytes(byte[] message) {
@@ -90,7 +91,7 @@ public class DecodedStream extends Actor implements StreamReceiver, EncodedMessa
                 return;
             }
 
-            EncodedMessageReceiver localReceiver = receiver;
+            FrameReceiver localReceiver = receiver;
             if (localReceiver == null) {
                 return;
             }
@@ -102,16 +103,33 @@ public class DecodedStream extends Actor implements StreamReceiver, EncodedMessa
         });
     }
 
-    // MARK: EncodedMessageConnection
+    // MARK: FrameConnection
 
     @Override
     public CompletableFuture<Void> send(byte[] message) {
         return sendBytes(message);
     }
 
+    // MARK: FrameDistributor
+
+    /**
+     * Set the receiver for frames from this connection.
+     *
+     * @param receiver The receiver of the frames coming in over this connection
+     * @return A CompletableFuture that completes when the receiver has been set
+     */
     @Override
-    public void setReceiver(EncodedMessageReceiver receiver) {
-        this.receiver = receiver;
+    public @NotNull CompletableFuture<Void> setReceiver(FrameReceiver receiver) {
+        return run(() -> { this.receiver = receiver; });
+    }
+
+    /**
+     * Get the current receiver of frames
+     * @return The current receiver
+     */
+    @Override
+    public @NotNull CompletableFuture<@Nullable FrameReceiver> getReceiver() {
+        return run(() -> receiver);
     }
 
     // MARK: Connection

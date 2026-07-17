@@ -5,8 +5,11 @@ import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import soil.components.Distributor;
 import soil.components.Receiver;
 import soil.components.Storage;
 import soil.primitives.Message;
@@ -20,7 +23,7 @@ import soil.transport.MessageReceiver;
 /**
  * Encapsulate a remote component that provides storage to treat it like local storage.
  */
-public class RemoteStorage implements MessageReceiver, Storage {
+public class RemoteStorage implements MessageReceiver, Storage, Distributor {
 
     private final MessageConnection connection;
     private final RemoteDataRequests requests;
@@ -35,7 +38,7 @@ public class RemoteStorage implements MessageReceiver, Storage {
         this.requestTimeout = requestTimeout;
 
         // Register to receive messages from the remote component
-        connection.setReceiver(this);
+        connection.setReceiver(this).join();
     }
 
     public RemoteStorage(MessageConnection connection) {
@@ -47,8 +50,14 @@ public class RemoteStorage implements MessageReceiver, Storage {
      *
      * @param receiver The receiver of the data coming in over this connection
      */
-    public void setReceiver(@Nullable Receiver receiver) {
-        requests.setReceiver(receiver);
+    @Override
+    public @NotNull CompletableFuture<Void> setReceiver(@Nullable Receiver receiver) {
+        return requests.setReceiver(receiver);
+    }
+
+    @Override
+    public @NotNull CompletableFuture<@Nullable Receiver> getReceiver() {
+        return requests.getReceiver();
     }
 
     /**
