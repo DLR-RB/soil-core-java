@@ -72,7 +72,7 @@ public record SampleTree(
      * @param value the value at the root
      */
     public SampleTree(@NotNull Value value) {
-        this(value, Instant.now(), Map.of());
+        this(value, null, Map.of());
     }
 
     /**
@@ -86,12 +86,21 @@ public record SampleTree(
     }
 
     /**
-     * Overload: create a tree with a sample at the root and no children.
+     * Create a tree with a sample at the root and no children.
      *
      * @param sample the sample at the root
      */
     public SampleTree(Sample sample) {
         this(sample, Map.of());
+    }
+
+    /**
+     * Create a tree with children.
+     *
+     * @param children The children of the tree
+     */
+    public SampleTree(@NotNull Map<String, SampleTree> children) {
+        this(List.of(), children);
     }
 
     // MARK: Computed properties
@@ -235,5 +244,38 @@ public record SampleTree(
             result += children.size() + " children";
         }
         return result;
+    }
+
+    public String fullContentDescription() {
+        StringBuilder builder = new StringBuilder();
+        builder.append("Tree:\n");
+        fullContentDescription(builder, "");
+        return builder.toString();
+    }
+
+    private void fullContentDescription(StringBuilder builder, String indent) {
+        String newIndent = indent + "  ";
+        if (!samples.isEmpty()) {
+            builder.append(indent);
+            builder.append(samples.size());
+            builder.append(" samples:\n");
+            for (Sample sample: samples) {
+                builder.append(newIndent);
+                builder.append(sample.toString());
+                builder.append("\n");
+            }
+        }
+        if (!children.isEmpty()) {
+            builder.append(indent);
+            builder.append(children.size());
+            builder.append(" children:\n");
+            String childIndent = newIndent + "  ";
+            for (Map.Entry<String, SampleTree> entry: children.entrySet()) {
+                builder.append(newIndent);
+                builder.append(entry.getKey());
+                builder.append(":\n");
+                entry.getValue().fullContentDescription(builder, childIndent);
+            }
+        }
     }
 }

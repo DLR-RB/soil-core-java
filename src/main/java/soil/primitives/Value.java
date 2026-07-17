@@ -1,5 +1,6 @@
 package soil.primitives;
 
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.stream.Collectors;
 
@@ -77,6 +78,17 @@ public sealed interface Value
         @Override
         public String toString() {
             return "0x" + HexFormat.of().formatHex(value);
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            if (this == obj) {
+                return true;
+            }
+            if ((obj instanceof DataValue other)) {
+                return Arrays.equals(value, other.value);
+            }
+            return false;
         }
     }
 

@@ -1,5 +1,6 @@
 package soil.primitives;
 
+import java.time.Duration;
 import java.time.Instant;
 
 import org.jetbrains.annotations.NotNull;
@@ -69,5 +70,19 @@ public final class Timestamp {
             return 0;
         }
         return Instant.now().compareTo(rhs);
+    }
+
+    /**
+     * Asserts that two Instants match up to milliseconds.
+     *
+     * @param one the actual Instant
+     * @param two the expected Instant
+     * @param tolerance maximum allowed difference
+     */
+    public static boolean areEssentiallyEqual(@NotNull Instant one, @NotNull Instant two) {
+        if (one == null || two == null) { return false; }
+
+        Duration diff = Duration.between(one, two).abs();
+        return diff.compareTo(Duration.ofMillis(1)) <= 0;
     }
 }

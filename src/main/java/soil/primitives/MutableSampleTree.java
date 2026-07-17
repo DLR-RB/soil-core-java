@@ -44,18 +44,16 @@ public final class MutableSampleTree {
     // MARK: Accessors
 
     /** Returns the mutable list of samples at this node. */
-    public List<Sample> getSamples() {
+    public List<Sample> samples() {
         return samples;
     }
 
     /** Returns the mutable map of child nodes. */
-    public Map<String, MutableSampleTree> getChildren() {
+    public Map<String, MutableSampleTree> children() {
         return children;
     }
 
-    // -------------------------------------------------------------------------
-    // Conversion to immutable tree
-    // -------------------------------------------------------------------------
+    // MARK: Conversion to immutable tree
 
     /**
      * Converts this mutable tree to an immutable SampleTree.
@@ -71,6 +69,22 @@ public final class MutableSampleTree {
     }
 
     // MARK: Mutation methods
+
+    /**
+     * Add a sample at the end of the existing samples
+     * @param sample The sample to add
+     */
+    public void append(Sample sample) {
+        samples.add(sample);
+    }
+
+    /**
+     * Add all samples of a list to the existing samples
+     * @param samples The list of samples to append.
+     */
+    public void extend(List<Sample> samples) {
+        this.samples.addAll(samples);
+    }
 
     /**
      * Inserts samples into the tree at the given path.
@@ -144,16 +158,16 @@ public final class MutableSampleTree {
      and return this path and the sub-tree at this node.
      */
     public @NotNull MutableSubTree containedTree() {
-        Path path = Path.empty();
+        List<String> path = new ArrayList<>();
         MutableSampleTree current = this;
         // If there are samples, then we need to directly return the tree
         // If there is more than one child, or no children, the return the entire tree, which may contain samples
         while (current.samples.isEmpty() && current.children.size() == 1) {
             Map.Entry<String, MutableSampleTree> entry = current.children.entrySet().iterator().next();
             current = entry.getValue();
-            path.appending(entry.getKey());
+            path.add(entry.getKey());
         }
-        return new MutableSubTree(path, current);
+        return new MutableSubTree(new Path(path), current);
     }
 
     // MARK: Standard interfaces and convenience
