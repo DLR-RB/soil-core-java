@@ -37,8 +37,8 @@ public interface Provider {
      * Retrieve a tree for a given path and interval.
      *
      * @param path The requested path
-     * @param start The start of the interval (exclusive)
-     * @param end The end of the interval (inclusive)
+     * @param start The start of the interval (exclusive). Defaults to beginning of time
+     * @param end The end of the interval (inclusive). Defaults to end of time
      * @param depth The number of levels to include below the path
      * @param limitPerNode The maximum number of samples for each node in the tree
      * @return The requested tree
@@ -48,7 +48,7 @@ public interface Provider {
     /**
      * Get the values of a path at a specific point in time, including sub-paths.
      * @param path The path of the sub-tree root
-     * @param beforeOrAt The point in time of interest
+     * @param beforeOrAt The point in time of interest (null indicates end of time)
      * @param depth The maximum depth of the sub-tree
      * @return The full sub-tree at the path with the samples that were most recent at the specified time.
      */
@@ -59,7 +59,7 @@ public interface Provider {
     /**
      * Get the values of a tree at a point in time.
      * @param path The path of the sub-tree root
-     * @param beforeOrAt The point in time of interest
+     * @param beforeOrAt The point in time of interest (null indicates end of time)
      * @return The full sub-tree at the path with the samples that were most recent at the specified time.
      */
     default @NotNull CompletableFuture<@NotNull SampleTree> tree(@NotNull Path path, @Nullable Instant beforeOrAt) {
