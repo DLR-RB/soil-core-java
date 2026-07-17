@@ -13,7 +13,7 @@ public class TestMessageReceiver extends Actor implements MessageReceiver {
     private int count = 0;
 
     @Override
-    public @NotNull CompletableFuture<Void> didReceive(Message message) {
+    public @NotNull CompletableFuture<Void> accept(Message message) {
         return run(() -> { count += 1; } );
     }
 

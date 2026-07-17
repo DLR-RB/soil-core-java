@@ -87,7 +87,7 @@ public class DecodedConnection extends Actor implements EncodedMessageReceiver, 
                 log.error("Message: " + json);
                 return;
             }
-            localReceiver.didReceive(message).join();
+            localReceiver.accept(message).join();
             didWarnAboutMissingReceiver = false;
         });
     }

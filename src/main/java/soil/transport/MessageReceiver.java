@@ -28,5 +28,5 @@ public interface MessageReceiver {
      * - Subscription matching
      * - Data decoding
      */
-    @NotNull CompletableFuture<Void> didReceive(@NotNull Message message);
+    @NotNull CompletableFuture<Void> accept(@NotNull Message message);
 }

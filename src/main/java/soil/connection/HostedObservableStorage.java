@@ -82,12 +82,12 @@ public class HostedObservableStorage implements MessageReceiver, Receiver {
      *         has been fully processed.
      */
     @Override
-    public @NotNull CompletableFuture<Void> didReceive(@NotNull Message message) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull Message message) {
         return switch (message.type()) {
             // TODO: Prevent data received over the connection from triggering subscriptions?
-            case DATA, REQUEST, DELETION_REQUEST -> storage.didReceive(message);
+            case DATA, REQUEST, DELETION_REQUEST -> storage.accept(message);
             case SUBSCRIPTION_INCLUSION, SUBSCRIPTION_EXCLUSION, SUBSCRIPTION_DELETION ->
-                observable.didReceive(message);
+                observable.accept(message);
         };
     }
 

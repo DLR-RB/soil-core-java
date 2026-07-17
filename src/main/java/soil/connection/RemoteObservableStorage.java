@@ -58,17 +58,17 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
     // MARK: MessageReceiver
 
     @Override
-    public CompletableFuture<Void> didReceive(Message message) {
+    public CompletableFuture<Void> accept(Message message) {
         return CompletableFuture.runAsync(() -> {
             switch (message.type()) {
                 case DATA -> {
-                    storage.didReceive(message);
-                    observable.didReceive(message);
+                    storage.accept(message);
+                    observable.accept(message);
                 }
                 case REQUEST, DELETION_REQUEST ->
-                    storage.didReceive(message);
+                    storage.accept(message);
                 case SUBSCRIPTION_INCLUSION, SUBSCRIPTION_DELETION, SUBSCRIPTION_EXCLUSION ->
-                    observable.didReceive(message);
+                    observable.accept(message);
             }
         });
     }

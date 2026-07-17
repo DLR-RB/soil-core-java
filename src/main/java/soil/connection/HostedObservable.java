@@ -80,7 +80,7 @@ public class HostedObservable implements MessageReceiver, Receiver {
     // MARK: MessageReceiver
 
     @Override
-    public @NotNull CompletableFuture<Void> didReceive(@NotNull Message message) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull Message message) {
         switch (message.type()) {
             case DATA, REQUEST, DELETION_REQUEST: return CompletableFuture.completedFuture(null);
             case SUBSCRIPTION_INCLUSION, SUBSCRIPTION_EXCLUSION, SUBSCRIPTION_DELETION:

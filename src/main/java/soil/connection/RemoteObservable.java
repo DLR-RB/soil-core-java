@@ -162,7 +162,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
      *         has been fully processed.
      */
     @Override
-    public @NotNull CompletableFuture<Void> didReceive(@NotNull Message message) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull Message message) {
         switch (message.type()) {
             case DATA -> didReceiveData(message);
             case REQUEST, DELETION_REQUEST, SUBSCRIPTION_INCLUSION,

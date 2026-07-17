@@ -134,7 +134,7 @@ class ReceptionCounter implements MessageReceiver {
     volatile int counter = 0;
 
     @Override
-    public @NotNull CompletableFuture<Void> didReceive(@NotNull Message message) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull Message message) {
         counter += 1;
         return CompletableFuture.completedFuture(null);
     }

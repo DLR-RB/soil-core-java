@@ -116,7 +116,7 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver 
      * Process a received message
      */
     @Override
-    public CompletableFuture<Void> didReceive(Message message) {
+    public CompletableFuture<Void> accept(Message message) {
         if (message.type() != MessageType.DATA) {
             return CompletableFuture.completedFuture(null);
         }

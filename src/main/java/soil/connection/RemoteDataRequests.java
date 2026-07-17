@@ -92,7 +92,7 @@ public final class RemoteDataRequests {
         if (collector == null) {
             return;
         }
-        collector.didReceive(message);
+        collector.accept(message);
     }
 
     /**

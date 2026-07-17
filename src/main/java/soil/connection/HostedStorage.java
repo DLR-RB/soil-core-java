@@ -103,7 +103,7 @@ public class HostedStorage implements MessageReceiver, Receiver {
      * Central message dispatch entry point.
      */
     @Override
-    public @NotNull CompletableFuture<Void> didReceive(@NotNull Message message) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull Message message) {
         return CompletableFuture.runAsync(() -> {
             switch (message.type()) {
                 case DATA -> handleData(message);

@@ -344,7 +344,7 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
      * @param message The received message.
      */
     @Override
-    public @NotNull CompletableFuture<Void> didReceive(Message message) {
+    public @NotNull CompletableFuture<Void> accept(Message message) {
         if (receiver == null) {
             if (shouldWarnAboutMissingReceiver) {
                 if (log != null) {
@@ -356,6 +356,6 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
         }
 
         shouldWarnAboutMissingReceiver = true; // Reset flag
-        return receiver.didReceive(message);
+        return receiver.accept(message);
     }
 }
