@@ -3,6 +3,7 @@ package soil.transport;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.CompletableFuture;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import soil.log.Logger;
@@ -114,9 +115,21 @@ public class DecodedConnection extends Actor implements EncodedMessageReceiver, 
         });
     }
 
-    @Override
-    public void setReceiver(MessageReceiver receiver) {
-        this.receiver = receiver;
+    /**
+     * Set the receiver of the messages
+     * @param receiver The receiver of the messages provided by this distributor
+     * @return A future that completes when the receiver has been set
+     */
+    public @NotNull CompletableFuture<Void> setReceiver(@Nullable MessageReceiver receiver) {
+        return run(() -> { this.receiver = receiver; });
+    }
+
+    /**
+     * Get the current receiver of the messages
+     * @return The future that provides the current receiver
+     */
+    public @NotNull CompletableFuture<@Nullable MessageReceiver> getReceiver() {
+        return run(() -> this.receiver);
     }
 
     // MARK: Connection
