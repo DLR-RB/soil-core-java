@@ -3,7 +3,6 @@ package soil.stream;
 import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import soil.transport.EncodedMessageConnection;
 import soil.log.Logger;
@@ -12,7 +11,7 @@ import soil.transport.Connection;
 /**
  * A connection to a component that transmits and receives bytes.
  */
-public interface StreamConnection extends Connection {
+public interface StreamConnection extends Connection, StreamDistributor {
 
     /**
      * Send bytes to the component via the underlying transport layer.
@@ -22,13 +21,6 @@ public interface StreamConnection extends Connection {
      *         Note: Does not guarantee delivery, only that the bytes handled.
      */
     @NotNull CompletableFuture<Void> send(@NotNull byte[] bytes);
-
-    /**
-     * Set the receiver for encoded data from this connection.
-     *
-     * @param receiver The receiver of the data coming in over this connection
-     */
-    void setReceiver(@Nullable StreamReceiver receiver);
 
     /**
      * Convert this stream to an encoded message connection using the provided framing.

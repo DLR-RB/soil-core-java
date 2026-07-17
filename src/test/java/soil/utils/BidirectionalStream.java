@@ -3,6 +3,7 @@ package soil.utils;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import soil.stream.StreamConnection;
@@ -55,8 +56,15 @@ public final class BidirectionalStream {
             });
         }
 
-        public void setReceiver(StreamReceiver receiver) {
+        @Override
+        public CompletableFuture<Void> setReceiver(StreamReceiver receiver) {
             this.receiver = receiver;
+            return CompletableFuture.completedFuture(null);
+        }
+
+        @Override
+        public @NotNull CompletableFuture<@Nullable StreamReceiver> getReceiver() {
+            return CompletableFuture.completedFuture(receiver);
         }
 
         void setRemote(StreamReceiver remote) {

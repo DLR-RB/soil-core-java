@@ -118,8 +118,17 @@ public class SocketStreamConnection extends Actor implements StreamConnection {
      * @param receiver The receiver of the data coming in over this connection
      */
     @Override
-    public void setReceiver(StreamReceiver receiver) {
-        this.receiver = receiver;
+    public CompletableFuture<Void> setReceiver(StreamReceiver receiver) {
+        return run(() -> { this.receiver = receiver; });
+    }
+
+    /**
+     * Get the current receiver of stream bytes.
+     * @return The current receiver
+     */
+    @Override
+    public @NotNull CompletableFuture<@Nullable StreamReceiver> getReceiver() {
+        return run(() -> receiver);
     }
 
     private void startReading() {
