@@ -7,10 +7,16 @@ import org.jetbrains.annotations.NotNull;
 import soil.data.Value;
 import soil.nodes.receiver.ReceiverNode;
 
-
+/**
+ * A node that can receive doubles
+ */
 public interface DoubleReceiverNode extends ReceiverNode {
 
-    /** Ingest a new double value with the current timestamp */
+    /**
+     * Ingest a new double value with the current timestamp
+     * @param value The new value to set
+     * @return A future to wait for completion
+     */
     default CompletableFuture<Void> set(double value) {
         return set(Value.of(value));
     }

@@ -7,10 +7,16 @@ import org.jetbrains.annotations.NotNull;
 import soil.data.Value;
 import soil.nodes.receiver.ReceiverNode;
 
-
+/**
+ * A node that can receive integers
+ */
 public interface IntReceiverNode extends ReceiverNode {
 
-    /** Ingest a new integer value with the current timestamp */
+    /**
+     * Ingest a new integer value with the current timestamp
+     * @param value The new value to set
+     * @return A future to wait for completion
+     */
     default CompletableFuture<Void> set(long value) {
         return set(Value.of(value));
     }

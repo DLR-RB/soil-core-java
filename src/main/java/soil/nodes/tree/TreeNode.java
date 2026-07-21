@@ -7,6 +7,9 @@ import soil.data.Path;
  */
 public interface TreeNode {
 
-    /** The path of this node. */
+    /**
+     * Get the path of this node.
+     * @return The path of this node.
+     * */
     Path path();
 }

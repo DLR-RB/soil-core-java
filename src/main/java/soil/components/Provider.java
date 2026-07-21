@@ -92,7 +92,9 @@ public interface Provider {
     }
 
     /**
-     * Overloads for default parameters
+     * Get all samples at a path
+     * @param path The path for which to get all samples.
+     * @returns The samples at the path
      */
     default @NotNull CompletableFuture<@Nullable List<Sample>> samples(@NotNull Path path) {
         return samples(path, null, null, null);
@@ -104,8 +106,8 @@ public interface Provider {
      * The sort order of the result is:
      * - ascending, if `end = nil`
      * - descending, if `end != nil` and `start = nil`
-     * - ascending, if `start < end`
-     * - descending, if `start > end`
+     * - ascending, if `start` is earlier than `end`
+     * - descending, if `start`is later than `end`
      *
      * @param path The requested path.
      * @param start The start of the requested interval (exclusive, `null` indicates from beginning of time)
@@ -133,6 +135,8 @@ public interface Provider {
 
     /**
      * Get the current value for a path.
+     * @param path The path for which to get the value
+     * @return The past value closest to the current time
      */
     default @NotNull CompletableFuture<@Nullable Sample> currentSample(@NotNull Path path) {
         return sample(path, Instant.now());
@@ -150,6 +154,7 @@ public interface Provider {
 
     /**
      * Get the current values of a path, including all sub-paths.
+     * @param path The path for which to get the tree.
      * @return The full sub-tree at the current point in time.
      */
     default @NotNull CompletableFuture<@NotNull SampleTree> currentTree(@NotNull Path path) {

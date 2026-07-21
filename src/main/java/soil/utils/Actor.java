@@ -1,16 +1,23 @@
 package soil.utils;
 
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 
+/**
+ * An actor provides run() functions to execute operations on a serial queue.
+ */
 public class Actor {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
-    private CompletableFuture<Void> tail = CompletableFuture.completedFuture(null);
+    /**
+     * Initialize the actor queue
+     */
+    protected Actor() {
+
+    }
 
     /**
      * Run an operation on the actor queue, and return a future
@@ -23,7 +30,7 @@ public class Actor {
 
     /**
      * Run an operation on the actor queue, and return a future
-     * @param runnable The operation to run
+     * @param supplier The operation to run
      * @return The future that completes when the operation is finished
      */
     protected <U> CompletableFuture<U> run(Supplier<U> supplier) {

@@ -20,6 +20,6 @@ public enum ValueType {
     /** A textual value, represented as String */
     STRING,
 
-    /** A path value, represented as Path (containing List<String>) */
+    /** A path value, represented as Path (containing a list of strings) */
     PATH,
 }

@@ -11,6 +11,8 @@ import org.jetbrains.annotations.Nullable;
  * <p>
  * Each node stores a list of samples and a map of child nodes indexed by path component.
  * </p>
+ * @param samples The samples of the root node
+ * @param children The child nodes of the root node
  */
 public record SampleTree(
         @NotNull List<Sample> samples,
@@ -59,8 +61,7 @@ public record SampleTree(
      * Create a tree with a value at the root and optional timestamp.
      *
      * @param value the value at the root
-     * @param timestamp the optional timestamp
-     * @param children child nodes of this tree
+     * @param time the optional timestamp
      */
     public SampleTree(@NotNull Value value, @Nullable Instant time) {
         this(List.of(new Sample(value, time)));

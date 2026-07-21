@@ -9,6 +9,11 @@ import soil.nodes.storage.typed.IntStorageNode;
  */
 public class DefaultIntStorageNode extends DefaultStorageNode implements IntStorageNode {
 
+    /**
+     * Create a node that contains integers
+     * @param storage The underlying storage to use
+     * @param path The path of the node in the tree
+     */
     public DefaultIntStorageNode(Storage storage, Path path) {
         super(storage, path);
     }

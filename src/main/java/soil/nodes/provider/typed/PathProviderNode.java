@@ -6,6 +6,9 @@ import org.jetbrains.annotations.Nullable;
 import soil.data.Path;
 import soil.nodes.provider.ProviderNode;
 
+/**
+ * A node that contains paths
+ */
 public interface PathProviderNode extends ProviderNode {
 
     /**
@@ -13,6 +16,7 @@ public interface PathProviderNode extends ProviderNode {
      * <br>
      * If the current value is not a path, then `null` is returned,
      * even if a previous path value exists.
+     * @return The current value
      */
     default CompletableFuture<@Nullable Path> get() {
         return currentValue().thenApply(value -> {

@@ -76,13 +76,19 @@ public interface Receiver {
 
     /**
      * Accept a value for a path without a timestamp
+     * @param value The value to write
+     * @param path The path where the value should be written
+     * @return A request handle.
      */
     default @NotNull CompletableFuture<Void> accept(@NotNull Value value, @NotNull Path path) {
         return accept(new Sample(value), path);
     }
 
     /**
-     * Accept a value for a path
+     * Accept a value for a path at the current time
+     * @param value The value to write
+     * @param path The path where the value should be written
+     * @return A request handle.
      */
     default @NotNull CompletableFuture<Void> acceptCurrent(@NotNull Value value, @NotNull Path path) {
         return accept(value, path, Instant.now());

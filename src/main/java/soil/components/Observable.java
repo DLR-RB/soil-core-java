@@ -169,7 +169,6 @@ public interface Observable extends Distributor {
      * Delete all subscription rules at and below a path.
      *
      * @param path the path for which to delete rules
-     * @param depth the depth of the deletion
      * @return a request handle that can be used to wait until the deletion is complete
      */
     default @NotNull CompletableFuture<Void> deleteRules(@NotNull Path path) {
@@ -179,7 +178,6 @@ public interface Observable extends Distributor {
     /**
      * Delete all subscription rules at the root with a given depth.
      *
-     * @param path the path for which to delete rules
      * @param depth the depth of the deletion
      * @return a request handle that can be used to wait until the deletion is complete
      */

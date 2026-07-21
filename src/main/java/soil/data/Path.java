@@ -22,7 +22,7 @@ public final class Path implements Comparable<Path> {
 
     /**
      * Creates a Path from a list of strings.
-     * @apiNote The provided list is stored internally.
+     * @note The provided list is stored internally.
      * Be careful if the list may be mutated after the path object is created.
      *
      * @param components the path components
@@ -216,13 +216,13 @@ public final class Path implements Comparable<Path> {
      *
      * Examples:
      * <pre>
-     * ["a","b"] < ["b"] // true
-     * ["a","b"] < ["a","c"] // true
-     * ["a","b"] < ["a","b","c"] // true
+     * ["a","b"] is smaller than ["b"]
+     * ["a","b"] is smaller than ["a","c"]
+     * ["a","b"] is smaller than ["a","b","c"]
      * </pre>
      *
      * @param other the path to compare to
-     * @return negative if this < other, 0 if equal, positive if this > other
+     * @return negative if this is smaller than other, 0 if equal, positive if this is larger than other
      */
     @Override
     public int compareTo(Path other) {

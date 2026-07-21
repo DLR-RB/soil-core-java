@@ -28,12 +28,19 @@ import soil.nodes.tree.TreeNode;
  */
 public interface ReceiverNode extends TreeNode {
 
-    /** The receiver attached to this node */
+    /**
+     * The receiver attached to this node
+     * @return The receiver of the data
+     * */
     Receiver receiver();
 
     // MARK: Set
 
-    /** Ingest a new value with the current timestamp */
+    /**
+     * Ingest a new value with the current timestamp
+     * @param value The new value for the node
+     * @return A future to wait for completion
+     * */
     default CompletableFuture<Void> set(@NotNull Value value) {
         return receiver().acceptCurrent(value, path());
     }
@@ -57,7 +64,11 @@ public interface ReceiverNode extends TreeNode {
         return receiver().accept(value, path(), timestamp);
     }
 
-    /** Ingest a new timestamped value */
+    /**
+     * Ingest a new timestamped value
+     * @param sample The sample to set
+     * @return A future to wait for completion
+     * */
     default CompletableFuture<Void> set(Sample sample) {
         return receiver().accept(sample, path());
     }

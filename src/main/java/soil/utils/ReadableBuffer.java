@@ -32,7 +32,7 @@ public interface ReadableBuffer {
 
     /**
      * Read the next byte from the buffer.
-     * @throws IllegalStateException, if the buffer is empty.
+     * @throws IllegalStateException if the buffer is empty.
      * @return The next byte
      */
     byte nextByte();
@@ -40,7 +40,7 @@ public interface ReadableBuffer {
     /**
      * Check a bytes at an offset without advancing the buffer.
      * @param offset The offset from the start of the contained bytes.
-     * @throws IllegalArgumentException, if the offset is larger than the available bytes.
+     * @throws IllegalArgumentException if the offset is larger than the available bytes.
      * @return The byte at the offset
      */
     byte peek(int offset) throws IllegalArgumentException;

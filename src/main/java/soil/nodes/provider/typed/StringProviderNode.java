@@ -5,6 +5,9 @@ import org.jetbrains.annotations.Nullable;
 
 import soil.nodes.provider.ProviderNode;
 
+/**
+ * A node that contains strings
+ */
 public interface StringProviderNode extends ProviderNode {
 
     /**
@@ -12,6 +15,7 @@ public interface StringProviderNode extends ProviderNode {
      * <br>
      * If the current value is not a string, then `null` is returned,
      * even if a previous string value exists.
+     * @return The current value
      */
     default CompletableFuture<@Nullable String> get() {
         return currentValue().thenApply(value -> {

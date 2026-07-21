@@ -98,7 +98,6 @@ public interface Storage extends Provider, Receiver {
      * <br>
      * The log entries for the different levels are saved on sub-paths of the provided path,
      * with the node name equal to the log level string.
-     * @param level The log level
      * @param path The path under which the logs should be saved
      * @return The logger for the path
      */
@@ -112,7 +111,6 @@ public interface Storage extends Provider, Receiver {
      * <br>
      * The log entries for the different levels are saved on sub-paths of the provided path,
      * with the node name equal to the log level string.
-     * @param level The log level
      * @param path The path under which the logs should be saved
      * @return The logger for the path
      */
@@ -120,6 +118,15 @@ public interface Storage extends Provider, Receiver {
         return logger(path.getComponents());
     }
 
+    /**
+     * Create a hierarchical logger that forwards log entries to the receiver as strings,
+     * and gets the log level from this storage, or from a parent logger.
+     * <br>
+     * The log entries for the different levels are saved on sub-paths of the provided path,
+     * with the node name equal to the log level string.
+     * @param path The path under which the logs should be saved
+     * @return The logger for the path
+     */
     private @NotNull Logger logger(@NotNull List<String> path) {
         HierarchicalLogger current = new HierarchicalLogger(this);
         // Create the chain of loggers to allow hierarchical log levels

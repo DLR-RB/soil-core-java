@@ -23,6 +23,9 @@ public class CurrentStateStorage extends Actor implements Storage {
 
     private final CurrentSampleTreeNode root = new CurrentSampleTreeNode();
 
+    /**
+     * Create an empty storage that saves only the most recent value
+     */
     public CurrentStateStorage() { }
 
     public CompletableFuture<Void> accept(@NotNull List<Sample> samples, @NotNull Path path) {

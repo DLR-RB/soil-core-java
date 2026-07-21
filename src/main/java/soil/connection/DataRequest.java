@@ -39,6 +39,16 @@ public final class DataRequest {
     /** The number of already received messages */
     private final AtomicInteger receivedMessages = new AtomicInteger(0);
 
+    /**
+     * Create a new data request
+     * @param path The path in the first message
+     * @param start The start of the requested interval
+     * @param end The end of the requested interval
+     * @param depth The depth below the path
+     * @param limit The maximum number of samples per node
+     * @param continuation A future to update with the completed data
+     * @param timeout A future to cancel when the message is complete
+     */
     public DataRequest(Path path,
                        Instant start,
                        Instant end,
@@ -157,7 +167,10 @@ public final class DataRequest {
         }
     }
 
-    /** Indicates if the request has received all expected messages */
+    /**
+     * Indicates if the request has received all expected messages
+     * @return true, if all messages were received
+     * */
     public boolean hasReceivedAllExpectedMessages() {
         return expectedMessages != null && receivedMessages.get() == expectedMessages;
     }

@@ -7,10 +7,16 @@ import org.jetbrains.annotations.NotNull;
 import soil.data.Value;
 import soil.nodes.receiver.ReceiverNode;
 
-
+/**
+ * A node that can receive data
+ */
 public interface DataReceiverNode extends ReceiverNode {
 
-    /** Ingest a new data value with the current timestamp */
+    /**
+     * Ingest a new data value with the current timestamp
+     * @param value The new value to set
+     * @return A future to wait for completion
+     * */
     default CompletableFuture<Void> set(@NotNull byte[] value) {
         return set(Value.of(value));
     }
@@ -20,7 +26,7 @@ public interface DataReceiverNode extends ReceiverNode {
      *
      * @param value The data to store.
      * @param timestamp The timestamp associated with the value.
-     * @return A future to wait for completiona
+     * @return A future to wait for completion
      */
     default CompletableFuture<Void> set(@NotNull byte[] value, @NotNull Instant timestamp) {
         return set(Value.of(value), timestamp);

@@ -9,6 +9,11 @@ import soil.nodes.storage.typed.DoubleStorageNode;
  */
 public class DefaultDoubleStorageNode extends DefaultStorageNode implements DoubleStorageNode {
 
+    /**
+     * Create a node that contains doubles
+     * @param storage The underlying storage to use
+     * @param path The path of the node in the tree
+     */
     public DefaultDoubleStorageNode(Storage storage, Path path) {
         super(storage, path);
     }

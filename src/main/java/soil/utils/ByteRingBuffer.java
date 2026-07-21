@@ -3,7 +3,9 @@ package soil.utils;
 import java.io.IOException;
 import java.io.InputStream;
 
-
+/**
+ * A buffer that implements a FIFO using a fixed size array.
+ */
 public class ByteRingBuffer implements ReadableBuffer {
 
     /** The array holding the bytes */
@@ -148,6 +150,7 @@ public class ByteRingBuffer implements ReadableBuffer {
      * Read new bytes from an input stream.
      * @param stream The input stream from which to read
      * @return The number of bytes read, -1 if the stream was closed without reading data
+     * @throws IOException if reading from the input stream fails
      */
     public int readFromStream(InputStream stream) throws IOException {
         // First read until the end of the buffer
@@ -329,7 +332,6 @@ public class ByteRingBuffer implements ReadableBuffer {
     /**
      * Find the first occurrence of the sequence in the buffer.
      *
-     * @param buffer    The buffer to search
      * @param sequence The byte sequence to find
      * @return The offset of the first byte of the sync sequence, or -1 if not found
      */

@@ -33,9 +33,9 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
     /**
      * Constructor for root or child loggers.
      *
+     * @param parent The parent logger
      * @param path The path of the logging node in the tree
-     * @param receiver The backend consumer; never null
-     * @param level The initial log level threshold for this node
+     * @param storage The backing storage
      */
     public HierarchicalLogger(@NotNull HierarchicalLogger parent, @NotNull Path path, @NotNull Storage storage) {
         super(storage, path);
@@ -45,9 +45,7 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
 
     /**
      * Constructor for the root logger.
-     *
-     * @param receiver The backend consumer; never null
-     * @param level The initial log level threshold for this node
+     * @param storage The backing storage
      */
     public HierarchicalLogger(@NotNull Storage storage) {
         super(storage, new Path());

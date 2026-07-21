@@ -7,6 +7,9 @@ import org.jetbrains.annotations.Nullable;
 
 import soil.nodes.provider.ProviderNode;
 
+/**
+ * A node that contains integers
+ */
 public interface IntProviderNode extends ProviderNode {
 
     /**
@@ -14,6 +17,7 @@ public interface IntProviderNode extends ProviderNode {
      * <br>
      * If the current value is not an integer, then `null` is returned,
      * even if a previous integer value exists.
+     * @return The current value
      */
     default @NotNull CompletableFuture<@Nullable Long> get() {
         return currentValue().thenApply(value -> {

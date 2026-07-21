@@ -12,8 +12,17 @@ import soil.data.Sample;
 import soil.data.SampleTree;
 import soil.data.Value;
 
+
 /**
  * A message to transmit between components.
+ * @param type The message type (e.g. DATA)
+ * @param path The path targeted by the message content
+ * @param tree The data of a data message
+ * @param time The timestamp of a sample or the start of an interval
+ * @param count The maximum number of samples, or the total number of messages
+ * @param depth The depth of a request
+ * @param end The end of an interval
+ * @param id The id of a request
  */
 public record Message(
     @NotNull MessageType type,

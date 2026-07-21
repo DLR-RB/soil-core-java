@@ -314,8 +314,6 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
 
     /**
      * Close the connection.
-     *
-     * @return A request to optionally wait for closure.
      */
     @Override
     public void close() {
@@ -344,6 +342,7 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
      * and should not be called manually.
      *
      * @param message The received message.
+     * @return A request to wait for completion
      */
     @Override
     public @NotNull CompletableFuture<Void> accept(Message message) {

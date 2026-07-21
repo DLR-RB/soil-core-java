@@ -5,6 +5,9 @@ import org.jetbrains.annotations.Nullable;
 
 import soil.nodes.provider.ProviderNode;
 
+/**
+ * A node that contains doubles
+ */
 public interface DoubleProviderNode extends ProviderNode {
 
     /**
@@ -12,6 +15,7 @@ public interface DoubleProviderNode extends ProviderNode {
      * <br>
      * If the current value is not a double, then `null` is returned,
      * even if a previous double value exists.
+     * @return The current value
      */
     default CompletableFuture<@Nullable Double> get() {
         return currentValue().thenApply(value -> {

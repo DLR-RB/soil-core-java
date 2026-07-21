@@ -26,7 +26,10 @@ import soil.nodes.storage.typed.StringStorageNode;
 
 public interface StorageNode extends ProviderNode, ReceiverNode {
 
-    /** The storage to which this node belongs */
+    /**
+     * The storage to which this node belongs
+     * @return The underlying storage
+     */
     Storage storage();
 
     default Receiver receiver() {
@@ -70,7 +73,6 @@ public interface StorageNode extends ProviderNode, ReceiverNode {
 
     /**
      * Delete all history of the complete subtree.
-     * @param path The path of the node targeted for the delete.
      * @return A future that can be awaited for completion.
      */
     default CompletableFuture<Void> deleteTree() {

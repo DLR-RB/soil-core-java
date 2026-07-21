@@ -28,7 +28,10 @@ import soil.nodes.tree.TreeNode;
  */
 public interface ProviderNode extends TreeNode {
 
-    /** The provider attached to this node */
+    /**
+     * Get the provider attached to this node
+     * @return The provider of the node data
+     * */
     @NotNull Provider provider();
 
     // MARK: Get
@@ -42,7 +45,10 @@ public interface ProviderNode extends TreeNode {
         });
     }
 
-    /** Get the current value */
+    /**
+     * Get the current value
+     * @return A future that returns the current value
+     * */
     default @NotNull CompletableFuture<@Nullable Value>currentValue() {
         return currentSample().thenApply(sample -> {
             if (sample == null) {

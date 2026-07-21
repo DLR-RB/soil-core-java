@@ -9,13 +9,13 @@ public interface Connection {
 
     /**
      * Indicate if the connection is ready to send and receive data.
-     * @return
+     * @return true if the connection is open
      */
     boolean isOpen();
 
     /**
      * Set a callback to run when the connection is closed.
-     * @param callback
+     * @param callback The closure to run when the connection is closed.
      */
     void onClose(@Nullable Runnable callback);
 

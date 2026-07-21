@@ -6,13 +6,11 @@ import java.util.Objects;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+
 /**
- * Represents a timestamped value in the system.
- * <p>
- * This class is immutable and comparable by timestamp. It is analogous to the
- * Swift `Sample` struct and can store any {@link Value} along with its
- * associated timestamp.
- * </p>
+ * A timestamped value in the system.
+ * @param value The value associated with the timestamp
+ * @param timestamp The timestamp of the value
  */
 public record Sample(@NotNull Value value, @Nullable Instant timestamp) implements Comparable<Sample> {
 

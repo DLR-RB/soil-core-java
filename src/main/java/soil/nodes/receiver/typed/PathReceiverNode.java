@@ -8,10 +8,16 @@ import soil.data.Path;
 import soil.data.Value;
 import soil.nodes.receiver.ReceiverNode;
 
-
+/**
+ * A node that can receive paths
+ */
 public interface PathReceiverNode extends ReceiverNode {
 
-    /** Ingest a new path value with the current timestamp */
+    /**
+     * Ingest a new path value with the current timestamp
+     * @param value The new value to set
+     * @return A future to wait for completion
+     */
     default CompletableFuture<Void> set(@NotNull Path value) {
         return set(Value.of(value));
     }
@@ -21,7 +27,7 @@ public interface PathReceiverNode extends ReceiverNode {
      *
      * @param value The path to store.
      * @param timestamp The timestamp associated with the value.
-     * @return A future to wait for completiona
+     * @return A future to wait for completion
      */
     default CompletableFuture<Void> set(@NotNull Path value, @NotNull Instant timestamp) {
         return set(Value.of(value), timestamp);
