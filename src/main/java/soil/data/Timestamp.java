@@ -77,7 +77,6 @@ public final class Timestamp {
      *
      * @param one the actual Instant
      * @param two the expected Instant
-     * @param tolerance maximum allowed difference
      */
     public static boolean areEssentiallyEqual(@NotNull Instant one, @NotNull Instant two) {
         if (one == null || two == null) { return false; }

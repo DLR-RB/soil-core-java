@@ -72,8 +72,8 @@ public interface Provider {
      * The sort order of the result is:
      * - ascending, if `end = nil`
      * - descending, if `end != nil` and `start = nil`
-     * - ascending, if `start < end`
-     * - descending, if `start > end`
+     * - ascending, if `start` smaller `end`
+     * - descending, if `start` larger `end`
      *
      * @param path The requested path.
      * @param start The start of the requested interval (exclusive, `null` indicates from beginning of time)
@@ -94,7 +94,7 @@ public interface Provider {
     /**
      * Get all samples at a path
      * @param path The path for which to get all samples.
-     * @returns The samples at the path
+     * @return The samples at the path
      */
     default @NotNull CompletableFuture<@Nullable List<Sample>> samples(@NotNull Path path) {
         return samples(path, null, null, null);
@@ -163,35 +163,119 @@ public interface Provider {
 
     // MARK: Nodes
 
+    /**
+     * Get a node at a path that can provide values
+     * @param path The path of the node in the tree
+     * @return The node to access values at the path
+     */
     default @NotNull ProviderNode at(@NotNull Path path) {
         return new DefaultProviderNode(this, path);
     }
 
+    /**
+     * Get a node at a path that can provide values
+     * @param path The path of the node in the tree
+     * @return The node to access values at the path
+     */
     default @NotNull ProviderNode at(String... elements) {
         return at(Path.of(elements));
     }
 
+    /**
+     * Get the root node that can provide values
+     * @return The node to access values at the path
+     */
     default @NotNull ProviderNode root() {
         return at(new Path());
     }
 
-    default @NotNull IntProviderNode intNode(@NotNull String... elements) {
-        return new DefaultIntProviderNode(this, Path.of(elements));
+    /**
+     * Get a node at a path that can provide integers
+     * @param components The path of the node in the tree
+     * @return The node to access values at the path
+     */
+    default @NotNull IntProviderNode intNode(@NotNull String... components) {
+        return intNode(Path.of(components));
     }
 
-    default @NotNull DoubleProviderNode doubleNode(@NotNull String... elements) {
-        return new DefaultDoubleProviderNode(this, Path.of(elements));
+    /**
+     * Get a node at a path that can provide doubles
+     * @param components The path of the node in the tree
+     * @return The node to access values at the path
+     */
+    default @NotNull DoubleProviderNode doubleNode(@NotNull String... components) {
+        return doubleNode(Path.of(components));
     }
 
-    default @NotNull StringProviderNode stringNode(@NotNull String... elements) {
-        return new DefaultStringProviderNode(this, Path.of(elements));
+    /**
+     * Get a node at a path that can provide strings
+     * @param components The path of the node in the tree
+     * @return The node to access values at the path
+     */
+    default @NotNull StringProviderNode stringNode(@NotNull String... components) {
+        return stringNode(Path.of(components));
     }
 
-    default @NotNull DataProviderNode dataNode(@NotNull String... elements) {
-        return new DefaultDataProviderNode(this, Path.of(elements));
+    /**
+     * Get a node at a path that can provide data
+     * @param components The path of the node in the tree
+     * @return The node to access values at the path
+     */
+    default @NotNull DataProviderNode dataNode(@NotNull String... components) {
+        return dataNode(Path.of(components));
     }
 
-    default @NotNull PathProviderNode pathNode(@NotNull String... elements) {
-        return new DefaultPathProviderNode(this, Path.of(elements));
+    /**
+     * Get a node at a path that can provide paths
+     * @param components The path of the node in the tree
+     * @return The node to access values at the path
+     */
+    default @NotNull PathProviderNode pathNode(@NotNull String... components) {
+        return pathNode(Path.of(components));
+    }
+
+    /**
+     * Get a node at a path that can provide integers
+     * @param path The path of the node in the tree
+     * @return The node to access values at the path
+     */
+    default @NotNull IntProviderNode intNode(@NotNull Path path) {
+        return new DefaultIntProviderNode(this, path);
+    }
+
+    /**
+     * Get a node at a path that can provide doubles
+     * @param path The path of the node in the tree
+     * @return The node to access values at the path
+     */
+    default @NotNull DoubleProviderNode doubleNode(@NotNull Path path) {
+        return new DefaultDoubleProviderNode(this, path);
+    }
+
+    /**
+     * Get a node at a path that can provide strings
+     * @param path The path of the node in the tree
+     * @return The node to access values at the path
+     */
+    default @NotNull StringProviderNode stringNode(@NotNull Path path) {
+        return new DefaultStringProviderNode(this, path);
+    }
+
+    /**
+     * Get a node at a path that can provide data
+     * @param path The path of the node in the tree
+     * @return The node to access values at the path
+     */
+    default @NotNull DataProviderNode dataNode(@NotNull Path path) {
+        return new DefaultDataProviderNode(this, path);
+    }
+
+    /**
+     * Get a node at a path that can provide paths
+     * @param path The path of the node in the tree
+     * @return The node to access values at the path
+     */
+    default @NotNull PathProviderNode pathNode(@NotNull Path path) {
+        return new DefaultPathProviderNode(this, path);
     }
 }

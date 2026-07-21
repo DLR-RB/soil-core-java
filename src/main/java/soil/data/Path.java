@@ -98,6 +98,7 @@ public final class Path implements Comparable<Path> {
 
     /**
      * Create a path with no components
+     * @return The empty path
      */
     public static Path empty() {
         return new Path();
@@ -105,30 +106,43 @@ public final class Path implements Comparable<Path> {
 
     // MARK: Accessors
 
-    /** Returns the list of components. */
+    /**
+     * Returns the list of components.
+     * @return The components of the path
+     */
     public List<String> getComponents() {
         return components;
     }
 
-    /** Returns the number of components in the path. */
+    /**
+     * Returns the number of components in the path.
+     * @return The number of components
+     */
     public int size() {
         return components.size();
     }
 
-    /** Returns the component at the given index. */
-    public String get(int index) {
+    /**
+     * Returns the component at the given index.
+     * @return The component at the index
+     * @throws IndexOutOfBoundsException if the index is invalid
+     */
+    public String get(int index) throws IndexOutOfBoundsException {
         return components.get(index);
     }
 
     /**
      * Create a copy of the path with an immutable copy of the components.
-     * @return
+     * @return a copy of the path
      */
     public Path copy() {
         return new Path(List.copyOf(components));
     }
 
-    /** Indicate if the path does not contain any components */
+    /**
+     * Indicate if the path does not contain any components
+     * @return true, if the path has no components
+     */
     public boolean isEmpty() {
         return components.isEmpty();
     }

@@ -178,7 +178,6 @@ public final class SubscriptionTree {
     /**
      Use the subscriptions to remove all excluded parts of a tree.
      @param tree The original tree to strip
-     @param parents The nodes above this node in the subscription tree.
      @return The reduced tree, if any samples or children remain after reduction.
 
      The samples of the tree root are included in the result,
