@@ -22,7 +22,7 @@ public final class Path implements Comparable<Path> {
 
     /**
      * Creates a Path from a list of strings.
-     * @note The provided list is stored internally.
+     * The provided list is stored internally.
      * Be careful if the list may be mutated after the path object is created.
      *
      * @param components the path components

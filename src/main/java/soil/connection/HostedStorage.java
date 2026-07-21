@@ -62,10 +62,18 @@ public class HostedStorage implements MessageReceiver, Receiver {
         this(storage, connection, null);
     }
 
+    /**
+     * Set the logger of the component
+     * @param logger The new logger to use
+     */
     public void setLogger(@Nullable Logger logger) {
         this.log = logger;
     }
 
+    /**
+     * Get the logger currently used by the component
+     * @return The current logger
+     */
     public @Nullable Logger logger() {
         return this.log;
     }

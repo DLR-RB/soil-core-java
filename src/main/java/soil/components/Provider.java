@@ -174,7 +174,7 @@ public interface Provider {
 
     /**
      * Get a node at a path that can provide values
-     * @param path The path of the node in the tree
+     * @param elements The path of the node in the tree
      * @return The node to access values at the path
      */
     default @NotNull ProviderNode at(String... elements) {

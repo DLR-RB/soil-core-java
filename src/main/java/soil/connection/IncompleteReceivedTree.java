@@ -25,6 +25,12 @@ public final class IncompleteReceivedTree {
      */
     @FunctionalInterface
     public interface OnComplete {
+
+        /**
+         * Accept a tree for a path
+         * @param tree The tree to receive
+         * @param path The path of the tree
+         */
         void accept(SampleTree tree, Path path);
     }
 
@@ -46,7 +52,9 @@ public final class IncompleteReceivedTree {
     private long receivedMessages = 0;
 
     /**
-     * Create a request for tracking
+     * Create a request for tracking.
+     * @param timeout The future to cancel when all data is received
+     * @param onComplete The future to call with the completed data
      */
     public IncompleteReceivedTree(Future<?> timeout, OnComplete onComplete) {
         this.timeout = timeout;
@@ -76,6 +84,7 @@ public final class IncompleteReceivedTree {
      * - the message is a data message
      * - the component id matches the sender of the message
      * - the request id matches this request
+     * @param response The received message to update the internal state
      */
     public void update(Message response) {
         updateExpectedMessageCount(response.count());
@@ -114,6 +123,7 @@ public final class IncompleteReceivedTree {
      *
      * The request is considered complete if the number of received messages matches
      * the expected number of messages.
+     * @return true, if all messages have been received
      */
     public boolean hasReceivedAllExpectedMessages() {
         return expectedMessages != null && receivedMessages == expectedMessages;

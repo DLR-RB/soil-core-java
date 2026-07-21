@@ -21,6 +21,9 @@ public class InMemoryStorage extends Actor implements Storage {
 
     private final MutableSampleTree root = new MutableSampleTree();
 
+    /**
+     * Create an empty database that stores data in memory.
+     */
     public InMemoryStorage() { }
 
     // MARK: Receiver

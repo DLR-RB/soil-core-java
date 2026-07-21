@@ -18,6 +18,9 @@ public class JsonEncoding implements MessageEncoding {
 
     private final JsonMessageDeserializer decoder;
 
+    /**
+     * Create an object that can perform json encoding.
+     */
     public JsonEncoding() {
         encoder = new JsonMessageSerializer();
         decoder = new JsonMessageDeserializer();
