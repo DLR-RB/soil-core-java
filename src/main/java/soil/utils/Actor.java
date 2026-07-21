@@ -17,11 +17,8 @@ public class Actor {
      * @param runnable The operation to run
      * @return The future that completes when the operation is finished
      */
-    protected CompletableFuture<Void> run(Runnable operation) {
-        return runAsync(() -> {
-            operation.run();
-            return CompletableFuture.completedFuture(null);
-        });
+    protected CompletableFuture<Void> run(Runnable runnable) {
+        return CompletableFuture.runAsync(runnable, executor);
     }
 
     /**
@@ -31,16 +28,5 @@ public class Actor {
      */
     protected <U> CompletableFuture<U> run(Supplier<U> supplier) {
         return CompletableFuture.supplyAsync(supplier, executor);
-    }
-
-    protected synchronized CompletableFuture<Void> runAsync(
-            Supplier<CompletionStage<Void>> operation) {
-
-        tail = tail.thenComposeAsync(
-                ignored -> operation.get(),
-                executor
-        );
-
-        return tail;
     }
 }

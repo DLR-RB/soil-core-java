@@ -72,13 +72,13 @@ public class DecodedConnection extends Actor implements FrameReceiver, MessageCo
      */
     @Override
     public CompletableFuture<Void> accept(byte[] data) {
-        return runAsync(() -> {
+        return run(() -> {
             MessageReceiver localReceiver = receiver; // read once to avoid race
             if (localReceiver == null) {
                 if (didWarnAboutMissingReceiver) {
                     log.warn("No receiver");
                 }
-                return CompletableFuture.completedStage(null);
+                return;
             }
             didWarnAboutMissingReceiver = false;
             Message message;
@@ -88,9 +88,9 @@ public class DecodedConnection extends Actor implements FrameReceiver, MessageCo
                 log.error("Failed to decode: " + e);
                 String json = new String(data, StandardCharsets.UTF_8);
                 log.error("Message: " + json);
-                return CompletableFuture.completedStage(null);
+                return;
             }
-            return localReceiver.accept(message);
+            localReceiver.accept(message).join();
         });
     }
 
@@ -104,16 +104,16 @@ public class DecodedConnection extends Actor implements FrameReceiver, MessageCo
      */
     @Override
     public CompletableFuture<Void> send(Message message) {
-        return runAsync(() -> {
+        return run(() -> {
             byte[] data;
             try {
                 data = encoding.encode(message);
             } catch (Exception e) {
                 log.error("Failed to encode: " + e);
-                return CompletableFuture.completedStage(null);
+                return;
             }
 
-            return connection.send(data);
+            connection.send(data).join();
         });
     }
 
