@@ -10,9 +10,42 @@ import soil.data.Path;
 import soil.data.SampleTree;
 
 /**
- * A fake logger that ignores all log messages
+ * A fake logger that ignores all log messages.
+ *
+ * Use `NoLogger.get()` to access an instance.
  */
 public class NoLogger implements Logger, Receiver {
+
+    /** The already completed future that is returned on most code paths */
+    private static final CompletableFuture<Void> COMPLETED = CompletableFuture.completedFuture(null);
+
+    private final Path path = new Path();
+
+    /**
+     * Private constructor.
+     * Use `NoLogger.get()` to access an instance.
+     */
+    private NoLogger() {
+
+    }
+
+    /**
+     * A holder class that is not loader with NoLogger, so that the first call to NoLogger.get() creates the singleton object.
+     * JVM class initialization guarantees that INSTANCE is created exactly once, even with multiple threads.
+     */
+    private static class Holder {
+        private static final NoLogger INSTANCE = new NoLogger();
+    }
+
+    /**
+     * Get a logger that does nothing.
+     *
+     * The method returns the singleton instance of the logger.
+     * @return
+     */
+    public static NoLogger get() {
+        return Holder.INSTANCE;
+    }
 
     @Override
     public Receiver receiver() {
@@ -22,13 +55,13 @@ public class NoLogger implements Logger, Receiver {
 
     @Override
     public Path path() {
-        return new Path();
+        return path;
     }
 
     @Override
     public CompletableFuture<Void> setLevel(@NotNull LogLevel level) {
         // Ignore the level
-        return CompletableFuture.completedFuture(null);
+        return COMPLETED;
     }
 
     /**
@@ -43,7 +76,7 @@ public class NoLogger implements Logger, Receiver {
     @Override
     public CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String message) {
         // Ignore all logs
-        return CompletableFuture.completedFuture(null);
+        return COMPLETED;
     }
 
     /**
@@ -52,7 +85,7 @@ public class NoLogger implements Logger, Receiver {
      * @return A future to wait for completion
      */
     public CompletableFuture<Void> trace(@NotNull String message) {
-        return CompletableFuture.completedFuture(null);
+        return COMPLETED;
     }
 
     /**
@@ -61,7 +94,7 @@ public class NoLogger implements Logger, Receiver {
      * @return A future to wait for completion
      */
     public CompletableFuture<Void> debug(@NotNull String message) {
-        return CompletableFuture.completedFuture(null);
+        return COMPLETED;
     }
 
     /**
@@ -70,7 +103,7 @@ public class NoLogger implements Logger, Receiver {
      * @return A future to wait for completion
      */
     public CompletableFuture<Void> info(@NotNull String message)  {
-        return CompletableFuture.completedFuture(null);
+        return COMPLETED;
     }
 
     /**
@@ -79,7 +112,7 @@ public class NoLogger implements Logger, Receiver {
      * @return A future to wait for completion
      */
     public CompletableFuture<Void> warn(@NotNull String message)  {
-        return CompletableFuture.completedFuture(null);
+        return COMPLETED;
     }
 
     /**
@@ -88,7 +121,7 @@ public class NoLogger implements Logger, Receiver {
      * @return A future to wait for completion
      */
     public CompletableFuture<Void> error(@NotNull String message) {
-        return CompletableFuture.completedFuture(null);
+        return COMPLETED;
     }
 
     /**
@@ -97,7 +130,7 @@ public class NoLogger implements Logger, Receiver {
      * @return A future to wait for completion
      */
     public CompletableFuture<Void> trace(@NotNull String message, Object... args) {
-        return CompletableFuture.completedFuture(null);
+        return COMPLETED;
     }
 
     /**
@@ -106,7 +139,7 @@ public class NoLogger implements Logger, Receiver {
      * @return A future to wait for completion
      */
     public CompletableFuture<Void> debug(@NotNull String message, Object... args) {
-        return log(LogLevel.DEBUG, message, args);
+        return COMPLETED;
     }
 
     /**
@@ -115,7 +148,7 @@ public class NoLogger implements Logger, Receiver {
      * @return A future to wait for completion
      */
     public CompletableFuture<Void> info(@NotNull String message, Object... args)  {
-        return log(LogLevel.INFO, message, args);
+        return COMPLETED;
     }
 
     /**
@@ -124,7 +157,7 @@ public class NoLogger implements Logger, Receiver {
      * @return A future to wait for completion
      */
     public CompletableFuture<Void> warn(@NotNull String message, Object... args)  {
-        return CompletableFuture.completedFuture(null);
+        return COMPLETED;
     }
 
     /**
@@ -133,7 +166,7 @@ public class NoLogger implements Logger, Receiver {
      * @return A future to wait for completion
      */
     public CompletableFuture<Void> error(@NotNull String message, Object... args) {
-        return CompletableFuture.completedFuture(null);
+        return COMPLETED;
     }
 
     @Override
@@ -155,7 +188,7 @@ public class NoLogger implements Logger, Receiver {
     @Override
     public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         // Ignore all data
-        return CompletableFuture.completedFuture(null);
+        return COMPLETED;
     }
 
 }

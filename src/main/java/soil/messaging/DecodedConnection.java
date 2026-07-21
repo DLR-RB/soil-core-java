@@ -61,7 +61,7 @@ public class DecodedConnection extends Actor implements FrameReceiver, MessageCo
         if (logger != null) {
             this.log = logger;
         } else {
-            this.log = new NoLogger();
+            this.log = NoLogger.get();
         }
     }
 

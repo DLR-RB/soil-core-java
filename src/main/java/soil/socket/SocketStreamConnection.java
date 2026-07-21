@@ -61,7 +61,7 @@ public class SocketStreamConnection extends Actor implements StreamConnection {
         this.uniqueId = ThreadLocalRandom.current().nextLong();
         // Use a fake logger if none is provided
         if (log == null) {
-            this.log = new NoLogger();
+            this.log = NoLogger.get();
         } else {
             this.log = logger;
         }
