@@ -107,36 +107,120 @@ public interface Receiver {
 
     // MARK: Nodes
 
+    /**
+     * Get a node at a path that can receive values
+     * @param path The path of the node
+     * @return The node at the path
+     */
     default @NotNull ReceiverNode at(Path path) {
         return new DefaultReceiverNode(this, path);
     }
 
-    default @NotNull ReceiverNode at(String... elements) {
-        return at(Path.of(elements));
+    /**
+     * Get a node at a path that can receive values
+     * @param components The path of the node
+     * @return The node at the path
+     */
+    default @NotNull ReceiverNode at(String... components) {
+        return at(Path.of(components));
     }
 
+    /**
+     * Get the root node
+     * @return The node at the root of the tree
+     */
     default @NotNull ReceiverNode root() {
         return at(new Path());
     }
 
-    default @NotNull IntReceiverNode intNode(@NotNull String... elements) {
-        return new DefaultIntReceiverNode(this, Path.of(elements));
+    /**
+     * Get a node at a path that can receive integers
+     * @param path The path of the node
+     * @return The node at the path
+     */
+    default @NotNull IntReceiverNode intNode(@NotNull Path path) {
+        return new DefaultIntReceiverNode(this, path);
     }
 
-    default @NotNull DoubleReceiverNode doubleNode(@NotNull String... elements) {
-        return new DefaultDoubleReceiverNode(this, Path.of(elements));
+    /**
+     * Get a node at a path that can receive doubles
+     * @param path The path of the node
+     * @return The node at the path
+     */
+    default @NotNull DoubleReceiverNode doubleNode(@NotNull Path path) {
+        return new DefaultDoubleReceiverNode(this, path);
     }
 
-    default @NotNull StringReceiverNode stringNode(@NotNull String... elements) {
-        return new DefaultStringReceiverNode(this, Path.of(elements));
+    /**
+     * Get a node at a path that can receive strings
+     * @param path The path of the node
+     * @return The node at the path
+     */
+    default @NotNull StringReceiverNode stringNode(@NotNull Path path) {
+        return new DefaultStringReceiverNode(this, path);
     }
 
-    default @NotNull DataReceiverNode dataNode(@NotNull String... elements) {
-        return new DefaultDataReceiverNode(this, Path.of(elements));
+    /**
+     * Get a node at a path that can receive data
+     * @param path The path of the node
+     * @return The node at the path
+     */
+    default @NotNull DataReceiverNode dataNode(@NotNull Path path) {
+        return new DefaultDataReceiverNode(this, path);
     }
 
-    default @NotNull PathReceiverNode pathNode(@NotNull String... elements) {
-        return new DefaultPathReceiverNode(this, Path.of(elements));
+    /**
+     * Get a node at a path that can receive paths
+     * @param path The path of the node
+     * @return The node at the path
+     */
+    default @NotNull PathReceiverNode pathNode(@NotNull Path path) {
+        return new DefaultPathReceiverNode(this, path);
+    }
+
+    /**
+     * Get a node at a path that can receive integers
+     * @param components The path of the node
+     * @return The node at the path
+     */
+    default @NotNull IntReceiverNode intNode(@NotNull String... components) {
+        return intNode(Path.of(components));
+    }
+
+    /**
+     * Get a node at a path that can receive doubles
+     * @param components The path of the node
+     * @return The node at the path
+     */
+    default @NotNull DoubleReceiverNode doubleNode(@NotNull String... components) {
+        return doubleNode(Path.of(components));
+    }
+
+    /**
+     * Get a node at a path that can receive strings
+     * @param components The path of the node
+     * @return The node at the path
+     */
+    default @NotNull StringReceiverNode stringNode(@NotNull String... components) {
+        return stringNode(Path.of(components));
+    }
+
+    /**
+     * Get a node at a path that can receive data
+     * @param components The path of the node
+     * @return The node at the path
+     */
+    default @NotNull DataReceiverNode dataNode(@NotNull String... components) {
+        return dataNode(Path.of(components));
+    }
+
+    /**
+     * Get a node at a path that can receive paths
+     * @param components The path of the node
+     * @return The node at the path
+     */
+    default @NotNull PathReceiverNode pathNode(@NotNull String... components) {
+        return pathNode(Path.of(components));
     }
 
     // MARK: Logging

@@ -58,36 +58,120 @@ public interface Storage extends Provider, Receiver {
 
     // MARK: Nodes
 
+    /**
+     * Get a node at a path that can store data
+     * @param path The path of the node
+     * @return The node at the path
+     */
     default @NotNull StorageNode at(Path path) {
         return new DefaultStorageNode(this, path);
     }
 
-    default @NotNull StorageNode at(String... elements) {
-        return at(Path.of(elements));
+    /**
+     * Get a node at a path that can store data
+     * @param components The path of the node
+     * @return The node at the path
+     */
+    default @NotNull StorageNode at(String... components) {
+        return at(Path.of(components));
     }
 
+    /**
+     * Get the root node that can store data
+     * @return The root node
+     */
     default @NotNull StorageNode root() {
         return at(new Path());
     }
 
-    default @NotNull IntStorageNode intNode(@NotNull String... elements) {
-        return new DefaultIntStorageNode(this, Path.of(elements));
+    /**
+     * Get a node at a path that can store integers
+     * @param path The path of the node
+     * @return The node at the path
+     */
+    default @NotNull IntStorageNode intNode(@NotNull Path path) {
+        return new DefaultIntStorageNode(this, path);
     }
 
-    default @NotNull DoubleStorageNode doubleNode(@NotNull String... elements) {
-        return new DefaultDoubleStorageNode(this, Path.of(elements));
+    /**
+     * Get a node at a path that can store doubles
+     * @param path The path of the node
+     * @return The node at the path
+     */
+    default @NotNull DoubleStorageNode doubleNode(@NotNull Path path) {
+        return new DefaultDoubleStorageNode(this, path);
     }
 
-    default @NotNull StringStorageNode stringNode(@NotNull String... elements) {
-        return new DefaultStringStorageNode(this, Path.of(elements));
+    /**
+     * Get a node at a path that can store strings
+     * @param path The path of the node
+     * @return The node at the path
+     */
+    default @NotNull StringStorageNode stringNode(@NotNull Path path) {
+        return new DefaultStringStorageNode(this, path);
     }
 
-    default @NotNull DataStorageNode dataNode(@NotNull String... elements) {
-        return new DefaultDataStorageNode(this, Path.of(elements));
+    /**
+     * Get a node at a path that can store data
+     * @param path The path of the node
+     * @return The node at the path
+     */
+    default @NotNull DataStorageNode dataNode(@NotNull Path path) {
+        return new DefaultDataStorageNode(this, path);
     }
 
-    default @NotNull PathStorageNode pathNode(@NotNull String... elements) {
-        return new DefaultPathStorageNode(this, Path.of(elements));
+    /**
+     * Get a node at a path that can store paths
+     * @param path The path of the node
+     * @return The node at the path
+     */
+    default @NotNull PathStorageNode pathNode(@NotNull Path path) {
+        return new DefaultPathStorageNode(this, path);
+    }
+
+    /**
+     * Get a node at a path that can store integers
+     * @param components The path of the node
+     * @return The node at the path
+     */
+    default @NotNull IntStorageNode intNode(@NotNull String... components) {
+        return new DefaultIntStorageNode(this, Path.of(components));
+    }
+
+    /**
+     * Get a node at a path that can store doubles
+     * @param components The path of the node
+     * @return The node at the path
+     */
+    default @NotNull DoubleStorageNode doubleNode(@NotNull String... components) {
+        return new DefaultDoubleStorageNode(this, Path.of(components));
+    }
+
+    /**
+     * Get a node at a path that can store strings
+     * @param components The path of the node
+     * @return The node at the path
+     */
+    default @NotNull StringStorageNode stringNode(@NotNull String... components) {
+        return new DefaultStringStorageNode(this, Path.of(components));
+    }
+
+    /**
+     * Get a node at a path that can store data
+     * @param components The path of the node
+     * @return The node at the path
+     */
+    default @NotNull DataStorageNode dataNode(@NotNull String... components) {
+        return new DefaultDataStorageNode(this, Path.of(components));
+    }
+
+    /**
+     * Get a node at a path that can store paths
+     * @param components The path of the node
+     * @return The node at the path
+     */
+    default @NotNull PathStorageNode pathNode(@NotNull String... components) {
+        return new DefaultPathStorageNode(this, Path.of(components));
     }
 
     // MARK: Logging

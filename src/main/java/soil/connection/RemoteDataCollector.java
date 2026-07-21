@@ -61,6 +61,8 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver,
 
     /**
      * Set the receiver for data received over the connection.
+     * @param receiver The new receiver
+     * @return A future to wait for completion
      */
     @Override
     public @NotNull CompletableFuture<Void> setReceiver(Receiver receiver) {
@@ -69,6 +71,7 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver,
 
     /**
      * Get the receiver of incoming messages.
+     * @return A future that provides the current receiver
      */
     @Override
     public @NotNull CompletableFuture<@Nullable Receiver> getReceiver() {
@@ -84,6 +87,8 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver,
 
     /**
      * Cancel an incomplete batch.
+     * @param id The id of the batch
+     * @return If an active batch was found and cancelled.
      */
     private boolean cancelBatch(long id) {
         IncompleteReceivedTree batch = activeBatches.get(id);
@@ -106,6 +111,7 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver,
 
     /**
      * Number of currently active batches
+     * @return The number of active batches
      */
     public int getNumberOfIncompleteBatches() {
         return activeBatches.size();
@@ -113,6 +119,7 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver,
 
     /**
      * Check if a batch is active
+     * @return true, if a batch with the id is active
      */
     public boolean hasIncompleteBatch(Long id) {
         return activeBatches.containsKey(id);
@@ -120,6 +127,8 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver,
 
     /**
      * Process a received message
+     * @param message The message to process
+     * @return A future to wait for completion
      */
     @Override
     public CompletableFuture<Void> accept(Message message) {

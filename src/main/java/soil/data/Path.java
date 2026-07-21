@@ -124,6 +124,7 @@ public final class Path implements Comparable<Path> {
 
     /**
      * Returns the component at the given index.
+     * @param index The index of the component in the path
      * @return The component at the index
      * @throws IndexOutOfBoundsException if the index is invalid
      */

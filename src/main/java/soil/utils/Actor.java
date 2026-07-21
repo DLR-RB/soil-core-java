@@ -30,6 +30,7 @@ public class Actor {
 
     /**
      * Run an operation on the actor queue, and return a future
+     * @param <U> The type of the result produced by the operation.
      * @param supplier The operation to run
      * @return The future that completes when the operation is finished
      */
