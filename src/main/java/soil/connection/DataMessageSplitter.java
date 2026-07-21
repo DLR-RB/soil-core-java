@@ -201,7 +201,7 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
             return;
         }
 
-        sendSequence(sequence);
+        sendSequence(sequence).join();
         remove(sequence);
     }
 
@@ -282,11 +282,10 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
     @Override
     public @NotNull CompletableFuture<Void> send(Message message) {
         // Intercept data messages, forward the rest
-        if (message.type() == MessageType.DATA) {
-            return this.run(() -> sendData(message));
-        } else {
+        if (message.type() != MessageType.DATA) {
             return connection.send(message);
         }
+        return run(() -> sendData(message));
     }
 
     // MARK: MessageDistributor
