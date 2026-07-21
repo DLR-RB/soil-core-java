@@ -80,6 +80,12 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
         });
     }
 
+    /**
+     * Get the level used for this logger.
+     *
+     * The level is determined either by a concrete level set for this node, or the level of the parent.
+     * @return A future that provides the current level
+     */
     public @NotNull CompletableFuture<@NotNull LogLevel> getEffectiveLevel() {
         return getLevel().thenCompose(value -> {
             if (value != null) {
@@ -101,6 +107,7 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
      *
      * @param msgLevel The log level of the message; never null
      * @param message  The log message; never null
+     * @return A future to wait for completion
      */
     public @NotNull CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String message) {
         return getEffectiveLevel().thenCompose(level -> {
@@ -119,6 +126,7 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
      * @param msgLevel The log level of the message; never null
      * @param format  The log message; never null
      * @param args The arguments for the format string
+     * @return A future to wait for completion
      */
     public @NotNull CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String format, Object... args) {
         // Note: We override the default implementation,

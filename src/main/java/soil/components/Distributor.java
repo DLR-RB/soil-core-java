@@ -25,12 +25,13 @@ public interface Distributor {
     /**
      Set the receiver of the data
      @param receiver The receiver of the data provided by this distributor
+     @return A future to wait for completion
      */
     @NotNull CompletableFuture<Void> setReceiver(@Nullable Receiver receiver);
 
     /**
      Get the current receiver of the data
-     @return The current receiver
+     @return The future that provides the current receiver
      */
     @NotNull CompletableFuture<@Nullable Receiver> getReceiver();
 }

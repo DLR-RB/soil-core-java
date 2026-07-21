@@ -35,15 +35,26 @@ public record Message(
     @Nullable Long id
 ) {
 
+    /**
+     * Get the samples at the path
+     * @return The samples at the path defined in the message
+     */
     public @NotNull List<Sample> samples() {
         return tree.samples();
     }
 
+    /**
+     * Get the children of the node at the message path
+     * @return The children of the message ndoe
+     */
     public @Nullable Map<String, SampleTree> children() {
         return tree.children();
     }
 
-    /** Returns the single sample corresponding to `value`, if present */
+    /**
+     * Get a single sample at the path
+     * @return the single sample corresponding to `value`, if present
+     */
     public @Nullable Sample sample() {
         List<Sample> samples = tree.samples();
         if (samples.size() != 1) {
@@ -52,7 +63,10 @@ public record Message(
         return samples.get(0);
     }
 
-    /** Indicates if the message contains any samples */
+    /**
+     * Indicates if the message contains any samples
+     * @return true, if the node at the message path has samples
+     */
     public boolean hasSamples() {
         return !tree().isEmpty();
     }
@@ -88,6 +102,7 @@ public record Message(
      * @param request   The id of the original request
      * @param path      The path of the original request
      * @param timestamp Optional processing timestamp
+     * @return The message with the data set
      */
     public static Message acknowledge(
         long request,
@@ -107,16 +122,26 @@ public record Message(
     }
 
     /**
-     * Overload without timestamp (uses null).
+     * Create an acknowledgement message that doesn't contain data
+     * @param request The id of the request to acknowledge
+     * @param path The path of the message
+     * @return The message with the data set
      */
-    public static Message acknowledge(long request, Path path) {
+    public static Message acknowledge(long request, @NotNull Path path) {
         return acknowledge(request, path, null);
     }
 
     // MARK: Data messages
 
+
     /**
      * Create a push message transmitting a single value.
+     * @param value The value at the path
+     * @param path The path associated with the value to transmit
+     * @param timestamp The optional timestamp associated with the value
+     * @param request The request identifier
+     * @param totalMessages The total number of messages in the request
+     * @return The message with the data set
      */
     public static Message value(
         @NotNull Value value,
@@ -137,31 +162,56 @@ public record Message(
         );
     }
 
-    public static Message value(Value value, Path path) {
+    /**
+     * Create a push message transmitting a single value.
+     * @param value The value at the path
+     * @param path The path associated with the value to transmit
+     * @return The message with the data set
+     */
+    public static Message value(@NotNull Value value, @NotNull Path path) {
         return value(value, path, null, null, null);
     }
 
+    /**
+     * Create a push message transmitting a tree
+     * @param tree The tree at the path
+     * @param path The path associated with the tree to transmit
+     * @return The message with the data set
+     */
     public static Message tree(@NotNull SampleTree tree, @NotNull Path path) {
         return tree(tree, path, null, null);
     }
 
+    /**
+     * Create a push message transmitting a tree
+     * @param tree The tree at the path
+     * @param path The path associated with the tree to transmit
+     * @param request The request identifier
+     * @param totalMessages The total number of messages in the request
+     * @return The message with the data set
+     */
     public static Message tree(
         @NotNull SampleTree tree,
         @NotNull Path path,
-        Long request,
-        Long totalMessages
+        @Nullable Long request,
+        @Nullable Long totalMessages
     ) {
         return new Message(MessageType.DATA, path, tree, null, totalMessages, null, null, request);
     }
 
     /**
      * Create a message transmitting multiple samples.
+     * @param samples The samples at the path
+     * @param path The path where the samples are located
+     * @param request The request identifier
+     * @param totalMessages The total number of messages in the request
+     * @return The message with the data set
      */
     public static Message samples(
-        List<Sample> samples,
-        Path path,
-        Long request,
-        Long totalMessages
+        @NotNull List<Sample> samples,
+        @NotNull Path path,
+        @Nullable Long request,
+        @Nullable Long totalMessages
     ) {
         return new Message(
             MessageType.DATA,
@@ -175,22 +225,35 @@ public record Message(
         );
     }
 
-    public static Message samples(List<Sample> samples, Path path) {
+    /**
+     * Create a message transmitting multiple samples.
+     * @param samples The samples at the path
+     * @param path The path where the samples are located
+     * @return The message with the data set
+     */
+    public static Message samples(@NotNull List<Sample> samples, @NotNull Path path) {
         return samples(samples, path, null, null);
     }
 
     // MARK: History
 
     /**
-     * Create a history request message.
+     * Create a data request message.
+     * @param path The requested path
+     * @param start The start of the requested interval
+     * @param end The end of the requested interval
+     * @param limit The maximum number of samples per node
+     * @param depth The maximum depth of the node
+     * @param id The id of the request
+     * @return The message with the data set
      */
     public static Message request(
-        Path path,
-        Instant start,
-        Instant end,
-        Long limit,
-        Long depth,
-        Long id
+        @NotNull Path path,
+        @Nullable Instant start,
+        @Nullable Instant end,
+        @Nullable Long limit,
+        @Nullable Long depth,
+        @Nullable Long id
     ) {
         return new Message(
             MessageType.REQUEST,
@@ -204,21 +267,33 @@ public record Message(
         );
     }
 
-    public static Message request(Path path) {
+    /**
+     * Create a data request message.
+     * @param path The requested path
+     * @return The message with the data set
+     */
+    public static Message request(@NotNull Path path) {
         return request(path, null, null, null, null, null);
     }
 
     // MARK: Deletion messages
 
+
     /**
      * Create a deletion request message.
+     * @param path The path at which to delete
+     * @param start The start of the requested interval
+     * @param end The end of the requested interval
+     * @param depth The depth beneath the path to delete
+     * @param id The id of the request
+     * @return The message with the data set
      */
     public static Message delete(
-        Path path,
-        Instant start,
-        Instant end,
-        Long depth,
-        Long id
+        @NotNull Path path,
+        @Nullable Instant start,
+        @Nullable Instant end,
+        @Nullable Long depth,
+        @Nullable Long id
     ) {
         return new Message(
             MessageType.DELETION_REQUEST,
@@ -232,7 +307,7 @@ public record Message(
         );
     }
 
-    public static Message delete(Path path) {
+    public static Message delete(@NotNull Path path) {
         return delete(path, null, null, null, null);
     }
 
@@ -240,10 +315,13 @@ public record Message(
 
     /**
      * Subscription inclusion request.
+     * @param path The path to include
+     * @param depth The depth to include below the path
+     * @return The message with the data set
      */
     public static Message subscribe(
-        Path path,
-        Long depth
+        @NotNull Path path,
+        @Nullable Long depth
     ) {
         return subscriptionRequest(
             MessageType.SUBSCRIPTION_INCLUSION,
@@ -254,10 +332,13 @@ public record Message(
 
     /**
      * Subscription exclusion request.
+     * @param path The path to exclude
+     * @param depth The depth to exclude below the path
+     * @return The message with the data set
      */
     public static Message unsubscribe(
-        Path path,
-        Long depth
+        @NotNull Path path,
+        @Nullable Long depth
     ) {
         return subscriptionRequest(
             MessageType.SUBSCRIPTION_EXCLUSION,
@@ -268,10 +349,13 @@ public record Message(
 
     /**
      * Delete subscription rules.
+     * @param path The path for which to delete the rules
+     * @param depth The depth to delete below the path
+     * @return The message with the data set
      */
     public static Message deleteRules(
-        Path path,
-        Long depth
+        @NotNull Path path,
+        @Nullable Long depth
     ) {
         return subscriptionRequest(
             MessageType.SUBSCRIPTION_DELETION,
@@ -283,9 +367,9 @@ public record Message(
     /**
      * Base subscription request builder.
      */
-    public static Message subscriptionRequest(
+    private static Message subscriptionRequest(
         MessageType type,
-        Path path,
+        @NotNull Path path,
         @Nullable Long depth
     ) {
         return new Message(
