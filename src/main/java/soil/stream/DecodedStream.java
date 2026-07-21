@@ -57,7 +57,7 @@ public class DecodedStream extends Actor implements StreamReceiver, FrameConnect
      * @return CompletableFuture representing the send operation
      */
     private CompletableFuture<Void> sendBytes(byte[] message) {
-        return run(() -> {
+        return runAsync(() -> {
             byte[] framedBytes;
             try {
                 // Encode the message for the stream (blocking call emulated in virtual thread)
@@ -66,11 +66,11 @@ public class DecodedStream extends Actor implements StreamReceiver, FrameConnect
                 if (log != null) {
                     log.error("Failed to encode for stream: " + e);
                 }
-                return;
+                return CompletableFuture.completedFuture(null);
             }
 
             // Send the framed bytes over the underlying stream
-            stream.send(framedBytes).join();
+            return stream.send(framedBytes);
         });
     }
 

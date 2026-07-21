@@ -38,18 +38,21 @@ public interface Transmitter {
      * @return A request handle to wait until the tree is sent
      */
     default @NotNull CompletableFuture<Void> send(@NotNull SampleTree tree, @NotNull Path path) {
-        return CompletableFuture.runAsync(() -> {
-            // Insert samples at this node
-            if (!tree.samples().isEmpty()) {
-                send(tree.samples(), path).join();
-            }
+        CompletableFuture<Void> result;
 
-            // Recursively insert children
-            for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
-                Path childPath = path.appending(entry.getKey());
-                send(entry.getValue(), childPath).join();
-            }
-        });
+        // Insert samples at this node
+        if (!tree.samples().isEmpty()) {
+            result = send(tree.samples(), path);
+        } else {
+            result = CompletableFuture.completedFuture(null);
+        }
+
+        // Recursively insert children
+        for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
+            Path childPath = path.appending(entry.getKey());
+            result = result.thenCompose(v -> send(entry.getValue(), childPath));
+        }
+        return result;
     }
 
     /**

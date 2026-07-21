@@ -127,15 +127,17 @@ public final class ObservingStorage implements ObservableStorage {
     }
 
     private CompletableFuture<Void> forwardToReceiver(@NotNull SampleTree tree, @NotNull Path path) {
-        Receiver receiver = subscription.getReceiver().join();
-        if (receiver == null) {
-            return CompletableFuture.completedFuture(null);
-        }
-        if (limitReceptionToSubscription) {
-            return distribute(tree, path);
-        } else {
-            return receiver.accept(tree, path);
-        }
+        return subscription.getReceiver().thenCompose(receiver -> {
+            if (receiver == null) {
+                return CompletableFuture.completedFuture(null);
+            }
+
+            if (limitReceptionToSubscription) {
+                return distribute(tree, path);
+            } else {
+                return receiver.accept(tree, path);
+            }
+        });
     }
 
     /**

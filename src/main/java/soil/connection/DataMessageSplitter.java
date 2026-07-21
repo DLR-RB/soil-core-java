@@ -208,8 +208,10 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
     /**
      * Send a complete message batch after all parts of the original batch have been received.
      */
-    private void sendSequence(MessageSequence sequence) {
+    private CompletableFuture<Void> sendSequence(MessageSequence sequence) {
         MessageSequence.CountAndId info = sequence.countAndId();
+
+        CompletableFuture<Void> result = CompletableFuture.completedFuture(null);
 
         for (MessageSequence.MessageEntry message : sequence.getMessages()) {
             Message out = Message.value(
@@ -220,8 +222,9 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
                     info.count
             );
 
-            connection.send(out).join();
+            result = result.thenCompose(v -> connection.send(out));
         }
+        return result;
     }
 
     /**

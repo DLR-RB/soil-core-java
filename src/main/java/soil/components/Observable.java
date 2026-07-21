@@ -72,24 +72,25 @@ public interface Observable extends Distributor {
      */
     default @NotNull CompletableFuture<Void> distribute(SampleTree tree, Path path) {
         // Get the receiver of the subscription data
-        @Nullable Receiver receiver = getReceiver().join();
-        if (receiver == null) {
-            return CompletableFuture.completedFuture(null);
-        }
+        return getReceiver().thenCompose(receiver -> {
+            if (receiver == null) {
+                return CompletableFuture.completedFuture(null);
+            }
 
-        // Filter the data according to the subscription rules
-        SampleTree reduced = reduce(tree, path);
-        if (reduced == null) {
-            return CompletableFuture.completedFuture(null);
-        }
+            // Filter the data according to the subscription rules
+            SampleTree reduced = reduce(tree, path);
+            if (reduced == null) {
+                return CompletableFuture.completedFuture(null);
+            }
 
-        // Select only the smallest tree,
-        // in case the subscription rules removed some parts
-        // that left only a single path at the root
-        SubTree sub = reduced.containedTree();
-        Path finalPath = path.appending(sub.path());
+            // Select only the smallest tree,
+            // in case the subscription rules removed some parts
+            // that left only a single path at the root
+            SubTree sub = reduced.containedTree();
+            Path finalPath = path.appending(sub.path());
 
-        return receiver.accept(sub.tree(), finalPath);
+            return receiver.accept(sub.tree(), finalPath);
+        });
     }
 
     // MARK: Default implementations for optional arguments
