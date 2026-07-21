@@ -37,8 +37,6 @@ public class RemoteTransmitterTests {
         assertEquals(1, receiver.getCount().join());
         SubTree received = receiver.getLast().join();
         assertEquals(path, received.path());
-        System.out.print(tree.fullContentDescription());
-        System.out.print(received.tree().fullContentDescription());
         assertEquals(tree, received.tree());
     }
 

@@ -26,7 +26,6 @@ class BasicReceiver implements Receiver {
     @Override
     public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         receivedPath = path;
-        System.out.print(tree);
         return CompletableFuture.completedFuture(null);
     }
 }
