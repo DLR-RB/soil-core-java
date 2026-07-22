@@ -23,7 +23,7 @@ public interface FrameConnection extends Connection, FrameDistributor {
      * @return A CompletableFuture representing the transmission request.
      *         Note: Does not guarantee delivery, only that the message was transmitted.
      */
-    @NotNull CompletableFuture<Void> send(@NotNull byte[] message);
+    @NotNull CompletableFuture<Void> send(byte @NotNull [] message);
 
 
     /**

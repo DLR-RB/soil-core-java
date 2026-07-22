@@ -14,5 +14,5 @@ public interface StreamReceiver {
      *
      * @param bytes The received bytes to process
      */
-    void accept(@NotNull byte[] bytes);
+    void accept(byte @NotNull [] bytes);
 }

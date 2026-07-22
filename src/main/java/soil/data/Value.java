@@ -69,7 +69,7 @@ public sealed interface Value
         }
     }
 
-    record DataValue(@NotNull byte[] value) implements Value {
+    record DataValue(byte @NotNull [] value) implements Value {
         @Override
         public ValueType getValueType() {
             return ValueType.DATA;
@@ -164,7 +164,7 @@ public sealed interface Value
         return new StringValue(value);
     }
 
-    static Value of(@NotNull byte[] value) {
+    static Value of(byte @NotNull [] value) {
         if (value == null) {
             return new NullValue();
         }

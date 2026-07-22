@@ -17,5 +17,5 @@ public interface FrameReceiver {
      * @param data The frame to process
      * @return A CompletableFuture representing the asynchronous processing of the message
      */
-    @NotNull CompletableFuture<Void> accept(@NotNull byte[] data);
+    @NotNull CompletableFuture<Void> accept(byte @NotNull [] data);
 }

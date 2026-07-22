@@ -17,7 +17,7 @@ public interface MessageEncoding {
      * @return The binary data of the encoded message
      * @throws IOException If the message could not be encoded
      */
-    @NotNull byte[] encode(@NotNull Message message) throws IOException;
+    byte @NotNull [] encode(@NotNull Message message) throws IOException;
 
     /**
      * Extract a message from binary data.
@@ -26,5 +26,5 @@ public interface MessageEncoding {
      * @return The decoded message
      * @throws IOException If the message could not be decoded
      */
-    @NotNull Message decode(@NotNull byte[] data) throws IOException;
+    @NotNull Message decode(byte @NotNull [] data) throws IOException;
 }

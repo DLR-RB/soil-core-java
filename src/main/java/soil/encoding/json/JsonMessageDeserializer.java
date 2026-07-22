@@ -23,7 +23,7 @@ class JsonMessageDeserializer {
 
     private @Nullable JsonDecoder json;
 
-    public Message deserialize(@NotNull byte[] data ) throws IllegalStateException {
+    public Message deserialize(byte @NotNull [] data ) throws IllegalStateException {
         // Set th json reference for the other functions
         json = new JsonDecoder(data);
 

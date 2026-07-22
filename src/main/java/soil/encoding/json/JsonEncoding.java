@@ -27,7 +27,7 @@ public class JsonEncoding implements MessageEncoding {
     }
 
     @Override
-    public @NotNull byte[] encode(@NotNull Message message) throws IOException {
+    public byte @NotNull [] encode(@NotNull Message message) throws IOException {
         if (message == null) {
             throw new NullPointerException("No message provided to JSON encoding");
         }
@@ -35,7 +35,7 @@ public class JsonEncoding implements MessageEncoding {
     }
 
     @Override
-    public @NotNull Message decode(@NotNull byte[] data) throws IOException {
+    public @NotNull Message decode(byte @NotNull [] data) throws IOException {
         if (data == null) {
             throw new NullPointerException("No data provided to JSON decoding");
         }

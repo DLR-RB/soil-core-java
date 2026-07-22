@@ -21,7 +21,7 @@ public interface StreamConnection extends Connection, StreamDistributor {
      * @return A CompletableFuture representing the transmission request.
      *         Note: Does not guarantee delivery, only that the bytes handled.
      */
-    @NotNull CompletableFuture<Void> send(@NotNull byte[] bytes);
+    @NotNull CompletableFuture<Void> send(byte @NotNull [] bytes);
 
     /**
      * Convert this stream to a frame connection using the provided framing.

@@ -26,7 +26,7 @@ public class SyncByteLengthFraming implements StreamFraming {
      * @param syncBytes        The sync bytes used for frames
      * @param maxPayloadLength Maximum length of a message in the frame
      */
-    public SyncByteLengthFraming(@NotNull byte[] syncBytes, int maxPayloadLength) {
+    public SyncByteLengthFraming(byte @NotNull [] syncBytes, int maxPayloadLength) {
         if (syncBytes == null || syncBytes.length == 0)
             throw new IllegalArgumentException("syncBytes must not be empty");
         if (maxPayloadLength <= 0 || maxPayloadLength > 65_535)
@@ -53,7 +53,7 @@ public class SyncByteLengthFraming implements StreamFraming {
     // StreamFraming implementation
     // --------------------------
     @Override
-    public @NotNull byte[] encodeForStream(@NotNull byte[] message) {
+    public byte @NotNull [] encodeForStream(byte @NotNull [] message) {
 
         if (message.length > maxPayloadLength) {
             throw new RuntimeException("Payload too large"); // map to FramingError.payloadTooLarge
@@ -73,7 +73,7 @@ public class SyncByteLengthFraming implements StreamFraming {
     }
 
     @Override
-    public @NotNull List<@NotNull byte[]> processStreamBytes(@NotNull byte[] data) {
+    public @NotNull List<byte @NotNull []> processStreamBytes(byte @NotNull [] data) {
         ring.add(data);
 
         List<byte[]> messages = new ArrayList<>();

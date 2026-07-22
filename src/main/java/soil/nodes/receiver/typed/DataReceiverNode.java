@@ -17,7 +17,7 @@ public interface DataReceiverNode extends ReceiverNode {
      * @param value The new value to set
      * @return A future to wait for completion
      * */
-    default CompletableFuture<Void> set(@NotNull byte[] value) {
+    default CompletableFuture<Void> set(byte @NotNull [] value) {
         return set(Value.of(value));
     }
 
@@ -28,7 +28,7 @@ public interface DataReceiverNode extends ReceiverNode {
      * @param timestamp The timestamp associated with the value.
      * @return A future to wait for completion
      */
-    default CompletableFuture<Void> set(@NotNull byte[] value, @NotNull Instant timestamp) {
+    default CompletableFuture<Void> set(byte @NotNull [] value, @NotNull Instant timestamp) {
         return set(Value.of(value), timestamp);
     }
 }

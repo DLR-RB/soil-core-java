@@ -16,7 +16,7 @@ public interface StreamFraming {
      * @param message The encoded message
      * @return The encoded message with framing added (frame)
      */
-    @NotNull byte[] encodeForStream(@NotNull byte[] message);
+    byte @NotNull [] encodeForStream(byte @NotNull [] message);
 
     /**
      * Extract frames with encoded messages from binary stream data.
@@ -24,5 +24,5 @@ public interface StreamFraming {
      * @param data The new data from the binary stream
      * @return The list of messages extracted
      */
-    @NotNull List<@NotNull byte[]> processStreamBytes(@NotNull byte[] data);
+    @NotNull List<byte @NotNull []> processStreamBytes(byte @NotNull [] data);
 }
