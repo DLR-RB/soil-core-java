@@ -47,7 +47,7 @@ public class DefaultLogger extends DefaultStringReceiverNode implements Logger {
      * @param level The new log level
      * @return A future to wait for completion
      */
-    public CompletableFuture<Void> setLevel(@NotNull LogLevel level) {
+    public @NotNull CompletableFuture<Void> setLevel(@NotNull LogLevel level) {
         this.level = level;
         return CompletableFuture.completedFuture(null);
     }
@@ -77,7 +77,7 @@ public class DefaultLogger extends DefaultStringReceiverNode implements Logger {
      * @param msgLevel The log level of the message
      * @param message  The log message
      */
-    public CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String message) {
+    public @NotNull CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String message) {
         if (isDisabled(msgLevel)) {
             // Early exit for messages below the threshold
             return CompletableFuture.completedFuture(null);
@@ -93,7 +93,7 @@ public class DefaultLogger extends DefaultStringReceiverNode implements Logger {
      * @param format  The log message; never null
      * @param args The arguments for the format string
      */
-    public CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String format, Object... args) {
+    public @NotNull CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String format, Object... args) {
         // Note: We override the default implementation,
         // because we don't want to create the format string
         // if the message is ignored
@@ -135,7 +135,7 @@ public class DefaultLogger extends DefaultStringReceiverNode implements Logger {
      * @param level The log level to set for the child
      * @return A new Logger instance representing the child
      */
-    public @NotNull Logger child(@NotNull String component, LogLevel level) {
+    public @NotNull Logger child(@NotNull String component, @NotNull LogLevel level) {
         return new DefaultLogger(path().appending(component), receiver(), level);
     }
 }

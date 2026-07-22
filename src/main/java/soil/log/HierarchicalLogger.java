@@ -171,7 +171,7 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
      * @param level The log level to set for the child
      * @return A new Logger instance representing the child
      */
-    public @NotNull HierarchicalLogger child(@NotNull String component, LogLevel level) {
+    public @NotNull HierarchicalLogger child(@NotNull String component, @NotNull LogLevel level) {
         return new HierarchicalLogger(this, path().appending(component), storage());
     }
 }

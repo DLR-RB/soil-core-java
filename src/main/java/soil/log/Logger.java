@@ -18,14 +18,14 @@ public interface Logger extends StringReceiverNode {
      * @param level The new log level
      * @return A future to wait for completion
      */
-    public CompletableFuture<Void> setLevel(@NotNull LogLevel level);
+    @NotNull CompletableFuture<Void> setLevel(@NotNull LogLevel level);
 
     /**
      * Get the current log level threshold for this logger.
      *
      * @return A future that completes with the current log level
      */
-    public @NotNull CompletableFuture<@Nullable LogLevel> getLevel();
+    @NotNull CompletableFuture<@Nullable LogLevel> getLevel();
 
     /**
      * Log a message at the given level.
@@ -35,7 +35,7 @@ public interface Logger extends StringReceiverNode {
      * @param message  The log message; never null
      * @return A future to wait for completion
      */
-    CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String message);
+    @NotNull CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String message);
 
     /**
      * Log a formatted string at the given level.
@@ -46,7 +46,7 @@ public interface Logger extends StringReceiverNode {
      * @param args The arguments for the format string
      * @return A future to wait for completion
      */
-    default CompletableFuture<Void> log(@NotNull LogLevel level, @NotNull String format, Object... args) {
+    default @NotNull CompletableFuture<Void> log(@NotNull LogLevel level, @NotNull String format, Object... args) {
         // The default implementation is not efficient,
         // because the format string is constructed even if the message is ignored
         return log(level, String.format(format, args));
@@ -57,7 +57,7 @@ public interface Logger extends StringReceiverNode {
      * @param message The message to log
      * @return A future to wait for completion
      */
-    default CompletableFuture<Void> trace(@NotNull String message) {
+    default @NotNull CompletableFuture<Void> trace(@NotNull String message) {
         return log(LogLevel.TRACE, message);
     }
 
@@ -66,7 +66,7 @@ public interface Logger extends StringReceiverNode {
      * @param message The message to log
      * @return A future to wait for completion
      */
-    default CompletableFuture<Void> debug(@NotNull String message) {
+    default @NotNull CompletableFuture<Void> debug(@NotNull String message) {
         return log(LogLevel.DEBUG, message);
     }
 
@@ -75,7 +75,7 @@ public interface Logger extends StringReceiverNode {
      * @param message The message to log
      * @return A future to wait for completion
      */
-    default CompletableFuture<Void> info(@NotNull String message)  {
+    default @NotNull CompletableFuture<Void> info(@NotNull String message)  {
         return log(LogLevel.INFO, message);
     }
 
@@ -84,7 +84,7 @@ public interface Logger extends StringReceiverNode {
      * @param message The message to log
      * @return A future to wait for completion
      */
-    default CompletableFuture<Void> warn(@NotNull String message)  {
+    default @NotNull CompletableFuture<Void> warn(@NotNull String message)  {
         return log(LogLevel.WARN, message);
     }
 
@@ -93,7 +93,7 @@ public interface Logger extends StringReceiverNode {
      * @param message The message to log
      * @return A future to wait for completion
      */
-    default CompletableFuture<Void> error(@NotNull String message) {
+    default @NotNull CompletableFuture<Void> error(@NotNull String message) {
         return log(LogLevel.ERROR, message);
     }
 
@@ -103,7 +103,7 @@ public interface Logger extends StringReceiverNode {
      * @param args Format arguments for the message string
      * @return A future to wait for completion
      */
-    default CompletableFuture<Void> trace(@NotNull String message, Object... args) {
+    default @NotNull CompletableFuture<Void> trace(@NotNull String message, Object... args) {
         return log(LogLevel.TRACE, message, args);
     }
 
@@ -113,7 +113,7 @@ public interface Logger extends StringReceiverNode {
      * @param args Format arguments for the message string
      * @return A future to wait for completion
      */
-    default CompletableFuture<Void> debug(@NotNull String message, Object... args) {
+    default @NotNull CompletableFuture<Void> debug(@NotNull String message, Object... args) {
         return log(LogLevel.DEBUG, message, args);
     }
 
@@ -123,7 +123,7 @@ public interface Logger extends StringReceiverNode {
      * @param args Format arguments for the message string
      * @return A future to wait for completion
      */
-    default CompletableFuture<Void> info(@NotNull String message, Object... args)  {
+    default @NotNull CompletableFuture<Void> info(@NotNull String message, Object... args)  {
         return log(LogLevel.INFO, message, args);
     }
 
@@ -133,7 +133,7 @@ public interface Logger extends StringReceiverNode {
      * @param args Format arguments for the message string
      * @return A future to wait for completion
      */
-    default CompletableFuture<Void> warn(@NotNull String message, Object... args)  {
+    default @NotNull CompletableFuture<Void> warn(@NotNull String message, Object... args)  {
         return log(LogLevel.WARN, message, args);
     }
 
@@ -143,7 +143,7 @@ public interface Logger extends StringReceiverNode {
      * @param args Format arguments for the message string
      * @return A future to wait for completion
      */
-    default CompletableFuture<Void> error(@NotNull String message, Object... args) {
+    default @NotNull CompletableFuture<Void> error(@NotNull String message, Object... args) {
         return log(LogLevel.ERROR, message, args);
     }
 
@@ -164,5 +164,5 @@ public interface Logger extends StringReceiverNode {
      * @param level The log level to set for the child
      * @return A new Logger instance representing the child
      */
-    @NotNull Logger child(@NotNull String component, LogLevel level);
+    @NotNull Logger child(@NotNull String component, @NotNull LogLevel level);
 }

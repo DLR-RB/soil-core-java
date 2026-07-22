@@ -6,9 +6,11 @@ import java.net.Socket;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import soil.log.Logger;
+import soil.log.OptionalLogger;
 
 /**
  * TCP server exposing each connection as a StreamConnection
@@ -22,8 +24,8 @@ public class TcpSocketServer {
     /** The consumer of new incoming connections */
     private volatile @Nullable Consumer<TcpSocketConnection> connectionListener;
 
-    /// The logger assigned to each new connection
-    private final @Nullable Logger defaultConnectionLogger;
+    /// The logger to use for internal messages
+    private final @NotNull OptionalLogger log = new OptionalLogger();
 
     /**
      * Create a TCP server for connection
@@ -36,11 +38,27 @@ public class TcpSocketServer {
     /**
      * Create a TCP server for connection
      * @param port The local port to use for the server
-     * @param defaultConnectionLogger The logger to use for incoming connections
+     * @param logger The logger to use for internal messages and issues
      */
-    public TcpSocketServer(int port, @Nullable Logger defaultConnectionLogger) {
+    public TcpSocketServer(int port, @Nullable Logger logger) {
         this.requestedPort = port;
-        this.defaultConnectionLogger = defaultConnectionLogger;
+        log.setLogger(logger);
+    }
+
+    /**
+     * Get the current logger
+     * @return The currently used logger
+     */
+    public @Nullable Logger getLogger() {
+        return log.getLogger();
+    }
+
+    /**
+     * Set the logger for internal messages.
+     * @param logger The new logger to use
+     */
+    public void setLogger(@Nullable Logger logger) {
+        log.setLogger(logger);
     }
 
     /**
@@ -92,23 +110,25 @@ public class TcpSocketServer {
         this.connectionListener = consumer;
     }
 
-
     /**
      * Start the server on a virtual thread
      * @return true, if the server was started or is started
      */
     public boolean start() {
         if (isRunning()) {
+            log.info("Server is already running");
             return false;
         }
+        log.info("Starting server on port " + requestedPort);
         try {
             serverSocket = new ServerSocket(requestedPort);
         } catch (IOException e) {
-            //throw new RuntimeException(e);
+            log.error("Failed to start on port " + requestedPort + ": " + e);
             return false;
         }
         running.set(true);
 
+        log.info("Waiting for connections");
         Thread.startVirtualThread(this::waitForConnections);
         return true;
     }
@@ -134,16 +154,22 @@ public class TcpSocketServer {
         while (isRunning() && serverSocket != null) {
             try {
                 Socket socket = serverSocket.accept();
-                TcpSocketConnection connection = new TcpSocketConnection(socket, defaultConnectionLogger);
+                log.info("New connection from " + socket.getInetAddress());
+                TcpSocketConnection connection = new TcpSocketConnection(socket, null);
                 if (this.connectionListener != null) {
                     this.connectionListener.accept(connection);
+                } else {
+                    log.warn("No handler registered for new connection");
                 }
             } catch (IOException e) {
                 if (serverSocket.isClosed()) {
+                    log.warn("Server closed due to error: " + e);
+                    serverSocket = null;
+                    running.set(false);
                     return;
                 }
                 if (isRunning()) {
-                    e.printStackTrace();
+                    log.error("Failed to accept connection: " + e);
                 }
             }
         }
@@ -155,17 +181,21 @@ public class TcpSocketServer {
      */
     public boolean stop() {
         if (!isRunning()) {
+            log.warn("Server is already stopped");
             return true;
         }
         running.set(false);
         if (serverSocket != null) {
             try {
+                log.info("Closing socket");
                 serverSocket.close();
             } catch (IOException e) {
-                //throw new RuntimeException(e);
+                log.warn("Failed to close server socket: " + e);
                 return false;
             }
+            log.info("Socket closed");
         }
+        log.info("Server stopped");
         return true;
     }
 }
