@@ -36,6 +36,10 @@ public interface ProviderNode extends TreeNode {
 
     // MARK: Get
 
+    /**
+     * Check if the current value at this node is null
+     * @return A future returning true, if the value is null
+     */
     default @NotNull CompletableFuture<@Nullable Boolean> isNull() {
         return currentValue().thenApply(value -> {
             if (value == null) {
@@ -58,16 +62,20 @@ public interface ProviderNode extends TreeNode {
         });
     }
 
+    /**
+     * Provide the current sample
+     * @return A future providing the most recent sample at this node
+     */
     default @NotNull CompletableFuture<@Nullable Sample> currentSample() {
         return provider().currentSample(path());
     }
 
     /**
      * Get the value for the node at a specific point in time.
-     *
+     * <br>
      * The closest sample older than or equal to the provided timestamp is returned.
      * @param beforeOrAt The instant for which to get the value of the node.
-     * @return The sample containing the value of the node at the given time.
+     * @return A future providing the sample containing the value of the node at the given time.
      */
     default @NotNull CompletableFuture<@Nullable Sample> sample(@Nullable Instant beforeOrAt) {
         return provider().sample(path(), beforeOrAt);
@@ -75,16 +83,16 @@ public interface ProviderNode extends TreeNode {
 
     /**
      * Get the current values of a path, including sub-paths.
-     * @param depth The maximum depth of the sub-tree to include
-     * @return The specified sub-tree at the current point in time.
+     * @param depth The maximum depth of the subtree to include
+     * @return The specified subtree at the current point in time.
      */
     default @NotNull CompletableFuture<@NotNull SampleTree> currentTree(@Nullable Long depth) {
-        return provider().tree(path(), null, Instant.now(), depth, 1l);
+        return provider().tree(path(), null, Instant.now(), depth, 1L);
     }
 
     /**
      * Get the current values of a path, including all sub-paths.
-     * @return The full sub-tree at the current point in time.
+     * @return The full subtree at the current point in time.
      */
     default @NotNull CompletableFuture<SampleTree> currentTree() {
         return currentTree(null);

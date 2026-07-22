@@ -28,19 +28,19 @@ public class CurrentStateStorage extends Actor implements Storage {
      */
     public CurrentStateStorage() { }
 
-    public CompletableFuture<Void> accept(@NotNull List<Sample> samples, @NotNull Path path) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull List<Sample> samples, @NotNull Path path) {
         return run(() -> {
             root.findOrCreateNode(path).save(samples);
         });
     }
 
-    public CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         return run(() -> {
             root.findOrCreateNode(path).save(tree);
         });
     }
 
-    public CompletableFuture<SampleTree> tree(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
+    public @NotNull CompletableFuture<SampleTree> tree(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
         return run(() -> {
             CurrentSampleTreeNode node = root.existingNode(path);
             if (node == null) {

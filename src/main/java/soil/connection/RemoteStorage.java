@@ -32,6 +32,11 @@ public class RemoteStorage implements MessageReceiver, Storage, Distributor {
     /** The ID counter for requests, incremented for each new request. */
     private final AtomicInteger lastRequestId = new AtomicInteger(0);
 
+    /**
+     * Treat a remote as storage
+     * @param connection The connection to the remote
+     * @param requestTimeout The number of seconds to wait until timeout of requests
+     */
     public RemoteStorage(MessageConnection connection, Duration requestTimeout) {
         this.connection = connection;
         this.requests = new RemoteDataRequests();
@@ -41,6 +46,10 @@ public class RemoteStorage implements MessageReceiver, Storage, Distributor {
         connection.setReceiver(this).join();
     }
 
+    /**
+     * Treat a remote as storage
+     * @param connection The connection to the remote
+     */
     public RemoteStorage(MessageConnection connection) {
         this(connection, Duration.ofSeconds(30));
     }
@@ -95,7 +104,7 @@ public class RemoteStorage implements MessageReceiver, Storage, Distributor {
     // MARK: MessageReceiver
 
     @Override
-    public CompletableFuture<Void> accept(Message message) {
+    public @NotNull CompletableFuture<Void> accept(Message message) {
         if (message.type() == MessageType.DATA) {
             requests.didReceive(message);
         }
@@ -106,17 +115,17 @@ public class RemoteStorage implements MessageReceiver, Storage, Distributor {
     // MARK: Storage
 
     @Override
-    public CompletableFuture<Void> accept(List<Sample> samples, Path path) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull List<Sample> samples, @NotNull Path path) {
         return connection.accept(samples, path);
     }
 
     @Override
-    public CompletableFuture<Void> accept(SampleTree tree, Path path) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         return connection.accept(tree, path);
     }
 
     @Override
-    public CompletableFuture<SampleTree> tree(Path path, Instant start, Instant end, Long depth, Long limitPerNode) {
+    public @NotNull CompletableFuture<SampleTree> tree(@NotNull Path path, Instant start, Instant end, Long depth, Long limitPerNode) {
         long id = nextRequestId();
 
         CompletableFuture<Void> timeoutTask = startRequestTimeout(id);

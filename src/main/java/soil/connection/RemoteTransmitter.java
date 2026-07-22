@@ -71,7 +71,8 @@ public final class RemoteTransmitter implements Receiver, Distributor {
     }
 
     /**
-     * Accessor for the underlying connection (optional utility).
+     * Get the underlying connection.
+     * @return The underlying connection
      */
     public MessageConnection getConnection() {
         return connection;

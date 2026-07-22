@@ -32,7 +32,7 @@ public interface ReceiverNode extends TreeNode {
      * The receiver attached to this node
      * @return The receiver of the data
      * */
-    Receiver receiver();
+    @NotNull Receiver receiver();
 
     // MARK: Set
 

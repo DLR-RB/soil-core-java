@@ -16,8 +16,8 @@ import soil.utils.Actor;
 
 /**
  * Combine messages with ids into trees.
- *
- * TODO: Improve timeout by extending the cancelation time as long as messages are received
+ * <br>
+ * TODO: Improve timeout by extending the cancellation time as long as messages are received
  */
 public final class RemoteDataCollector extends Actor implements MessageReceiver, Distributor {
 
@@ -119,6 +119,7 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver,
 
     /**
      * Check if a batch is active
+     * @param id The id of the batch
      * @return true, if a batch with the id is active
      */
     public boolean hasIncompleteBatch(Long id) {
@@ -131,7 +132,7 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver,
      * @return A future to wait for completion
      */
     @Override
-    public CompletableFuture<Void> accept(Message message) {
+    public @NotNull CompletableFuture<Void> accept(Message message) {
         if (message.type() != MessageType.DATA) {
             return CompletableFuture.completedFuture(null);
         }

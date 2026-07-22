@@ -25,7 +25,7 @@ public class DefaultProviderNode extends DefaultTreeNode implements ProviderNode
     }
 
     @Override
-    public Provider provider() {
+    public @NotNull Provider provider() {
         return provider;
     }
 }

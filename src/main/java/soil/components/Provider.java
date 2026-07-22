@@ -25,10 +25,10 @@ import soil.nodes.provider.typed.StringProviderNode;
 
 /**
  * A component that can provide values.
- *
+ * <br>
  * The term `provider` was chosen to emphasize the fact that this type of component does not
  * send values by itself, but makes data available when requested.
- *
+ * <br>
  * - Note: In other contexts, a provider may also be called a data source, sender, producer, publisher, transmitter, or writer.
  */
 public interface Provider {
@@ -47,20 +47,20 @@ public interface Provider {
 
     /**
      * Get the values of a path at a specific point in time, including sub-paths.
-     * @param path The path of the sub-tree root
+     * @param path The path of the subtree root
      * @param beforeOrAt The point in time of interest (null indicates end of time)
-     * @param depth The maximum depth of the sub-tree
-     * @return The full sub-tree at the path with the samples that were most recent at the specified time.
+     * @param depth The maximum depth of the subtree
+     * @return The full subtree at the path with the samples that were most recent at the specified time.
      */
     default @NotNull CompletableFuture<@NotNull SampleTree> tree(@NotNull Path path, @Nullable Instant beforeOrAt, @Nullable Long depth) {
-        return tree(path, null, beforeOrAt, depth,1l);
+        return tree(path, null, beforeOrAt, depth, 1L);
     }
 
     /**
      * Get the values of a tree at a point in time.
-     * @param path The path of the sub-tree root
+     * @param path The path of the subtree root
      * @param beforeOrAt The point in time of interest (null indicates end of time)
-     * @return The full sub-tree at the path with the samples that were most recent at the specified time.
+     * @return The full subtree at the path with the samples that were most recent at the specified time.
      */
     default @NotNull CompletableFuture<@NotNull SampleTree> tree(@NotNull Path path, @Nullable Instant beforeOrAt) {
         return tree(path, beforeOrAt, null);
@@ -68,7 +68,7 @@ public interface Provider {
 
     /**
      * Provides the values in a date range for a path.
-     *
+     * <br>
      * The sort order of the result is:
      * - ascending, if `end = nil`
      * - descending, if `end != nil` and `start = nil`
@@ -87,7 +87,7 @@ public interface Provider {
         @Nullable Instant end,
         @Nullable Long limit
     ) {
-        return tree(path, start, end, 0l, limit)
+        return tree(path, start, end, 0L, limit)
             .thenApply(SampleTree::samples);
     }
 
@@ -102,7 +102,7 @@ public interface Provider {
 
     /**
      * Provides the values in a date range for a path.
-     *
+     * <br>
      * The sort order of the result is:
      * - ascending, if `end = nil`
      * - descending, if `end != nil` and `start = nil`
@@ -120,14 +120,14 @@ public interface Provider {
 
     /**
      * Get the value for a path at a specific point in time.
-     *
+     * <br>
      * The closest sample older than or equal to the provided timestamp is returned.
      * @param path The path of the sample
      * @param beforeOrAt The instant for which to get the value at the path.
      * @return The sample containing the value of the path at the given time.
      */
     default @NotNull CompletableFuture<@Nullable Sample> sample(@NotNull Path path, @Nullable Instant beforeOrAt) {
-        return tree(path, null, beforeOrAt, 0l, 1l).thenApply(tree -> {
+        return tree(path, null, beforeOrAt, 0L, 1L).thenApply(tree -> {
             List<Sample> samples = tree.samples();
             return samples.isEmpty() ? null : samples.getFirst();
         });
@@ -144,18 +144,18 @@ public interface Provider {
 
     /**
      * Get the current values of a path, including sub-paths.
-     * @param path The path of the sub-tree root
-     * @param depth The maximum depth of the sub-tree to include
-     * @return The specified sub-tree at the current point in time.
+     * @param path The path of the subtree root
+     * @param depth The maximum depth of the subtree to include
+     * @return The specified subtree at the current point in time.
      */
     default @NotNull CompletableFuture<@NotNull SampleTree> currentTree(@NotNull Path path, @Nullable Long depth) {
-        return tree(path, null, Instant.now(), depth, 1l);
+        return tree(path, null, Instant.now(), depth, 1L);
     }
 
     /**
      * Get the current values of a path, including all sub-paths.
      * @param path The path for which to get the tree.
-     * @return The full sub-tree at the current point in time.
+     * @return The full subtree at the current point in time.
      */
     default @NotNull CompletableFuture<@NotNull SampleTree> currentTree(@NotNull Path path) {
         return currentTree(path, null);

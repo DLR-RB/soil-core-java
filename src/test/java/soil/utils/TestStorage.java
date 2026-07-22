@@ -36,7 +36,7 @@ public class TestStorage implements Storage {
      * @return a SampleTree
      */
     @Override
-    public CompletableFuture<SampleTree> tree(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
+    public @NotNull CompletableFuture<SampleTree> tree(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
         return wrapped.tree(path, start, end, depth, limitPerNode).thenApply(result -> {
             didRead.set(true);
             return result;
@@ -44,7 +44,7 @@ public class TestStorage implements Storage {
     }
 
     @Override
-    public CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         return wrapped.accept(tree, path).thenRun(() -> {
             didWrite.set(true);
         });

@@ -77,7 +77,7 @@ public class DecodedStream extends Actor implements StreamReceiver, FrameConnect
     // MARK: StreamReceiver
 
     @Override
-    public void accept(byte[] bytes) {
+    public void accept(byte @NotNull [] bytes) {
         run(() -> {
             List<byte[]> messages;
             try {

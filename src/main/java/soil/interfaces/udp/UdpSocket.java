@@ -1,4 +1,4 @@
-package soil.messaging.udp;
+package soil.interfaces.udp;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -87,7 +87,7 @@ public class UdpSocket implements AutoCloseable {
      * Register a consumer of incoming connections
      * @param consumer The new consumer of incoming connections
      */
-    public void onConnection(@Nullable  Consumer<UdpConnection> consumer) {
+    public void onConnection(@Nullable Consumer<UdpConnection> consumer) {
         this.connectionListener = consumer;
     }
 

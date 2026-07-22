@@ -122,7 +122,10 @@ public final class RemoteDataRequests implements Distributor {
         return true;
     }
 
-    /** The number of currently active requests */
+    /**
+     * The number of currently active requests
+     * @return The number of active requests
+     */
     public int numberOfRequests() {
         return activeRequests.size();
     }

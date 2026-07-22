@@ -1,4 +1,4 @@
-package soil.messaging.udp;
+package soil.interfaces.udp;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;

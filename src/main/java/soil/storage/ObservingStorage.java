@@ -24,10 +24,19 @@ public final class ObservingStorage implements ObservableStorage {
 
     private final boolean limitReceptionToSubscription;
 
+    /**
+     * Observe a storage
+     * @param storage The storage to observe
+     */
     public ObservingStorage(Storage storage) {
         this(storage, true);
     }
 
+    /**
+     * Observe a storage
+     * @param storage The storage to observe
+     * @param limitReceptionToSubscription Indicate if only subscribed data should be received
+     */
     public ObservingStorage(Storage storage, boolean limitReceptionToSubscription) {
         this.storage = storage;
         subscription = new StorageSubscription(null);
@@ -59,7 +68,7 @@ public final class ObservingStorage implements ObservableStorage {
      * Include a path in the subscription.
      *
      * @param path the path to include
-     * @param depth the depth of the inclusion; null indicates the full sub-tree
+     * @param depth the depth of the inclusion; null indicates the full subtree
      * @return a request handle that can be used to wait until inclusion is complete
      */
     @Override
@@ -71,7 +80,7 @@ public final class ObservingStorage implements ObservableStorage {
      * Exclude a path from the subscription.
      *
      * @param path the path to exclude
-     * @param depth the depth of the exclusion; null indicates the full sub-tree
+     * @param depth the depth of the exclusion; null indicates the full subtree
      * @return a request handle that can be used to wait until exclusion is complete
      */
     @Override
@@ -121,7 +130,7 @@ public final class ObservingStorage implements ObservableStorage {
      * @return A future to wait for the storage of the data.
      */
     @Override
-    public CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         // First store the new data, then distribute it to the subscriptions
         return storage.accept(tree, path).thenCompose(v -> forwardToReceiver(tree, path));
     }
@@ -151,7 +160,7 @@ public final class ObservingStorage implements ObservableStorage {
      * @return The requested tree
      */
     @Override
-    public CompletableFuture<SampleTree> tree(Path path, Instant start, Instant end, Long depth, Long limitPerNode) {
+    public @NotNull CompletableFuture<SampleTree> tree(@NotNull Path path, Instant start, Instant end, Long depth, Long limitPerNode) {
         return storage.tree(path, start, end, depth, limitPerNode);
     }
 
@@ -164,7 +173,7 @@ public final class ObservingStorage implements ObservableStorage {
      * @return A future that can be awaited for completion.
      */
     @Override
-    public CompletableFuture<Void> delete(Path path, Instant start, Instant end, Long depth) {
+    public @NotNull CompletableFuture<Void> delete(@NotNull Path path, Instant start, Instant end, Long depth) {
         return storage.delete(path, start, end, depth);
     }
 }

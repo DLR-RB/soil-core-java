@@ -28,9 +28,9 @@ import soil.nodes.receiver.typed.StringReceiverNode;
 
 /**
  * A component that can receive values.
- *
+ * <br>
  * The name `Receiver` was chosen to indicate that data from other components can be received, without necessarily being requested.
- *
+ * <br>
  * Similar, but rejected terms include:
  * - Sink: Vaguely implies that data is consumed, but it may also be retransmitted or stored.
  * - Consumer: Implies that data is processed, but it may just be stored or forwarded
@@ -51,7 +51,7 @@ public interface Receiver {
 
     /**
      * Receive samples for a path.
-     *
+     * <br>
      * The default implementation creates a SampleTree and calls `accept(SampleTree, Path)`.
      *
      * @param samples the samples to store
@@ -238,6 +238,15 @@ public interface Receiver {
         return new DefaultLogger(Path.of(path), this, level);
     }
 
+    /**
+     * Create a logger that forwards log entries to the receiver as strings.
+     * <br>
+     * The log entries for the different levels are saved on sub-paths of the provided path,
+     * with the node name equal to the log level string.
+     * @param level The log level
+     * @param path The path under which the logs should be saved
+     * @return The logger for the path
+     */
     default @NotNull Logger logger(@NotNull LogLevel level, @NotNull Path path) {
         return new DefaultLogger(path, this, level);
     }

@@ -9,7 +9,7 @@ public interface StreamReceiver {
 
     /**
      * Process received bytes from the stream.
-     *
+     * <br>
      * Each call to this function can contain an arbitrary number of bytes.
      *
      * @param bytes The received bytes to process

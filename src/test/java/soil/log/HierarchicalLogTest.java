@@ -40,7 +40,7 @@ class LogStorage implements Storage {
     }
 
     @Override
-    public CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         return CompletableFuture.runAsync(() -> {
             // Insert samples at this node
             if (!tree.samples().isEmpty()) {

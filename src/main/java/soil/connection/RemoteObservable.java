@@ -26,12 +26,16 @@ public final class RemoteObservable implements MessageReceiver, Observable {
     /** The receiver of remote data */
     private @Nullable Receiver receiver;
 
+    /**
+     * Treat a connected remote as observable
+     * @param connection The message connection that hosts the observable
+     */
     public RemoteObservable(@NotNull MessageConnection connection) {
         this(connection, true);
     }
 
     /**
-     *
+     * Treat a connected remote as observable
      * @param connection The message connection that hosts the observable
      * @param limitReceptionToSubscription Indicate if only received data matching subscriptions should be forwarded to the receiver.
      */
@@ -76,7 +80,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
      * @param receiver the receiver of data matching the subscription
      */
     @Override
-    public CompletableFuture<Void> setReceiver(@Nullable Receiver receiver) {
+    public @NotNull CompletableFuture<Void> setReceiver(@Nullable Receiver receiver) {
         this.receiver = receiver;
         return CompletableFuture.completedFuture(null);
     }

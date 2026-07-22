@@ -2,6 +2,7 @@ package soil.subscriptions;
 
 import java.util.*;
 
+import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import soil.data.Path;
@@ -10,7 +11,7 @@ import soil.data.SampleTree;
 
 /**
  * A class to manage a single subscription.
- *
+ * <br>
  * Data is organized in a tree of nodes, each storing inclusions and exclusions.
  */
 public final class SubscriptionTree {
@@ -31,17 +32,26 @@ public final class SubscriptionTree {
 
     // MARK: Properties
 
-    /** Indicate if any rules are present */
+    /**
+     * Indicate if any rules are present
+     * @return true, if at least one rule is stored at the root of this tree
+     */
     public boolean hasRules() {
         return !inclusions.isEmpty() || !exclusions.isEmpty();
     }
 
-    /** The number of rules at this node */
+    /**
+     * The number of rules at this node
+     * @return The sum of inclusions and exclusions at the root
+     */
     public int numberOfRules() {
         return inclusions.size() + exclusions.size();
     }
 
-    /** The total number of rules for all nodes in this tree */
+    /**
+     * The total number of rules for all nodes in this tree
+     * @return The number of inclusions and exclusions in the full tree
+     */
     public int totalNumberOfRules() {
         int total = numberOfRules();
         for (SubscriptionTree child : children.values()) {
@@ -67,12 +77,16 @@ public final class SubscriptionTree {
     /**
      Indicate if the node does not contain a subscription or children
      - Note: This function does not check if child nodes are empty
+     @return true, if there are no rules and no children
      */
     public boolean isEmpty() {
         return !hasRules() && children.isEmpty();
     }
 
-    /** The total number of nodes contained in this tree */
+    /**
+     * The total number of nodes contained in this tree
+     * @return The total number of nodes in this tree, including the root
+     */
     public int numberOfNodes() {
         int total = 1; // count self
         for (SubscriptionTree child : children.values()) {
@@ -83,14 +97,29 @@ public final class SubscriptionTree {
 
     // MARK: Root Interface
 
+    /**
+     * Add an inclusion rule for a path
+     * @param path The path of the node
+     * @param depth The number of levels to include
+     */
     public void include(Path path, Long depth) {
         findOrCreateNode(path).include(depth);
     }
 
+    /**
+     * Add an exclusion rule for a path
+     * @param path The path of the node
+     * @param depth The number of levels to exclude
+     */
     public void exclude(Path path, Long depth) {
         findOrCreateNode(path).exclude(depth);
     }
 
+    /**
+     * Delete rules at a path
+     * @param path The path at which to delete rules
+     * @param depth The number of levels below that path to delete as well
+     */
     public void deleteRulesAt(Path path, Long depth) {
         List<SubscriptionTree> nodes = existingNodes(path);
         if (nodes.size() != path.size() + 1) {
@@ -108,12 +137,19 @@ public final class SubscriptionTree {
         }
     }
 
+    /**
+     * Delete all rules in the tree
+     */
     public void deleteAllRules() {
-        deleteRulesAt(new Path(), null);
+        deleteRules(null);
     }
 
     // MARK: Subscription Modifications
 
+    /**
+     * Add an include rule for this node
+     * @param depth The number of levels below this node to include
+     */
     public void include(Long depth) {
         if (!inclusions.contains(depth)) {
             exclusions.remove(depth);
@@ -121,6 +157,10 @@ public final class SubscriptionTree {
         }
     }
 
+    /**
+     * Add an exclude rule for this node
+     * @param depth The number of levels below this node to exclude
+     */
     public void exclude(Long depth) {
         if (!exclusions.contains(depth)) {
             inclusions.remove(depth);
@@ -128,6 +168,10 @@ public final class SubscriptionTree {
         }
     }
 
+    /**
+     * Delete all rules at this node
+     * @param depth The number of levels below this node to delete as well
+     */
     public void deleteRules(Long depth) {
         inclusions.clear();
         exclusions.clear();
@@ -184,7 +228,7 @@ public final class SubscriptionTree {
      if either the current node as a suitable rule, or if a parent node matches.
      The children are included if their subscriptions match, which also consider the rules of this node.
      */
-    public @Nullable SampleTree reduce(SampleTree tree) {
+    public @Nullable SampleTree reduce(@NotNull SampleTree tree) {
         return reduce(tree, Collections.emptyList());
     }
 
@@ -198,7 +242,7 @@ public final class SubscriptionTree {
      if either the current node as a suitable rule, or if a parent node matches.
      The children are included if their subscriptions match, which also consider the rules of this node.
      */
-    public @Nullable SampleTree reduce(SampleTree tree, List<SubscriptionTree> parents) {
+    public @Nullable SampleTree reduce(@NotNull SampleTree tree, List<SubscriptionTree> parents) {
         // Precompute child information
         boolean childrenAreSubscribed = isSubscribed(parents, 1);
         List<SubscriptionTree> childParents = new ArrayList<>(parents);
@@ -241,7 +285,7 @@ public final class SubscriptionTree {
     private boolean isSubscribed(List<SubscriptionTree> parentNodes, int depth) {
         Boolean isIncl = isIncluded(depth);
         if (isIncl != null) {
-            return isIncl.booleanValue();
+            return isIncl;
         }
         if (parentNodes.isEmpty()) {
             // No parent nodes, so not included
@@ -251,6 +295,11 @@ public final class SubscriptionTree {
         return parent.isSubscribed(parentNodes.subList(0, parentNodes.size() - 1), depth + 1);
     }
 
+    /**
+     * Check if a specific path is covered by the subscription rules
+     * @param path The path of interest
+     * @return true, if the subscription rules cover this path
+     */
     public boolean isSubscribed(Path path) {
         List<SubscriptionTree> nodes = existingNodes(path);
         for (int level = nodes.size() - 1; level >= 0; level -= 1) {
@@ -290,14 +339,12 @@ public final class SubscriptionTree {
             return true; // No exclusion found, so included
         }
         Optional<Long> inclusionValue = inclusion.get();
-        if (inclusionValue == null) {
+        if (inclusionValue.isEmpty()) {
             return false; // Infinite inclusion is overwritten by any exclusion
         }
         Optional<Long> exclusionValue = exclusion.get();
-        if (exclusionValue == null) {
-            return true; // Any non-infinite inclusion is smaller than an infinite exclusion
-        }
-        return inclusionValue.get().longValue() < exclusionValue.get().longValue();
+        // Any non-infinite inclusion is smaller than an infinite exclusion
+        return exclusionValue.map(aLong -> inclusionValue.get() < aLong).orElse(true);
     }
 
     // MARK: Tree Helpers
@@ -328,7 +375,7 @@ public final class SubscriptionTree {
 
     private void insertIntoSorted(List<Long> list, Long value) {
         if (value == null) {
-            list.add(0, null); // treat null as smallest
+            list.addFirst(null); // treat null as smallest
             return;
         }
         int index = 0;
@@ -347,30 +394,59 @@ public final class SubscriptionTree {
         return "Tree(" + numberOfNodes() + " nodes, " + totalNumberOfRules() + " rules)";
     }
 
-    public List<String> described(String indent) {
-        List<String> lines = new ArrayList<>();
+    /**
+     * Describe the full content of the tree
+     * @return A string with the description
+     */
+    public String fullDescription() {
+        StringBuilder builder = new StringBuilder();
+        describe(builder, "");
+        return builder.toString();
+    }
+
+    /**
+     * Describe the contents of the tree
+     * @param builder The string builder to store the description
+     * @param indent The current indent of the tree
+     */
+    private void describe(StringBuilder builder, String indent) {
+        String newIndent = indent + "  ";
         if (hasRules()) {
-            lines.add("rules");
-            for (Long depth : inclusions) {
-                lines.add("- include(" + (depth == null ? "null" : depth) + ")");
+            builder.append(indent);
+            builder.append("rules: \n");
+            if (!inclusions.isEmpty()) {
+                builder.append(newIndent);
+                builder.append("+ ");
+                builder.append(inclusions);
             }
-            for (Long depth : exclusions) {
-                lines.add("- exclude(" + (depth == null ? "null" : depth) + ")");
+            if (!exclusions.isEmpty()) {
+                for (Long depth : exclusions) {
+                    builder.append(newIndent);
+                    builder.append("- ");
+                    builder.append(exclusions);
+                }
             }
         }
         if (!children.isEmpty()) {
-            lines.add("children");
+            builder.append(indent);
+            builder.append("children:\n");
             List<String> sortedKeys = new ArrayList<>(children.keySet());
             Collections.sort(sortedKeys);
-            for (String key : sortedKeys) {
-                SubscriptionTree child = children.get(key);
-                lines.add(indent + key);
-                lines.addAll(child.described(indent + indent));
+            String childIndent = newIndent + "  ";
+            for (String name : sortedKeys) {
+                builder.append(newIndent);
+                builder.append(name);
+                SubscriptionTree child = children.get(name);
+                child.describe(builder, childIndent);
             }
         }
-        return lines;
     }
 
+    /**
+     * Create a child with a name
+     * @param name The name of the child
+     * @return The created child, added to the tree
+     */
     public SubscriptionTree createChild(String name) {
         SubscriptionTree child = new SubscriptionTree();
         children.put(name, child);

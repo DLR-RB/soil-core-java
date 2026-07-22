@@ -25,7 +25,7 @@ public class DefaultReceiverNode extends DefaultTreeNode implements ReceiverNode
     }
 
     @Override
-    public Receiver receiver() {
+    public @NotNull Receiver receiver() {
         return receiver;
     }
 }

@@ -11,10 +11,10 @@ import soil.data.SubTree;
 
 /**
  * A component that tracks and responds to subscription requests.
- *
+ * <br>
  * The name "Observable" indicates that changes to the component's data
  * can be monitored using subscription rules.
- *
+ * <br>
  * Rejected terms:
  * - Broker: implies negotiating data transfer
  * - Dispatcher: implies scheduling
@@ -27,7 +27,7 @@ public interface Observable extends Distributor {
      * Include a path in the subscription.
      *
      * @param path the path to include
-     * @param depth the depth of the inclusion; null indicates the full sub-tree
+     * @param depth the depth of the inclusion; null indicates the full subtree
      * @return a request handle that can be used to wait until inclusion is complete
      */
     @NotNull CompletableFuture<Void> subscribe(@NotNull Path path, @Nullable Long depth);
@@ -36,7 +36,7 @@ public interface Observable extends Distributor {
      * Exclude a path from the subscription.
      *
      * @param path the path to exclude
-     * @param depth the depth of the exclusion; null indicates the full sub-tree
+     * @param depth the depth of the exclusion; null indicates the full subtree
      * @return a request handle that can be used to wait until exclusion is complete
      */
     @NotNull CompletableFuture<Void> unsubscribe(@NotNull Path path, @Nullable Long depth);
@@ -69,6 +69,7 @@ public interface Observable extends Distributor {
      * Forward the tree and path if it matches the subscription rules.
      * @param tree The tree to distribute
      * @param path The path of the tree
+     * @return A future to wait for completion
      */
     default @NotNull CompletableFuture<Void> distribute(SampleTree tree, Path path) {
         // Get the receiver of the subscription data
@@ -117,7 +118,7 @@ public interface Observable extends Distributor {
     /**
      * Subscribe to the full tree up to a given depth.
      *
-     * @param depth the depth of the inclusion; null indicates the full sub-tree
+     * @param depth the depth of the inclusion; null indicates the full subtree
      * @return a request handle that can be used to wait until inclusion is complete
      */
     default @NotNull CompletableFuture<Void> subscribe(@Nullable Long depth) {
@@ -126,9 +127,9 @@ public interface Observable extends Distributor {
 
     /**
      * Exclude the full tree from the subscriptions.
-     *
+     * <br>
      * Note that inclusion rules below the root node will remain active and take priority.
-     * Use `deleteRules()` to remove subcription rules.
+     * Use `deleteRules()` to remove subscription rules.
      *
      * @return a request handle that can be used to wait until exclusion is complete
      */
@@ -149,7 +150,7 @@ public interface Observable extends Distributor {
     /**
      * Exclude a number of levels below the root from the subscription.
      *
-     * @param depth the depth of the exclusion; null indicates the full sub-tree
+     * @param depth the depth of the exclusion; null indicates the full subtree
      * @return a request handle that can be used to wait until exclusion is complete
      */
     default @NotNull CompletableFuture<Void> unsubscribe(@Nullable Long depth) {

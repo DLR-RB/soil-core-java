@@ -22,8 +22,27 @@ public class PrintReceiver implements Receiver {
 
     private final DateTimeFormatter formatter;
 
+    /**
+     * Create a receiver that prints to stdout using a European date format
+     */
     public PrintReceiver() {
-        formatter = DateTimeFormatter.ofPattern("HH:mm:ss dd.MM.yyyy");
+        this("HH:mm:ss dd.MM.yyyy");
+    }
+
+    /**
+     * Create a print receiver with a custom date format
+     * @param formatter The formatter to use for timestamps
+     */
+    public PrintReceiver(DateTimeFormatter formatter) {
+        this.formatter = formatter;
+    }
+
+    /**
+     * Create a print receiver with a custom date format
+     * @param dateFormat The string format to provide to the DateTimeFormatter
+     */
+    public PrintReceiver(String dateFormat) {
+        this(DateTimeFormatter.ofPattern(dateFormat));
     }
 
     @Override

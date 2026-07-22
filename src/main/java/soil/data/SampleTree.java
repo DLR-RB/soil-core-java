@@ -118,7 +118,10 @@ public record SampleTree(
         return children.values().stream().allMatch(SampleTree::isEmpty);
     }
 
-    /** Returns an empty tree (no samples, no children). */
+    /**
+     * Returns an empty tree (no samples, no children).
+     * @return An empty tree
+     */
     public static SampleTree empty() {
         return new SampleTree();
     }
@@ -138,21 +141,19 @@ public record SampleTree(
     }
 
     /**
-     The most recent sample at the top node of this tree
-     - Note: If the samples contain future values, then those will be returned as well
+     * The most recent sample at the top node of this tree
+     * - Note: If the samples contain future values, then those will be returned as well
+     * @return The most recent sample
      */
     public @Nullable Sample newestSample() {
-        Optional<Sample> newest = samples.stream().max(Comparator.naturalOrder());
-        if (newest.isEmpty()) {
-            return null;
-        }
-        return newest.get();
+        return samples.stream().max(Comparator.naturalOrder()).orElse(null);
     }
 
     /**
-     The sample at this node with the closest timestamp before the current time.
-
-     If samples exist without a timestamp set, then the first one is returned
+     * The sample at this node with the closest timestamp before the current time.
+     * <br>
+     * If samples exist without a timestamp set, then the first one is returned
+     * @return The newest sample closest to the current time
      */
     public @Nullable Sample currentSample() {
         Instant now = Instant.now();
@@ -181,9 +182,10 @@ public record SampleTree(
     }
 
     /**
-     The value of the sample at this node with the closest timestamp before the current time.
-
-     If samples exist without a timestamp set, then the value of the first match is returned
+     * The value of the sample at this node with the closest timestamp before the current time.
+     * <br>
+     * If samples exist without a timestamp set, then the value of the first match is returned
+     * @return The value of the current sample
      */
     public @Nullable Value currentValue() {
         Sample current = currentSample();
@@ -194,8 +196,9 @@ public record SampleTree(
     }
 
     /**
-     Compute the path of the first node in the tree that has samples or more than one child,
-     and return this path and the sub-tree at this node.
+     * Compute the path of the first node in the tree that has samples or more than one child,
+     * and return this path and the subtree at this node.
+     * @return The tree and path that compose this tree
      */
     public @NotNull SubTree containedTree() {
         Path path = Path.empty();
@@ -217,10 +220,10 @@ public record SampleTree(
         if (this == obj) {
             return true;
         }
-        if (!(obj instanceof SampleTree other)) {
+        if (!(obj instanceof SampleTree(List<Sample> otherSamples, Map<String, SampleTree> otherChildren))) {
             return false;
         }
-        return samples.equals(other.samples) && children.equals(other.children);
+        return samples.equals(otherSamples) && children.equals(otherChildren);
     }
 
     @Override
@@ -229,17 +232,21 @@ public record SampleTree(
     }
 
     @Override
-    public String toString() {
+    public @NotNull String toString() {
         return "Tree(" + contentDescription() + ")";
     }
 
+    /**
+     * Describe the tree briefly
+     * @return A string with the number of samples and children
+     */
     public String contentDescription() {
         String result = "";
         if (!samples.isEmpty()) {
             result += samples.size() + " samples";
         }
         if (!children.isEmpty()) {
-            if (!"".equals(result)) {
+            if (!result.isEmpty()) {
                 result += ", ";
             }
             result += children.size() + " children";
@@ -247,6 +254,10 @@ public record SampleTree(
         return result;
     }
 
+    /**
+     * Create a full description of the tree contents
+     * @return A string describing the tree
+     */
     public String fullContentDescription() {
         StringBuilder builder = new StringBuilder();
         builder.append("Tree:\n");

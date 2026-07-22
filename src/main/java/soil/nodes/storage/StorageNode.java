@@ -24,19 +24,30 @@ import soil.nodes.storage.typed.IntStorageNode;
 import soil.nodes.storage.typed.PathStorageNode;
 import soil.nodes.storage.typed.StringStorageNode;
 
+/**
+ * A node that provides storage
+ */
 public interface StorageNode extends ProviderNode, ReceiverNode {
 
     /**
      * The storage to which this node belongs
      * @return The underlying storage
      */
-    Storage storage();
+    @NotNull Storage storage();
 
-    default Receiver receiver() {
+    /**
+     * Get the receiver of the node
+     * @return The current receiver
+     */
+    default @NotNull Receiver receiver() {
         return storage();
     }
 
-    default Provider provider() {
+    /**
+     * Get the provider of the node
+     * @return The current provider
+     */
+    default @NotNull Provider provider() {
         return storage();
     }
 
@@ -45,7 +56,7 @@ public interface StorageNode extends ProviderNode, ReceiverNode {
      * @param name The name of the child.
      * @return The node representing the child.
      */
-    default StorageNode child(String name) {
+    default @NotNull StorageNode child(@NotNull String name) {
         return new DefaultStorageNode(storage(), path().appending(name));
     }
 
@@ -86,7 +97,7 @@ public interface StorageNode extends ProviderNode, ReceiverNode {
      * @param name The name of the child
      * @return The integer node
      */
-    default IntStorageNode intChild(@NotNull String name) {
+    default @NotNull IntStorageNode intChild(@NotNull String name) {
         return new DefaultIntStorageNode(storage(), path().appending(name));
     }
 
@@ -95,7 +106,7 @@ public interface StorageNode extends ProviderNode, ReceiverNode {
      * @param name The name of the child
      * @return The double node
      */
-    default DoubleStorageNode doubleChild(@NotNull String name) {
+    default @NotNull DoubleStorageNode doubleChild(@NotNull String name) {
         return new DefaultDoubleStorageNode(storage(), path().appending(name));
     }
 
@@ -104,7 +115,7 @@ public interface StorageNode extends ProviderNode, ReceiverNode {
      * @param name The name of the child
      * @return The string node
      */
-    default StringStorageNode stringChild(@NotNull String name) {
+    default @NotNull StringStorageNode stringChild(@NotNull String name) {
         return new DefaultStringStorageNode(storage(), path().appending(name));
     }
 
@@ -122,7 +133,7 @@ public interface StorageNode extends ProviderNode, ReceiverNode {
      * @param name The name of the child
      * @return The path node
      */
-    default PathStorageNode pathChild(@NotNull String name) {
+    default @NotNull PathStorageNode pathChild(@NotNull String name) {
         return new DefaultPathStorageNode(storage(), path().appending(name));
     }
 }

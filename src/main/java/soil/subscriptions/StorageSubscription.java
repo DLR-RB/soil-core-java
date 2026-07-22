@@ -20,7 +20,11 @@ public final class StorageSubscription implements Observable {
     /** Root of the subscription tree */
     private final SubscriptionTree root = new SubscriptionTree();
 
-    public StorageSubscription(Receiver receiver) {
+    /**
+     * Create an empty subscription
+     * @param receiver The receiver of matching data
+     */
+    public StorageSubscription(@Nullable Receiver receiver) {
         this.receiver = receiver;
     }
 
@@ -39,7 +43,7 @@ public final class StorageSubscription implements Observable {
      * @return The receiver, if set
      */
     @Override
-    public CompletableFuture<@Nullable Receiver> getReceiver() {
+    public @NotNull CompletableFuture<@Nullable Receiver> getReceiver() {
         return CompletableFuture.completedFuture(receiver);
     }
 
@@ -51,7 +55,7 @@ public final class StorageSubscription implements Observable {
      * @return a request handle that can be used to wait until inclusion is complete
      */
     @Override
-    public CompletableFuture<Void> subscribe(Path path, Long depth) {
+    public @NotNull CompletableFuture<Void> subscribe(@NotNull Path path, Long depth) {
         root.include(path, depth);
         return CompletableFuture.completedFuture(null);
     }
@@ -64,7 +68,7 @@ public final class StorageSubscription implements Observable {
      * @return a request handle that can be used to wait until exclusion is complete
      */
     @Override
-    public CompletableFuture<Void> unsubscribe(Path path, Long depth) {
+    public @NotNull CompletableFuture<Void> unsubscribe(@NotNull Path path, Long depth) {
         root.exclude(path, depth);
         return CompletableFuture.completedFuture(null);
     }
@@ -77,7 +81,7 @@ public final class StorageSubscription implements Observable {
      * @return a request handle that can be used to wait until the deletion is complete
      */
     @Override
-    public CompletableFuture<Void> deleteRules(Path path, Long depth) {
+    public @NotNull CompletableFuture<Void> deleteRules(@NotNull Path path, Long depth) {
         root.deleteRulesAt(path, depth);
         return CompletableFuture.completedFuture(null);
     }

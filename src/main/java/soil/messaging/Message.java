@@ -45,9 +45,9 @@ public record Message(
 
     /**
      * Get the children of the node at the message path
-     * @return The children of the message ndoe
+     * @return The children of the message node
      */
-    public @Nullable Map<String, SampleTree> children() {
+    public @NotNull Map<String, SampleTree> children() {
         return tree.children();
     }
 
@@ -60,7 +60,7 @@ public record Message(
         if (samples.size() != 1) {
             return null;
         }
-        return samples.get(0);
+        return samples.getFirst();
     }
 
     /**
@@ -72,9 +72,9 @@ public record Message(
     }
 
     @Override
-    public String toString() {
+    public @NotNull String toString() {
         String result = type + "(path: " + path;
-        if (tree != null) {
+        if (!tree.isEmpty()) {
             result += ", tree: " + tree.contentDescription();
         }
         if (count != null) {
@@ -96,7 +96,7 @@ public record Message(
 
     /**
      * Create an empty acknowledgement message.
-     *
+     * <br>
      * The message type is set to DATA.
      *
      * @param request   The id of the original request
@@ -307,6 +307,11 @@ public record Message(
         );
     }
 
+    /**
+     * Create a deletion request for all data at a path, including sub-paths
+     * @param path The path to delete
+     * @return The message with the data set
+     */
     public static Message delete(@NotNull Path path) {
         return delete(path, null, null, null, null);
     }

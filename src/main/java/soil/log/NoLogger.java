@@ -39,16 +39,16 @@ public class NoLogger implements Logger, Receiver {
 
     /**
      * Get a logger that does nothing.
-     *
+     * <br>
      * The method returns the singleton instance of the logger.
-     * @return
+     * @return An instance that discards all logs
      */
     public static NoLogger get() {
         return Holder.INSTANCE;
     }
 
     @Override
-    public Receiver receiver() {
+    public @NotNull Receiver receiver() {
         // The logger is also a fake receiver, to get and ignore log messages.
         return this;
     }

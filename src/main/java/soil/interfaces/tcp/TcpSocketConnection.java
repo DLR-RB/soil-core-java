@@ -1,4 +1,4 @@
-package soil.socket;
+package soil.interfaces.tcp;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -18,7 +18,10 @@ import soil.stream.StreamConnection;
 import soil.stream.StreamReceiver;
 import soil.utils.Actor;
 
-public class SocketStreamConnection extends Actor implements StreamConnection {
+/**
+ * A connection over a TCP socket
+ */
+public class TcpSocketConnection extends Actor implements StreamConnection {
 
     /** A unique identifier to identify the connection */
     private final long uniqueId;
@@ -42,13 +45,13 @@ public class SocketStreamConnection extends Actor implements StreamConnection {
     private @Nullable Runnable _onClose;
 
     /** The logger to use for internal errors */
-    private @Nullable Logger log;
+    private @NotNull Logger log;
 
     /**
      * Encapsulate a socket in a connection.
      * @param socket The socket to wrap.
      */
-    SocketStreamConnection(Socket socket) {
+    TcpSocketConnection(Socket socket) {
         this(socket, null);
     }
 
@@ -57,10 +60,10 @@ public class SocketStreamConnection extends Actor implements StreamConnection {
      * @param socket The socket to wrap.
      * @param logger The logger to use for internal errors
      */
-    SocketStreamConnection(Socket socket, @Nullable Logger logger) {
+    TcpSocketConnection(Socket socket, @Nullable Logger logger) {
         this.uniqueId = ThreadLocalRandom.current().nextLong();
         // Use a fake logger if none is provided
-        if (log == null) {
+        if (logger == null) {
             this.log = NoLogger.get();
         } else {
             this.log = logger;
@@ -93,7 +96,7 @@ public class SocketStreamConnection extends Actor implements StreamConnection {
      *         Note: Does not guarantee delivery, only that the bytes handled.
      */
     @Override
-    public CompletableFuture<Void> send(byte[] bytes) {
+    public @NotNull CompletableFuture<Void> send(byte @NotNull [] bytes) {
         if (!isOpen()) {
             log.error("Connection not open, can't send " + bytes.length + " bytes");
             return CompletableFuture.completedFuture(null);
@@ -118,7 +121,7 @@ public class SocketStreamConnection extends Actor implements StreamConnection {
      * @param receiver The receiver of the data coming in over this connection
      */
     @Override
-    public CompletableFuture<Void> setReceiver(StreamReceiver receiver) {
+    public @NotNull CompletableFuture<Void> setReceiver(StreamReceiver receiver) {
         return run(() -> { this.receiver = receiver; });
     }
 
@@ -194,7 +197,7 @@ public class SocketStreamConnection extends Actor implements StreamConnection {
 
     /**
      * Close the socket, if it is not closed already.
-     *
+     * <br>
      * The callback provided to onClose() is run after the connection is closed.
      */
     @Override
@@ -219,7 +222,7 @@ public class SocketStreamConnection extends Actor implements StreamConnection {
         if (this == o) {
             return true;
         }
-        if (o instanceof SocketStreamConnection other) {
+        if (o instanceof TcpSocketConnection other) {
             return other.uniqueId == uniqueId;
         }
         return false;

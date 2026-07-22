@@ -1,4 +1,4 @@
-package soil.socket;
+package soil.interfaces.tcp;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -19,7 +19,6 @@ import soil.log.Logger;
 import soil.messaging.Message;
 import soil.messaging.MessageConnection;
 import soil.messaging.MessageReceiver;
-import soil.socket.TcpSocketServer.ConnectionHandler;
 import soil.storage.ObservingStorage;
 import soil.utils.TestStorage;
 
@@ -27,6 +26,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -40,7 +40,8 @@ public class TcpSocketTest {
     void testRemoteStorageWriteRead() throws IOException, InterruptedException {
         TcpSocketServer server = new TcpSocketServer(0);
         TestServer serverHandler = new TestServer();
-        assertTrue(server.start(serverHandler));
+        server.onConnection(serverHandler);
+        assertTrue(server.start());
         int port = server.waitForPort();
         assertTrue(port >= 0);
 
@@ -50,7 +51,7 @@ public class TcpSocketTest {
 
         try {
             TcpSocketClient client = new TcpSocketClient("localhost", port);
-            SocketStreamConnection socket = client.connect();
+            TcpSocketConnection socket = client.connect();
             MessageConnection conn = socket.apply(new SyncByteLengthFraming()).apply(new JsonEncoding());
             RemoteObservableStorage remote = new RemoteObservableStorage(conn);
             remote.accept(Value.of(123), path).join();
@@ -72,10 +73,10 @@ public class TcpSocketTest {
 
         try {
             TcpSocketClient client = new TcpSocketClient("localhost", port);
-            SocketStreamConnection socket = client.connect();
+            TcpSocketConnection socket = client.connect();
             MessageConnection conn = socket.apply(new SyncByteLengthFraming()).apply(new JsonEncoding());
             RemoteObservableStorage remote = new RemoteObservableStorage(conn);
-            SampleTree tree = remote.currentTree(path, 0l).join();
+            SampleTree tree = remote.currentTree(path, 0L).join();
 
             assertFalse(tree.samples().isEmpty());
 
@@ -84,14 +85,10 @@ public class TcpSocketTest {
 
             socket.close();
         } catch (IOException e) {
-            e.printStackTrace();
+            fail("Failed to create client or write: " + e);
         }
 
-        try {
-            server.stop();
-        } catch (IOException e) {
-            fail("Failed to create client or read: " + e);
-        }
+        assertTrue(server.stop());
     }
 
     @Test
@@ -100,19 +97,20 @@ public class TcpSocketTest {
         Logger logger = printer.logger(LogLevel.DEBUG, Path.of());
         TcpSocketServer server = new TcpSocketServer(0);
         TestServer serverHandler = new TestServer();
-        assertTrue(server.start(serverHandler));
+        server.onConnection(serverHandler);
+        assertTrue(server.start());
         int port = server.waitForPort();
         assertTrue(port >= 0);
 
         Thread.sleep(1000);
 
         TcpSocketClient client = new TcpSocketClient("localhost", port);
-        SocketStreamConnection socket = client.connect();
+        TcpSocketConnection socket = client.connect();
         MessageConnection connectionToServer = socket.apply(new SyncByteLengthFraming()).apply(new JsonEncoding());
 
         Thread.sleep(1000);
 
-        SocketStreamConnection serverSocket = serverHandler.getMostRecentConnection();
+        TcpSocketConnection serverSocket = serverHandler.getMostRecentConnection();
         assertNotNull(serverSocket);
         MessageConnection connectionToClient = serverSocket
             .apply(new SyncByteLengthFraming(), logger)
@@ -123,7 +121,7 @@ public class TcpSocketTest {
 
         connectionToServer.accept(Value.of("Some very long string that takes a while to send so that the messages may overlap"), Path.of("some", "longer", "path"));
         connectionToServer.accept(Value.of("More text to test"), Path.of("another", "path"));
-        connectionToServer.accept(Value.of(123l), Path.of("some", "number"));
+        connectionToServer.accept(Value.of(123L), Path.of("some", "number"));
         connectionToServer.accept(Value.of("Even more"), Path.of("more"));
     }
 }
@@ -139,13 +137,13 @@ class ReceptionCounter implements MessageReceiver {
     }
 }
 
-class TestServer implements ConnectionHandler {
+class TestServer implements Consumer<TcpSocketConnection> {
 
     final TestStorage storage;
 
-    private List<SocketStreamConnection> clients;
+    private final List<TcpSocketConnection> clients;
 
-    private List<HostedObservableStorage> storages;
+    private final List<HostedObservableStorage> storages;
 
     TestServer() {
         storage = new TestStorage();
@@ -154,7 +152,7 @@ class TestServer implements ConnectionHandler {
     }
 
     @Override
-    public void onConnection(SocketStreamConnection connection) {
+    public void accept(TcpSocketConnection connection) {
         MessageConnection messageConnection = connection.apply(new SyncByteLengthFraming()).apply(new JsonEncoding());
         ObservableStorage observableStorage = new ObservingStorage(storage);
         HostedObservableStorage clientConnection = new HostedObservableStorage(observableStorage, messageConnection);
@@ -162,7 +160,7 @@ class TestServer implements ConnectionHandler {
         clients.add(connection);
     }
 
-    @Nullable SocketStreamConnection getMostRecentConnection() {
+    @Nullable TcpSocketConnection getMostRecentConnection() {
         if (clients.isEmpty()) {
             return null;
         }

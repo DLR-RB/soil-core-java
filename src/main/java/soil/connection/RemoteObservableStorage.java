@@ -161,7 +161,7 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
      * @return A request handle to wait until the tree is stored
      */
     @Override
-    public CompletableFuture<Void> accept(SampleTree tree, Path path) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         return storage.accept(tree, path);
     }
 
@@ -175,7 +175,7 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
      * @return a future that can be awaited for completion of the reception
      */
     @Override
-    public CompletableFuture<Void> accept(List<Sample> samples, Path path) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull List<Sample> samples, @NotNull Path path) {
         return storage.accept(samples, path);
     }
 
@@ -190,7 +190,7 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
      * @return The requested tree
      */
     @Override
-    public CompletableFuture<SampleTree> tree(Path path, Instant start, Instant end, Long depth, Long limitPerNode) {
+    public @NotNull CompletableFuture<SampleTree> tree(@NotNull Path path, Instant start, Instant end, Long depth, Long limitPerNode) {
         return storage.tree(path, start, end, depth, limitPerNode);
     }
 

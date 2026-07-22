@@ -63,7 +63,7 @@ public interface Storage extends Provider, Receiver {
      * @param path The path of the node
      * @return The node at the path
      */
-    default @NotNull StorageNode at(Path path) {
+    default @NotNull StorageNode at(@NotNull Path path) {
         return new DefaultStorageNode(this, path);
     }
 

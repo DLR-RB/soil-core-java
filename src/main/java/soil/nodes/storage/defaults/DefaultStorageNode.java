@@ -1,5 +1,6 @@
 package soil.nodes.storage.defaults;
 
+import org.jetbrains.annotations.NotNull;
 import soil.components.Storage;
 import soil.data.Path;
 import soil.nodes.storage.StorageNode;
@@ -22,7 +23,7 @@ public class DefaultStorageNode extends DefaultTreeNode implements StorageNode {
         this.storage = storage;
     }
 
-    public Storage storage() {
+    public @NotNull Storage storage() {
         return storage;
     }
 }

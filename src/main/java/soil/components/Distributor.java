@@ -8,7 +8,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  A distributor represents a component that transmits data without being prompted
 
- The name "distributor" was choosen to emphasize that the component is sending data
+ The name "distributor" was chosen to emphasize that the component is sending data
  that is not necessarily requested (in contrast to a `provider` or an `observable`).
  A `distributor` is not necessarily the source of the data it sends.
  Rejected terms:

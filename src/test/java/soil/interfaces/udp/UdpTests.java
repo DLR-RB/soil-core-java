@@ -1,4 +1,4 @@
-package soil.messaging.udp;
+package soil.interfaces.udp;
 
 import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;

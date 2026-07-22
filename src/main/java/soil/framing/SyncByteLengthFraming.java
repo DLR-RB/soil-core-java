@@ -20,14 +20,14 @@ public class SyncByteLengthFraming implements StreamFraming {
 
     /**
      * Create a framing processor.
-     *
+     * <br>
      * The buffer size will hold two complete frames plus 1 byte.
      *
-     * @param syncBytes        The sync bytes used for frames
+     * @param syncBytes The sync bytes used for frames
      * @param maxPayloadLength Maximum length of a message in the frame
      */
     public SyncByteLengthFraming(byte @NotNull [] syncBytes, int maxPayloadLength) {
-        if (syncBytes == null || syncBytes.length == 0)
+        if (syncBytes.length == 0)
             throw new IllegalArgumentException("syncBytes must not be empty");
         if (maxPayloadLength <= 0 || maxPayloadLength > 65_535)
             throw new IllegalArgumentException("maxPayloadLength must be between 1 and 65_535");
@@ -40,18 +40,23 @@ public class SyncByteLengthFraming implements StreamFraming {
         this.ring = new ByteRingBuffer(ringBufferSize);
     }
 
+    /**
+     * Create a framing with sync bytes `[0xAA, 0x55]` and maximum length `65535`.
+     */
     public SyncByteLengthFraming() {
         this(new byte[]{(byte) 0xAA, 0x55}, 65_535);
     }
 
-    /** Number of bytes currently buffered */
+    /**
+     * Number of bytes currently buffered
+     * @return The number of buffered bytes
+     */
     public int bufferedBytes() {
         return ring.available();
     }
 
-    // --------------------------
-    // StreamFraming implementation
-    // --------------------------
+    // MARK: StreamFraming
+
     @Override
     public byte @NotNull [] encodeForStream(byte @NotNull [] message) {
 

@@ -1,4 +1,4 @@
-package soil.socket;
+package soil.interfaces.tcp;
 
 import java.io.IOException;
 import java.net.Socket;
@@ -7,12 +7,19 @@ import org.jetbrains.annotations.Nullable;
 
 import soil.log.Logger;
 
-/** TCP client exposing a connected StreamConnection */
+/**
+ * TCP client exposing a connected StreamConnection
+ */
 public class TcpSocketClient {
 
     private final String host;
     private final int port;
 
+    /**
+     * Create a TCP client to connect
+     * @param host The host of the socket to connect to
+     * @param port The port of the socket
+     */
     public TcpSocketClient(String host, int port) {
         this.host = host;
         this.port = port;
@@ -23,7 +30,7 @@ public class TcpSocketClient {
      * @return The stream connection for the socket
      * @throws IOException The error if the connection fails.
      */
-    public SocketStreamConnection connect() throws IOException {
+    public TcpSocketConnection connect() throws IOException {
         return connect(null);
     }
 
@@ -33,8 +40,8 @@ public class TcpSocketClient {
      * @return The stream connection for the socket
      * @throws IOException The error if the connection fails.
      */
-    public SocketStreamConnection connect(@Nullable Logger log) throws IOException {
+    public TcpSocketConnection connect(@Nullable Logger log) throws IOException {
         Socket socket = new Socket(host, port);
-        return new SocketStreamConnection(socket);
+        return new TcpSocketConnection(socket, log);
     }
 }

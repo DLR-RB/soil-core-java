@@ -28,7 +28,7 @@ public final class Timestamp {
 
     /**
      * Compute if lhs is before rhs.
-     *
+     * <br>
      * If any of the values is null, then the current time is used.
      * @param lhs The instant that should be before rhs
      * @param rhs The instant that should be after lhs
@@ -40,7 +40,7 @@ public final class Timestamp {
 
     /**
      * Compute if lhs is after rhs.
-     *
+     * <br>
      * If any of the values is null, then the current time is used.
      * @param lhs The instant that should be after rhs
      * @param rhs The instant that should be before lhs
@@ -77,10 +77,9 @@ public final class Timestamp {
      *
      * @param one the actual Instant
      * @param two the expected Instant
+     * @return true, if the two timestamps are equal with millisecond precision.
      */
     public static boolean areEssentiallyEqual(@NotNull Instant one, @NotNull Instant two) {
-        if (one == null || two == null) { return false; }
-
         Duration diff = Duration.between(one, two).abs();
         return diff.compareTo(Duration.ofMillis(1)) <= 0;
     }

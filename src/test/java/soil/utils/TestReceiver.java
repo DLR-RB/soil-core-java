@@ -16,7 +16,7 @@ public class TestReceiver extends Actor implements Receiver {
     private SubTree last;
 
     @Override
-    public @NotNull CompletableFuture<Void> accept(SampleTree tree, Path path) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         return run(() -> {
             count++;
             last = new SubTree(path, tree);
