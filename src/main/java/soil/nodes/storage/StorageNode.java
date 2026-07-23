@@ -9,7 +9,6 @@ import org.jetbrains.annotations.Nullable;
 import soil.components.Provider;
 import soil.components.Receiver;
 import soil.components.Storage;
-import soil.data.Path;
 import soil.nodes.provider.ProviderNode;
 import soil.nodes.receiver.ReceiverNode;
 import soil.nodes.storage.defaults.DefaultDataStorageNode;
@@ -75,10 +74,9 @@ public interface StorageNode extends ProviderNode, ReceiverNode {
 
     /**
      * Delete all history for a path.
-     * @param path The path of the node targeted for the delete.
      * @return A future that can be awaited for completion.
      */
-    default CompletableFuture<Void> deleteHistory(@NotNull Path path) {
+    default CompletableFuture<Void> deleteHistory() {
         return delete(null, null, 0L);
     }
 
