@@ -47,6 +47,7 @@ public class DefaultLogger extends DefaultStringReceiverNode implements Logger {
      * @param level The new log level
      * @return A future to wait for completion
      */
+    @Override
     public @NotNull CompletableFuture<Void> setLevel(@NotNull LogLevel level) {
         this.level = level;
         return CompletableFuture.completedFuture(null);
@@ -57,6 +58,7 @@ public class DefaultLogger extends DefaultStringReceiverNode implements Logger {
      *
      * @return The current log level
      */
+    @Override
     public @NotNull CompletableFuture<@Nullable LogLevel> getLevel() {
         return CompletableFuture.completedFuture(level);
     }
