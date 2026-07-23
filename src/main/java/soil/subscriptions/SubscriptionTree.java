@@ -420,11 +420,9 @@ public final class SubscriptionTree {
                 builder.append(inclusions);
             }
             if (!exclusions.isEmpty()) {
-                for (Long depth : exclusions) {
-                    builder.append(newIndent);
-                    builder.append("- ");
-                    builder.append(exclusions);
-                }
+                builder.append(newIndent);
+                builder.append("- ");
+                builder.append(exclusions);
             }
         }
         if (!children.isEmpty()) {
