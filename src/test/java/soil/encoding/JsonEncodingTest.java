@@ -8,14 +8,11 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
-import soil.data.Path;
-import soil.data.Sample;
-import soil.data.SampleTree;
-import soil.data.Value;
+import soil.data.*;
 import soil.encoding.json.JsonEncoding;
 import soil.messaging.Message;
 import soil.messaging.MessageType;
@@ -30,8 +27,8 @@ class JsonEncodingTest {
         jsonEncoding = new JsonEncoding();
     }
 
-    boolean messagesAlmostEqual(Message expected, Message actual) {
-        return messagesAlmostEqual(expected, actual, Duration.ofMillis(1));
+    void assertMessagesAlmostEqual(Message expected, Message actual) {
+        assertMessagesAlmostEqual(expected, actual, Duration.ofMillis(1));
     }
     /**
      * Compare two Message objects for test equality.
@@ -40,101 +37,103 @@ class JsonEncodingTest {
      * @param expected the expected Message
      * @param actual   the actual Message
      * @param tolerance the allowed duration difference for Instants
-     * @return true if messages are "effectively equal"
      */
-    boolean messagesAlmostEqual(Message expected, Message actual, Duration tolerance) {
-        if (expected == actual) return true;
-        if (expected == null || actual == null) return false;
-
+    void assertMessagesAlmostEqual(Message expected, Message actual, Duration tolerance) {
+        assertNotNull(expected);
+        assertNotNull(actual);
+        if (expected == actual) {
+            return;
+        }
         // Compare type
-        if (!Objects.equals(expected.type(), actual.type())) return false;
+        assertEquals(expected.type(), actual.type());
 
         // Compare path
-        if (!Objects.equals(expected.path(), actual.path())) return false;
-
-        if (!treesAlmostEqual(expected.tree(), actual.tree(), tolerance)) {
-            return false;
-        }
+        assertEquals(expected.path(), actual.path());
+        assertTreesAlmostEqual(expected.tree(), actual.tree(), tolerance);
 
         // Compare end
-        if (!instantsAlmostEqual(expected.end(), actual.end(), tolerance)) return false;
+        assertInstantsAlmostEqual(expected.end(), actual.end(), tolerance);
 
         // Compare count and depth
-        if (!Objects.equals(expected.count(), actual.count())) return false;
-        if (!Objects.equals(expected.depth(), actual.depth())) return false;
+        assertEquals(expected.count(), actual.count());
+        assertEquals(expected.depth(), actual.depth());
 
         // Compare id
-        if (!Objects.equals(expected.id(), actual.id())) {
-            return false;
-        }
-        return true;
+        assertEquals(expected.id(), actual.id());
     }
 
-    private static boolean treesAlmostEqual(SampleTree expected, SampleTree actual, Duration tolerance) {
+    private static void assertTreesAlmostEqual(SampleTree expected, SampleTree actual, Duration tolerance) {
         // Compare samples
         List<Sample> expectedSamples = expected.samples();
         List<Sample> actualSamples = actual.samples();
-        if (expectedSamples.size() != actualSamples.size()) {
-            return false;
-        }
+        assertEquals(expectedSamples.size(), actualSamples.size());
 
         for (int i = 0; i < expectedSamples.size(); i++) {
             Sample s1 = expectedSamples.get(i);
             Sample s2 = actualSamples.get(i);
-            if (!valuesEqual(s1.value(), s2.value(), tolerance)) {
-                return false;
-            }
-            if (!instantsAlmostEqual(s1.timestamp(), s2.timestamp(), tolerance)) {
-                return false;
-            }
+            assertValuesEqual(s1.value() , s2.value(), 0.0001);
+            assertInstantsAlmostEqual(s1.timestamp(), s2.timestamp(), tolerance);
         }
 
         // Compare children
-        return childrenAlmostEqual(expected.children(), actual.children(), tolerance);
+        assertChildrenAlmostEqual(expected.children(), actual.children(), tolerance);
     }
 
-    private static boolean childrenAlmostEqual(Map<String, SampleTree> expected, Map<String, SampleTree> actual, Duration tolerance) {
-        if (expected.size() != actual.size()) return false;
+    private static void assertChildrenAlmostEqual(Map<String, SampleTree> expected, Map<String, SampleTree> actual, Duration tolerance) {
+        assertEquals(expected.size(), actual.size());
 
         for (Map.Entry<String, SampleTree> entry : expected.entrySet()) {
             String key = entry.getKey();
 
-            if (!actual.containsKey(key)) {
-                return false;
-            }
+            assertTrue(actual.containsKey(key));
 
             SampleTree v1 = entry.getValue();
             SampleTree v2 = actual.get(key);
 
-            if (!treesAlmostEqual(v1, v2, tolerance)) {
-                return false;
-            }
+            assertTreesAlmostEqual(v1, v2, tolerance);
+        }
+    }
+
+    private static void assertInstantsAlmostEqual(Instant i1, Instant i2, Duration tolerance) {
+        if (i1 == null && i2 == null) {
+            return;
+        }
+        assertNotNull(i1);
+        assertNotNull(i2);
+        if (i1 == i2) {
+            return;
+        }
+        Duration diff = Duration.between(i1, i2).abs();
+        if (tolerance.minus(diff).isNegative()) { // diff <= tolerance
+            fail(i1.toString() + " != " + i2.toString());
+        }
+    }
+
+    private static void assertValuesEqual(Value v1, Value v2, double tolerance) {
+        assertNotNull(v1);
+        assertNotNull(v2);
+        if (v1 == v2) {
+            return;
+        };
+        if (v1.getClass() != v2.getClass()) {
+            fail(v1.toString() + " != " + v2.toString());
         }
 
-        return true;
-    }
-
-    private static boolean instantsAlmostEqual(Instant i1, Instant i2, Duration tolerance) {
-        if (i1 == i2) return true;
-        if (i1 == null || i2 == null) return false;
-        Duration diff = Duration.between(i1, i2).abs();
-        return !diff.minus(tolerance).isNegative(); // diff <= tolerance
-    }
-
-    private static boolean valuesEqual(Value v1, Value v2, Duration tolerance) {
-        if (v1 == v2) return true;
-        if (v1 == null || v2 == null) return false;
-
-        if (!v1.getClass().equals(v2.getClass())) return false;
-
-        return switch (v1) {
-            case Value.NullValue ignored -> true;
-            case Value.IntegerValue iv -> iv.value() == ((Value.IntegerValue) v2).value();
-            case Value.DoubleValue dv -> Double.compare(dv.value(), ((Value.DoubleValue) v2).value()) == 0;
-            case Value.StringValue sv -> Objects.equals(sv.value(), ((Value.StringValue) v2).value());
-            case Value.DataValue dv -> java.util.Arrays.equals(dv.value(), ((Value.DataValue) v2).value());
-            case Value.PathValue pv -> Objects.equals(pv.value(), ((Value.PathValue) v2).value());
-        };
+        switch (v1) {
+            case Value.NullValue ignored: return;
+            case Value.IntegerValue iv:
+                assertEquals(iv.value(), ((Value.IntegerValue) v2).value());
+                return;
+            case Value.DoubleValue dv:
+                assertEquals(dv.value(), ((Value.DoubleValue) v2).value(), tolerance);
+                return;
+            case Value.StringValue sv: assertEquals(sv.value(), ((Value.StringValue) v2).value());
+                return;
+            case Value.DataValue dv: assertArrayEquals(dv.value(), ((Value.DataValue) v2).value());
+                return;
+            case Value.PathValue pv: assertEquals(pv.value(), ((Value.PathValue) v2).value());
+                return;
+        }
     }
 
     @Test
@@ -156,7 +155,7 @@ class JsonEncodingTest {
         assertNotNull(encoded);
 
         Message decoded = jsonEncoding.decode(encoded);
-        messagesAlmostEqual(original, decoded);
+        assertMessagesAlmostEqual(original, decoded);
     }
 
     @Test
@@ -178,7 +177,7 @@ class JsonEncodingTest {
         assertNotNull(encoded);
 
         Message decoded = jsonEncoding.decode(encoded);
-        messagesAlmostEqual(original, decoded);
+        assertMessagesAlmostEqual(original, decoded);
     }
 
     @Test
@@ -200,7 +199,7 @@ class JsonEncodingTest {
         assertNotNull(encoded);
 
         Message decoded = jsonEncoding.decode(encoded);
-        messagesAlmostEqual(original, decoded);
+        assertMessagesAlmostEqual(original, decoded);
     }
 
     @Test
@@ -221,7 +220,7 @@ class JsonEncodingTest {
         byte[] encoded = jsonEncoding.encode(original);
         Message decoded = jsonEncoding.decode(encoded);
 
-        messagesAlmostEqual(original, decoded);
+        assertMessagesAlmostEqual(original, decoded);
     }
 
     @Test
@@ -243,11 +242,11 @@ class JsonEncodingTest {
         byte[] encoded = jsonEncoding.encode(original);
         Message decoded = jsonEncoding.decode(encoded);
 
-        messagesAlmostEqual(original, decoded);
+        assertMessagesAlmostEqual(original, decoded);
 
         // Ensure defensive copy works
         data[0] = 99;
-        Value.DataValue messageValue = ((Value.DataValue) decoded.tree().samples().get(0).value());
+        Value.DataValue messageValue = ((Value.DataValue) decoded.tree().samples().getFirst().value());
         assertNotEquals(data[0], messageValue.value()[0]);
     }
 
@@ -269,7 +268,7 @@ class JsonEncodingTest {
         byte[] encoded = jsonEncoding.encode(original);
         Message decoded = jsonEncoding.decode(encoded);
 
-        messagesAlmostEqual(original, decoded);
+        assertMessagesAlmostEqual(original, decoded);
     }
 
     @Test
@@ -322,7 +321,7 @@ class JsonEncodingTest {
 
         byte[] encoded = jsonEncoding.encode(original);
         Message decoded = jsonEncoding.decode(encoded);
-        messagesAlmostEqual(original, decoded);
+        assertMessagesAlmostEqual(original, decoded);
     }
 
     @Test
@@ -344,7 +343,7 @@ class JsonEncodingTest {
 
         byte[] encoded = jsonEncoding.encode(original);
         Message decoded = jsonEncoding.decode(encoded);
-        messagesAlmostEqual(original, decoded);
+        assertMessagesAlmostEqual(original, decoded);
     }
 
     @Test
@@ -365,7 +364,7 @@ class JsonEncodingTest {
 
         byte[] encoded = jsonEncoding.encode(original);
         Message decoded = jsonEncoding.decode(encoded);
-        messagesAlmostEqual(original, decoded);
+        assertMessagesAlmostEqual(original, decoded);
     }
 
     @Test
@@ -382,7 +381,7 @@ class JsonEncodingTest {
                 },
                 {
                     "value": 222,
-                    "valueType": "integer",
+                    "type": "integer",
                     "time": 333.0
                 }
             ],
@@ -394,8 +393,8 @@ class JsonEncodingTest {
                 "other": {
                     "samples": [
                         {
-                            "value": "Kioq",
-                            "valueType": "data",
+                            "value": "Qmxh",
+                            "type": "data",
                             "time": 555.0
                         },
                         {
@@ -420,22 +419,35 @@ class JsonEncodingTest {
                 MessageType.DATA,
                 Path.of("some", "path"),
                 new SampleTree(
-                    List.of(new Sample(Value.of(123), Instant.now())),
-                    Map.of("child", SampleTree.empty())
+                    List.of(new Sample(Value.of(111.0), Timestamp.fromUnix(222.0)),
+                            new Sample(Value.of(222), Timestamp.fromUnix(333.0))),
+                    Map.of("child", new SampleTree(
+                            new Sample(Value.of("333"), Timestamp.fromUnix(444))
+                    ), "other", new SampleTree(
+                            List.of(
+                                    new Sample(Value.of("Bla".getBytes(StandardCharsets.UTF_8)), Timestamp.fromUnix(555)),
+                                    new Sample(Value.ofPath("link", "there"), Timestamp.fromUnix(666.0)),
+                                    new Sample(Value.nullValue(), Timestamp.fromUnix(777.0))
+                            )
+                    ))
                 ),
                 Instant.ofEpochSecond(123),
-                234l,
-                345l,
+                234L,
+                345L,
                 Instant.ofEpochSecond(456),
-                567l
+                567L
         );
         final byte[] encoded = raw.getBytes(StandardCharsets.UTF_8);
         Message decoded = jsonEncoding.decode(encoded);
-        messagesAlmostEqual(original, decoded);
+        assertMessagesAlmostEqual(original, decoded);
 
         byte[] encodedOriginal = jsonEncoding.encode(original);
         Message decodedOriginal = jsonEncoding.decode(encodedOriginal);
-        messagesAlmostEqual(original, decodedOriginal);
+        assertMessagesAlmostEqual(original, decodedOriginal);
+    }
+
+    void testDecodeInteger() throws IOException {
+
     }
 
     @Test
@@ -448,6 +460,17 @@ class JsonEncodingTest {
 
         byte[] encoded = jsonEncoding.encode(original);
         Message decoded = jsonEncoding.decode(encoded);
-        messagesAlmostEqual(original, decoded);
+        assertMessagesAlmostEqual(original, decoded);
+    }
+
+    @Test
+    void testEscapedBackslash() throws IOException {
+        String raw = """
+            {"type":"read","path":["a\\/b"],"id":4,"end":1784898699.0234923,"depth":0,"count":1}
+        """;
+
+        byte[] encoded = raw.getBytes(StandardCharsets.UTF_8);
+        Message decoded = jsonEncoding.decode(encoded);
+        assertEquals(decoded.path(), Path.of("a/b"));
     }
 }

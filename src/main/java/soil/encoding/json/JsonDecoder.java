@@ -56,10 +56,10 @@ final class JsonDecoder {
 
     /**
      * Check if another array element exists.
-     *
+     * <br>
      * If no more elements are available, then the parser advances past the array end element.
      * @return true, if another element is available.
-     * @throws IllegalStateException
+     * @throws IllegalStateException if the JSON payload ended prematurely
      */
     public boolean hasNextArrayElement() throws IllegalStateException {
         skipWhitespace();
@@ -74,9 +74,7 @@ final class JsonDecoder {
         return true;
     }
 
-    // ------------------------
-    // primitives
-    // ------------------------
+    // MARK: Primitives
 
     public String readString() throws IllegalStateException {
         skipWhitespace();
@@ -88,26 +86,113 @@ final class JsonDecoder {
             char c = next();
 
             if (c == '"') {
-                break;
+                return sb.toString();
             }
 
-            if (c != '\\') {
-                sb.append(c);
-                continue;
-            }
-
-            char e = next();
-            switch (e) {
-                case '"' -> sb.append('"');
-                case '\\' -> sb.append('\\');
-                case 'n' -> sb.append('\n');
-                case 'r' -> sb.append('\r');
-                case 't' -> sb.append('\t');
-                default -> error("Bad escape");
+            if (c == '\\') {
+                readEscape(sb);
+            } else {
+                appendRegularCharacter(sb, c);
             }
         }
+    }
 
-        return sb.toString();
+    private void readEscape(StringBuilder sb) {
+        char escape = next();
+
+        switch (escape) {
+            case '"'  -> sb.append('"');
+            case '\\' -> sb.append('\\');
+            case '/'  -> sb.append('/');
+            case 'b'  -> sb.append('\b');
+            case 'f'  -> sb.append('\f');
+            case 'n'  -> sb.append('\n');
+            case 'r'  -> sb.append('\r');
+            case 't'  -> sb.append('\t');
+            case 'u'  -> sb.appendCodePoint(readUnicodeCharacter());
+
+            default -> error("Bad escape: \\" + escape);
+        }
+    }
+
+    private void appendRegularCharacter(StringBuilder sb, char c) {
+        if (c < 0x20) {
+            error("Unescaped control character in string");
+        }
+
+        sb.append(c);
+    }
+
+    private void readUnicodeEscape(StringBuilder sb) {
+        char high = readUnicodeEscape();
+
+        if (Character.isHighSurrogate(high)) {
+            if (next() != '\\' || next() != 'u') {
+                error("Expected low surrogate");
+            }
+
+            char low = readUnicodeEscape();
+
+            if (!Character.isLowSurrogate(low)) {
+                error("Invalid low surrogate");
+            }
+
+            sb.appendCodePoint(Character.toCodePoint(high, low));
+            return;
+        }
+
+        if (Character.isLowSurrogate(high)) {
+            error("Unexpected low surrogate");
+        }
+
+        sb.append(high);
+    }
+
+    private char readUnicodeEscape() {
+        int value = 0;
+
+        for (int i = 0; i < 4; i++) {
+            char c = next();
+
+            int digit = Character.digit(c, 16);
+            if (digit == -1) {
+                error("Invalid unicode escape");
+            }
+
+            value = (value << 4) | digit;
+        }
+
+        return (char) value;
+    }
+
+    private int readUnicodeCharacter() {
+        char first = readUnicodeEscape();
+
+        if (Character.isHighSurrogate(first)) {
+            char second = readLowSurrogate();
+
+            return Character.toCodePoint(first, second);
+        }
+
+        if (Character.isLowSurrogate(first)) {
+            error("Unexpected low surrogate");
+        }
+
+        return first;
+    }
+
+    private char readLowSurrogate() {
+        if (next() != '\\' || next() != 'u') {
+            error("Expected low surrogate");
+        }
+
+        char second = readUnicodeEscape();
+
+        if (!Character.isLowSurrogate(second)) {
+            error("Invalid low surrogate");
+        }
+
+        return second;
     }
 
     public long readLong() throws NumberFormatException {
@@ -235,9 +320,7 @@ final class JsonDecoder {
         }
     }
 
-    // ------------------------
-    // helpers
-    // ------------------------
+    // MARK: Helpers
 
     private void skipWhitespace() {
         while (i < buf.length) {
@@ -250,6 +333,11 @@ final class JsonDecoder {
         }
     }
 
+    /**
+     * Check the next character without consuming
+     * @return The next character in the string
+     * @throws IllegalStateException if the JSON payload ended prematurely
+     */
     private char peek() throws IllegalStateException {
         if (i >= buf.length) {
             throw new IllegalStateException("JSON payload ended prematurely");

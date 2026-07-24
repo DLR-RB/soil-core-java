@@ -68,7 +68,7 @@ class JsonMessageSerializer {
                 break;
             case 1:
                 if (canUseRootContainer) {
-                    Sample sample = samples.get(0);
+                    Sample sample = samples.getFirst();
                     writeValue(sample.value(), "valueType");
                     json.writeInstantProperty(sample.timestamp(), "time");
                     break;
