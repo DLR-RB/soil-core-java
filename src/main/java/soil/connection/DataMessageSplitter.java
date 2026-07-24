@@ -110,7 +110,7 @@ final class MessageSequence {
         }
 
         int id = new Random().nextInt(0x10000);
-        return new CountAndId(size, Long.valueOf(id));
+        return new CountAndId(size, (long) id);
     }
 
     Long getRequest() {
@@ -121,36 +121,18 @@ final class MessageSequence {
         return messages;
     }
 
-    static final class MessageEntry {
-        final Path path;
-        final Value value;
-        final Instant time;
+    record MessageEntry(Path path, Value value, Instant time) { }
 
-        MessageEntry(Path path, Value value, Instant time) {
-            this.path = path;
-            this.value = value;
-            this.time = time;
-        }
-    }
-
-    static final class CountAndId {
-        final Long count;
-        final Long id;
-
-        CountAndId(Long count, Long id) {
-            this.count = count;
-            this.id = id;
-        }
-    }
+    record CountAndId(Long count, Long id) { }
 }
 
 /**
  * A converter that wraps a connection that sends complex messages and converts them to simple value messages.
- *
+ * <br>
  * Messages over arbitrary connections may contain multiple samples or additional child data.
  * The splitter splits these complex messages into multiple smaller messages only containing a single value,
  * to support message encodings that can't handle these fields.
- *
+ * <br>
  * For trees already split into multiple messages, it waits until all are received,
  * and then sets the total count with the same request id for all simple messages.
  */
@@ -215,11 +197,11 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
 
         for (MessageSequence.MessageEntry message : sequence.getMessages()) {
             Message out = Message.value(
-                    message.value,
-                    message.path,
-                    message.time,
-                    info.id,
-                    info.count
+                    message.value(),
+                    message.path(),
+                    message.time(),
+                    info.id(),
+                    info.count()
             );
 
             result = result.thenCompose(v -> connection.send(out));
@@ -229,7 +211,7 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
 
     /**
      * Create a message sequence for transmission.
-     *
+     * <br>
      * If no request id is provided, then the sequence is not stored.
      */
     private MessageSequence createOrGet(Long request) {
@@ -274,7 +256,7 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
      *
      * @param message The message to send
      * @return A request to await completion of the request, which may not include transmission.
-     *
+     * <br>
      * Note: The message may not be immediately forwarded if it is part of a batch.
      * If the message consists of a complex tree, then it is separated into multiple
      * value messages.
@@ -337,7 +319,7 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
 
     /**
      * Process a message received over the connection.
-     *
+     * <br>
      * Note: This method is called automatically by the connection,
      * and should not be called manually.
      *
@@ -345,7 +327,7 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
      * @return A request to wait for completion
      */
     @Override
-    public @NotNull CompletableFuture<Void> accept(Message message) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull Message message) {
         if (receiver == null) {
             if (shouldWarnAboutMissingReceiver) {
                 if (log != null) {
