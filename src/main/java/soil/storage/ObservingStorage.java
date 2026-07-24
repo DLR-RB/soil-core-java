@@ -39,7 +39,7 @@ public final class ObservingStorage implements ObservableStorage {
      */
     public ObservingStorage(Storage storage, boolean limitReceptionToSubscription) {
         this.storage = storage;
-        subscription = new StorageSubscription(null);
+        subscription = new StorageSubscription(this);
         this.limitReceptionToSubscription = limitReceptionToSubscription;
     }
 

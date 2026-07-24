@@ -1,18 +1,24 @@
 package soil.subscriptions;
 
+import java.time.Instant;
+import java.util.Random;
 import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import soil.components.Observable;
+import soil.components.ObservableStorage;
 import soil.components.Receiver;
+import soil.components.Storage;
 import soil.data.Path;
 import soil.data.SampleTree;
 
 /**
  * A class to manage a single storage subscription.
  */
-public final class StorageSubscription implements Observable {
+public final class StorageSubscription implements ObservableStorage {
+
+    /** The storage where the subscription is made */
+    private final @NotNull Storage storage;
 
     /** The receiver of updates that match the subscription */
     private @Nullable Receiver receiver;
@@ -20,12 +26,33 @@ public final class StorageSubscription implements Observable {
     /** Root of the subscription tree */
     private final SubscriptionTree root = new SubscriptionTree();
 
+    private final int id;
+
     /**
      * Create an empty subscription
+     * @param storage The storage where the subscription is made
      * @param receiver The receiver of matching data
      */
-    public StorageSubscription(@Nullable Receiver receiver) {
+    public StorageSubscription(@NotNull Storage storage, @Nullable Receiver receiver) {
         this.receiver = receiver;
+        this.id = new Random().nextInt();
+        this.storage = storage;
+    }
+
+    /**
+     * Create an empty subscription
+     * @param storage The storage where the subscription is made
+     */
+    public StorageSubscription(@NotNull Storage storage) {
+        this(storage, null);
+    }
+
+    /**
+     * The unique id of the subscription
+     * @return The id assigned on creation
+     */
+    public int getId() {
+        return id;
     }
 
     /**
@@ -105,5 +132,22 @@ public final class StorageSubscription implements Observable {
     @Override
     public @Nullable SampleTree reduce(@NotNull SampleTree tree, @NotNull Path path) {
         return root.reduce(tree, path);
+    }
+
+    // MARK: Storage
+
+    @Override
+    public @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
+        return storage.delete(path, start, end, depth);
+    }
+
+    @Override
+    public @NotNull CompletableFuture<@NotNull SampleTree> tree(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
+        return storage.tree(path, start, end, depth, limitPerNode);
+    }
+
+    @Override
+    public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
+        return storage.accept(tree, path);
     }
 }
