@@ -46,17 +46,17 @@ class JsonMessageDeserializer {
             String fieldName = json.nextFieldName();
             // Note: if fields are present multiple times, then the last value wins
             switch (fieldName) {
-                case "type" -> messageType = readType();
-                case "path" -> path = readPath();
-                case "value" -> value = readValueWithoutType();
-                case "valueType" -> valueType = readValueType();
-                case "time" -> time = readInstant();
-                case "samples" -> readSamples(samples);
-                case "count" -> count = readNonNegativeInteger();
-                case "depth" -> depth = readNonNegativeInteger();
-                case "end" -> end = readInstant();
-                case "id" -> id = readNonNegativeInteger();
-                case "children" -> children = readChildren();
+                case JsonKey.MESSAGE_TYPE -> messageType = readType();
+                case JsonKey.PATH -> path = readPath();
+                case JsonKey.VALUE -> value = readValueWithoutType();
+                case JsonKey.VALUE_TYPE -> valueType = readValueType();
+                case JsonKey.TIME -> time = readInstant();
+                case JsonKey.SAMPLES -> readSamples(samples);
+                case JsonKey.COUNT -> count = readNonNegativeInteger();
+                case JsonKey.DEPTH -> depth = readNonNegativeInteger();
+                case JsonKey.END -> end = readInstant();
+                case JsonKey.ID -> id = readNonNegativeInteger();
+                case JsonKey.CHILDREN -> children = readChildren();
                 // Ignore unknown fields
                 default -> json.skipValue();
             }
@@ -107,11 +107,11 @@ class JsonMessageDeserializer {
 
             // Note: if fields are present multiple times, then the last value wins
             switch (fieldName) {
-                case "value" -> value = readValueWithoutType();
-                case "valueType" -> valueType = readValueType();
-                case "time" -> time = readInstant();
-                case "samples" -> readSamples(samples);
-                case "children" -> children = readChildren();
+                case JsonKey.VALUE -> value = readValueWithoutType();
+                case JsonKey.VALUE_TYPE -> valueType = readValueType();
+                case JsonKey.TIME -> time = readInstant();
+                case JsonKey.SAMPLES -> readSamples(samples);
+                case JsonKey.CHILDREN -> children = readChildren();
                 // Ignore unknown fields
                 default -> json.skipValue();
             }
@@ -286,9 +286,9 @@ class JsonMessageDeserializer {
 
             // Note: if fields are present multiple times, then the last value wins
             switch (fieldName) {
-                case "value" -> value = readValueWithoutType();
-                case "type" -> valueType = readValueType();
-                case "time" -> time = readInstant();
+                case JsonKey.VALUE -> value = readValueWithoutType();
+                case JsonKey.SAMPLE_TYPE -> valueType = readValueType();
+                case JsonKey.TIME -> time = readInstant();
                 // Ignore unknown fields
                 default -> json.skipValue();
             }

@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 
@@ -298,8 +297,8 @@ class JsonEncodingTest {
     }
 
     @Test
-    void testEncodeNullMessageThrowsNullPointerException() {
-        assertThrows(NullPointerException.class, () -> jsonEncoding.encode(null));
+    void testEncodeNullMessageThrowsIllegalArgumentException() {
+        assertThrows(IllegalArgumentException.class, () -> jsonEncoding.encode(null));
     }
 
     @Test

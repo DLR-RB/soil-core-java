@@ -4,13 +4,12 @@ import soil.encoding.MessageEncoding;
 import soil.messaging.Message;
 
 import java.io.IOException;
-import java.util.Map;
 
 import org.jetbrains.annotations.NotNull;
 
 /**
  * JSON implementation of the MessageEncoding interface.
- *
+ * <br>
  * Converts Message objects to and from JSON.
  */
 public class JsonEncoding implements MessageEncoding {
@@ -21,17 +20,17 @@ public class JsonEncoding implements MessageEncoding {
     public JsonEncoding() { }
 
     @Override
-    public byte @NotNull [] encode(@NotNull Message message) throws IOException {
+    public byte @NotNull [] encode(@NotNull Message message) throws IllegalArgumentException {
         if (message == null) {
-            throw new NullPointerException("No message provided to JSON encoding");
+            throw new IllegalArgumentException("No message provided to JSON encoding");
         }
         return new JsonMessageSerializer().serialize(message);
     }
 
     @Override
-    public @NotNull Message decode(byte @NotNull [] data) throws IOException {
+    public @NotNull Message decode(byte @NotNull [] data) throws IllegalArgumentException {
         if (data == null) {
-            throw new NullPointerException("No data provided to JSON decoding");
+            throw new IllegalArgumentException("No data provided to JSON decoding");
         }
         return new JsonMessageDeserializer(data).deserialize();
     }

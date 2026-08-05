@@ -28,14 +28,14 @@ class JsonMessageSerializer {
         json.writeStartObject();
 
         writeType(message.type());
-        writePath(message.path(), "path");
-        json.writeIntegerProperty(message.count(), "count");
-        json.writeIntegerProperty(message.depth(), "depth");
-        json.writeInstantProperty(message.end(), "end");
-        json.writeIntegerProperty(message.id(), "id");
+        writePath(message.path());
+        json.writeIntegerProperty(message.count(), JsonKey.COUNT);
+        json.writeIntegerProperty(message.depth(), JsonKey.DEPTH);
+        json.writeInstantProperty(message.end(), JsonKey.END);
+        json.writeIntegerProperty(message.id(), JsonKey.ID);
         Instant time = message.time();
         writeTreeContent(message.tree(), time == null);
-        json.writeInstantProperty(time, "time");
+        json.writeInstantProperty(time, JsonKey.TIME);
 
         // End the top-level message
         json.writeEndObject();
@@ -48,7 +48,7 @@ class JsonMessageSerializer {
         if (children.isEmpty()) {
             return;
         }
-        json.writePropertyForValue("children");
+        json.writePropertyForValue(JsonKey.CHILDREN);
         json.writeStartObject();
         children.forEach((name, tree) -> {
             json.writeEscapedPropertyForValue(name);
@@ -67,8 +67,8 @@ class JsonMessageSerializer {
             case 1:
                 if (canUseRootContainer) {
                     Sample sample = samples.getFirst();
-                    writeValue(sample.value(), "valueType");
-                    json.writeInstantProperty(sample.timestamp(), "time");
+                    writeValue(sample.value(), JsonKey.VALUE_TYPE);
+                    json.writeInstantProperty(sample.timestamp(), JsonKey.TIME);
                     break;
                 }
                 // Fallthrough to default case, writing single sample
@@ -85,7 +85,7 @@ class JsonMessageSerializer {
             // Omit data type (default)
             return;
         }
-        json.writePropertyForValue("type");
+        json.writePropertyForValue(JsonKey.MESSAGE_TYPE);
         json.writeString(convertMessageType(type));
     }
 
@@ -94,7 +94,7 @@ class JsonMessageSerializer {
             case DATA -> "data";
             case DELETION_REQUEST -> "delete";
             case REQUEST -> "read";
-            case SUBSCRIPTION_DELETION -> "delete";
+            case SUBSCRIPTION_DELETION -> "clear";
             case SUBSCRIPTION_EXCLUSION -> "exclude";
             case SUBSCRIPTION_INCLUSION -> "include";
             default -> throw new IllegalArgumentException("Unknown message type: " + type);
@@ -102,11 +102,11 @@ class JsonMessageSerializer {
     }
 
     /** Add path if not empty, as list of strings */
-    private void writePath(Path path, String property) {
+    private void writePath(Path path) {
         if (path.isEmpty()) {
             return;
         }
-        json.writeStringArrayProperty(path.getComponents(), property);
+        json.writeStringArrayProperty(path.getComponents(), JsonKey.PATH);
     }
 
     /** Add the value if not null, as an array with the type */
@@ -119,7 +119,7 @@ class JsonMessageSerializer {
         // to distinguish them from doubles and strings
         // All other types can be identified from the JSON representation without an explicit type.
 
-        json.writePropertyForValue("value");
+        json.writePropertyForValue(JsonKey.VALUE);
         switch (value) {
             case Value.NullValue ignored -> json.writeNull();
             case Value.IntegerValue i -> {
@@ -139,12 +139,12 @@ class JsonMessageSerializer {
     }
 
     private void writeSamples(List<Sample> samples) {
-        json.writeArrayPropertyStart("samples");
+        json.writeArrayPropertyStart(JsonKey.SAMPLES);
         for (Sample sample : samples) {
             json.writeStartObject();
 
-            writeValue(sample.value(), "type");
-            json.writeInstantProperty(sample.timestamp(), "time");
+            writeValue(sample.value(), JsonKey.SAMPLE_TYPE);
+            json.writeInstantProperty(sample.timestamp(), JsonKey.TIME);
 
             json.writeEndObject();
         }
