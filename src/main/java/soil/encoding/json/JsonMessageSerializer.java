@@ -16,7 +16,7 @@ import soil.messaging.MessageType;
 
 class JsonMessageSerializer {
 
-    private @NotNull JsonEncoder json;
+    private final @NotNull JsonEncoder json;
 
     public JsonMessageSerializer() {
         // Prepare the generator reference for the other functions
@@ -41,9 +41,7 @@ class JsonMessageSerializer {
         json.writeEndObject();
 
         // Encode the JSON result
-        byte[] result = json.getBytes();
-        json.reset();
-        return result;
+        return json.getBytes();
     }
 
     private void writeChildren(Map<String, SampleTree> children) {
@@ -92,16 +90,15 @@ class JsonMessageSerializer {
     }
 
     private static String convertMessageType(MessageType type) {
-        switch (type) {
-            case DATA: return "data";
-            case DELETION_REQUEST: return "delete";
-            case REQUEST: return "read";
-            case SUBSCRIPTION_DELETION: return "delete";
-            case SUBSCRIPTION_EXCLUSION: return "exclude";
-            case SUBSCRIPTION_INCLUSION: return "include";
-            default:
-                throw new IllegalArgumentException("Unknown message type: " + type);
-        }
+        return switch (type) {
+            case DATA -> "data";
+            case DELETION_REQUEST -> "delete";
+            case REQUEST -> "read";
+            case SUBSCRIPTION_DELETION -> "delete";
+            case SUBSCRIPTION_EXCLUSION -> "exclude";
+            case SUBSCRIPTION_INCLUSION -> "include";
+            default -> throw new IllegalArgumentException("Unknown message type: " + type);
+        };
     }
 
     /** Add path if not empty, as list of strings */

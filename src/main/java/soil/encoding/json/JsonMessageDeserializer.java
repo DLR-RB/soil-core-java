@@ -21,12 +21,14 @@ import soil.messaging.MessageType;
 
 class JsonMessageDeserializer {
 
-    private @Nullable JsonDecoder json;
+    private final JsonDecoder json;
 
-    public Message deserialize(byte @NotNull [] data ) throws IllegalStateException {
+    JsonMessageDeserializer(byte @NotNull [] data) {
         // Set th json reference for the other functions
         json = new JsonDecoder(data);
+    }
 
+    public Message deserialize() throws IllegalStateException {
         MessageType messageType = MessageType.DATA;
         Path path = new Path();
         ValueType valueType = null;
@@ -128,15 +130,15 @@ class JsonMessageDeserializer {
             return MessageType.DATA;
         }
         String rawType = json.readString();
-        switch (rawType) {
-            case "data": return MessageType.DATA;
-            case "read": return MessageType.REQUEST;
-            case "delete": return MessageType.DELETION_REQUEST;
-            case "include": return MessageType.SUBSCRIPTION_INCLUSION;
-            case "exclude": return MessageType.SUBSCRIPTION_EXCLUSION;
-            case "clear": return MessageType.SUBSCRIPTION_DELETION;
-            default: throw new IllegalArgumentException("Unknown message type: " + rawType);
-        }
+        return switch (rawType) {
+            case "data" -> MessageType.DATA;
+            case "read" -> MessageType.REQUEST;
+            case "delete" -> MessageType.DELETION_REQUEST;
+            case "include" -> MessageType.SUBSCRIPTION_INCLUSION;
+            case "exclude" -> MessageType.SUBSCRIPTION_EXCLUSION;
+            case "clear" -> MessageType.SUBSCRIPTION_DELETION;
+            default -> throw new IllegalArgumentException("Unknown message type: " + rawType);
+        };
     }
 
     private Path readPath() throws IllegalStateException {
@@ -181,8 +183,7 @@ class JsonMessageDeserializer {
         // Convert ambiguous types if specified, check that type matches present value
         switch (type) {
             case DATA: {
-                if (value instanceof Value.StringValue s) {
-                    String v = s.value();
+                if (value instanceof Value.StringValue(String v)) {
                     try {
                         byte[] data = Base64.getDecoder().decode(v);
                         return new Value.DataValue(data);
@@ -195,8 +196,7 @@ class JsonMessageDeserializer {
             }
 
             case INTEGER: {
-                if (value instanceof Value.DoubleValue d) {
-                    double v = d.value();
+                if (value instanceof Value.DoubleValue(double v)) {
                     // Check for representable values
                     if (Double.isNaN(v) || Double.isInfinite(v)) {
                         throw new IllegalStateException("Found 'valueType' = INTEGER, but 'value' is not representable as an integer: "  + value);
@@ -220,6 +220,9 @@ class JsonMessageDeserializer {
             }
 
             default: {
+                if (value == null) {
+                    throw new IllegalStateException("Found 'valueType' = " + type + ", but 'value' is null");
+                }
                 // Check that now the value type matches the value, otherwise the type does not fit the encoding.
                 if (type != value.getValueType()) {
                     throw new IllegalStateException("Found 'valueType' = " + type + ", but 'value' is " + value);
@@ -234,15 +237,15 @@ class JsonMessageDeserializer {
             return null;
         }
         String rawType = json.readString();
-        switch (rawType) {
-            case "null": return ValueType.NULL;
-            case "data": return ValueType.DATA;
-            case "integer": return ValueType.INTEGER;
-            case "double": return ValueType.DOUBLE;
-            case "string": return ValueType.STRING;
-            case "path": return ValueType.PATH;
-            default: throw new IllegalArgumentException("Unknown message type: '" + rawType + "'");
-        }
+        return switch (rawType) {
+            case "null" -> ValueType.NULL;
+            case "data" -> ValueType.DATA;
+            case "integer" -> ValueType.INTEGER;
+            case "double" -> ValueType.DOUBLE;
+            case "string" -> ValueType.STRING;
+            case "path" -> ValueType.PATH;
+            default -> throw new IllegalArgumentException("Unknown message type: '" + rawType + "'");
+        };
     }
 
     private Instant readInstant() throws IllegalStateException {
@@ -259,9 +262,9 @@ class JsonMessageDeserializer {
         }
         long value = json.readLong();
         if (value < 0) {
-            return 0l;
+            return 0L;
         }
-        return Long.valueOf(value);
+        return value;
     }
 
     private void readSamples(List<Sample> samples) throws IllegalStateException {

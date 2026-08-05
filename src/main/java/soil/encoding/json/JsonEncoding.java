@@ -4,6 +4,7 @@ import soil.encoding.MessageEncoding;
 import soil.messaging.Message;
 
 import java.io.IOException;
+import java.util.Map;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -14,24 +15,17 @@ import org.jetbrains.annotations.NotNull;
  */
 public class JsonEncoding implements MessageEncoding {
 
-    private final JsonMessageSerializer encoder;
-
-    private final JsonMessageDeserializer decoder;
-
     /**
      * Create an object that can perform json encoding.
      */
-    public JsonEncoding() {
-        encoder = new JsonMessageSerializer();
-        decoder = new JsonMessageDeserializer();
-    }
+    public JsonEncoding() { }
 
     @Override
     public byte @NotNull [] encode(@NotNull Message message) throws IOException {
         if (message == null) {
             throw new NullPointerException("No message provided to JSON encoding");
         }
-        return encoder.serialize(message);
+        return new JsonMessageSerializer().serialize(message);
     }
 
     @Override
@@ -39,6 +33,6 @@ public class JsonEncoding implements MessageEncoding {
         if (data == null) {
             throw new NullPointerException("No data provided to JSON decoding");
         }
-        return decoder.deserialize(data);
+        return new JsonMessageDeserializer(data).deserialize();
     }
 }
