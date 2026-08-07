@@ -8,7 +8,10 @@ import org.jetbrains.annotations.NotNull;
 /**
  * JSON implementation of the MessageEncoding interface.
  * <br>
- * Converts Message objects to and from JSON.
+ * Converts Message objects to and from JSON, in a compact format.
+ * The JSON layout is largely the same as for the "standard" JsonEncoding,
+ * but with field names of only one character.
+ * Additionally, message and value types are encoded as integers instead of strings.
  */
 public class CompactJsonEncoding implements MessageEncoding {
 

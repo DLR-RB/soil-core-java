@@ -67,7 +67,7 @@ class JsonMessageSerializer {
             case 1:
                 if (canUseRootContainer) {
                     Sample sample = samples.getFirst();
-                    writeValue(sample.value(), JsonKey.VALUE_TYPE);
+                    writeValue(sample.value());
                     json.writeInstantProperty(sample.timestamp(), JsonKey.TIME);
                     break;
                 }
@@ -110,7 +110,7 @@ class JsonMessageSerializer {
     }
 
     /** Add the value if not null, as an array with the type */
-    private void writeValue(@Nullable Value value, String typeField) {
+    private void writeValue(@Nullable Value value) {
         if (value == null) {
             return;
         }
@@ -124,14 +124,14 @@ class JsonMessageSerializer {
             case Value.NullValue ignored -> json.writeNull();
             case Value.IntegerValue i -> {
                 json.writeNumber(i.value());
-                json.writePropertyForValue(typeField);
+                json.writePropertyForValue(JsonKey.VALUE_TYPE);
                 json.writeString("integer");
             }
             case Value.DoubleValue d -> json.writeNumber(d.value());
             case Value.StringValue s -> json.writeString(s.value());
             case Value.DataValue data -> {
                 json.writeBinary(data.value());
-                json.writePropertyForValue(typeField);
+                json.writePropertyForValue(JsonKey.VALUE_TYPE);
                 json.writeString("data");
             }
             case Value.PathValue path -> json.writeStringArray(path.value().getComponents());
@@ -143,7 +143,7 @@ class JsonMessageSerializer {
         for (Sample sample : samples) {
             json.writeStartObject();
 
-            writeValue(sample.value(), JsonKey.SAMPLE_TYPE);
+            writeValue(sample.value());
             json.writeInstantProperty(sample.timestamp(), JsonKey.TIME);
 
             json.writeEndObject();

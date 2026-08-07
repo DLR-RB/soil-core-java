@@ -370,7 +370,7 @@ class JsonEncodingTest {
     void testMessageWithAllFields() throws IOException {
         String raw = """
             {
-            "type": "data",
+            "message": "data",
             "path": ["some", "path"],
             "time": 123.0,
             "samples": [
@@ -465,7 +465,7 @@ class JsonEncodingTest {
     @Test
     void testEscapedBackslash() throws IOException {
         String raw = """
-            {"type":"read","path":["a\\/b"],"id":4,"end":1784898699.0234923,"depth":0,"count":1}
+            {"message":"read","path":["a\\/b"],"id":4,"end":1784898699.0234923,"depth":0,"count":1}
         """;
 
         byte[] encoded = raw.getBytes(StandardCharsets.UTF_8);

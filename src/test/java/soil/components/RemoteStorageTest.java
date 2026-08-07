@@ -102,7 +102,7 @@ class RemoteStorageTest {
         }
 
         // Delete sample from client side
-        connectedRemote.delete(path, null, null, 0l).get(5, TimeUnit.SECONDS);
+        connectedRemote.delete(path, null, null, 0L).get(5, TimeUnit.SECONDS);
         assertTrue(serverStorage.waitForDelete());
         serverStorage.resetWaiting();
 
@@ -117,10 +117,12 @@ class RemoteStorageTest {
 
         // Check that no value is present on server
         List<Sample> allClientSamples = connectedClient.getStorage().samples(path).get(5, TimeUnit.SECONDS);
+        assertNotNull(allClientSamples);
         assertTrue(allClientSamples.isEmpty());
 
         // Check that no value is present from client
         List<Sample> allRemoteSamples = connectedRemote.samples(path).get(5, TimeUnit.SECONDS);
+        assertNotNull(allRemoteSamples);
         assertTrue(allRemoteSamples.isEmpty());
 
         // Final counters
@@ -167,12 +169,12 @@ class RemoteStorageTest {
         Path path = new Path("a", "b");
         Instant now = Instant.now();
 
-        localConnectionToRemote.subscribe(path, 0l).join();
+        localConnectionToRemote.subscribe(path, 0L).join();
         assertTrue(localConnectionToRemote.isSubscribed(path));
 
         // Verify byte counts for subscription message
         {
-            int messageLength = "{\"type\":\"include\",\"path\":[\"a\",\"b\"],\"depth\":0}"
+            int messageLength = "{\"message\":\"include\",\"path\":[\"a\",\"b\"],\"depth\":0}"
                 .getBytes(StandardCharsets.UTF_8).length;
 
             long rCount = waitUntilChanged(0, connection.one::getReceivedBytes);
@@ -195,7 +197,7 @@ class RemoteStorageTest {
 
         // Verify the transmitted subscription bytes
         {
-            int messageLength = "{\"path\":[\"a\",\"b\"],\"valueType\": \"integer\", \"value\": 123,\"time\":792080931}]}"
+            int messageLength = "{\"path\":[\"a\",\"b\"],\"type\": \"integer\", \"value\": 123,\"time\":792080931}]}"
                 .getBytes(StandardCharsets.UTF_8).length + 4;
 
             long sent = waitUntilChanged(0, connection.one::getSentBytes);

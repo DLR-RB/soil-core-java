@@ -287,7 +287,7 @@ class JsonMessageDeserializer {
             // Note: if fields are present multiple times, then the last value wins
             switch (fieldName) {
                 case JsonKey.VALUE -> value = readValueWithoutType();
-                case JsonKey.SAMPLE_TYPE -> valueType = readValueType();
+                case JsonKey.VALUE_TYPE -> valueType = readValueType();
                 case JsonKey.TIME -> time = readInstant();
                 // Ignore unknown fields
                 default -> json.skipValue();
