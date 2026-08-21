@@ -47,6 +47,9 @@ public class TcpSocketConnection extends Actor implements StreamConnection {
     /** The logger to use for internal errors */
     private @NotNull Logger log;
 
+    /** Keep track if the connection close was already handled */
+    private volatile boolean closed = false;
+
     /**
      * Encapsulate a socket in a connection.
      * @param socket The socket to wrap.
@@ -140,12 +143,13 @@ public class TcpSocketConnection extends Actor implements StreamConnection {
                 byte[] buffer = new byte[1024];
                 int read;
                 while (running.get() && (read = in.read(buffer)) != -1) {
-                    if (receiver != null) {
-                        byte[] actual = new byte[read];
-                        System.arraycopy(buffer, 0, actual, 0, read);
-                        receivedByteCount.addAndGet(read);
-                        receiver.accept(actual);
+                    if (receiver == null) {
+                        continue;
                     }
+                    byte[] actual = new byte[read];
+                    System.arraycopy(buffer, 0, actual, 0, read);
+                    receivedByteCount.addAndGet(read);
+                    receiver.accept(actual);
                 }
             } catch (IOException e) {
                 log.error("Failed to read from socket: " + e);
@@ -187,7 +191,7 @@ public class TcpSocketConnection extends Actor implements StreamConnection {
      */
     @Override
     public boolean isOpen() {
-        return !socket.isClosed() && socket.isConnected();
+        return !closed && !socket.isClosed() && socket.isConnected();
     }
 
     @Override
@@ -202,14 +206,16 @@ public class TcpSocketConnection extends Actor implements StreamConnection {
      */
     @Override
     public void close() {
-        if (socket.isClosed()) {
+        if (closed) {
             return;
         }
-        try {
-            running.set(false);
-            socket.close();
-        } catch (IOException e) {
-            log.warn("Failed to close socket: " + e);
+        running.set(false);
+        if (!socket.isClosed()) {
+            try {
+                socket.close();
+            } catch (IOException e) {
+                log.warn("Failed to close socket: " + e);
+            }
         }
         if (_onClose != null) {
             this._onClose.run();

@@ -26,6 +26,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -98,6 +99,7 @@ public class TcpSocketTest {
         TcpSocketServer server = new TcpSocketServer(0);
         TestServer serverHandler = new TestServer();
         server.onConnection(serverHandler);
+
         assertTrue(server.start());
         int port = server.waitForPort();
         assertTrue(port >= 0);
@@ -123,6 +125,51 @@ public class TcpSocketTest {
         connectionToServer.accept(Value.of("More text to test"), Path.of("another", "path"));
         connectionToServer.accept(Value.of(123L), Path.of("some", "number"));
         connectionToServer.accept(Value.of("Even more"), Path.of("more"));
+
+        assertTrue(server.stop());
+    }
+
+    @Test
+    void testOnCloseCallback() throws IOException, InterruptedException {
+        TcpSocketServer server = new TcpSocketServer(0);
+        TestServer serverHandler = new TestServer();
+        server.onConnection(serverHandler);
+
+        assertTrue(server.start());
+        int port = server.waitForPort();
+        assertTrue(port >= 0);
+
+        TcpSocketClient client = new TcpSocketClient("localhost", port);
+        TcpSocketConnection socket = client.connect();
+        MessageConnection connectionToServer = socket
+                .apply(new SyncByteLengthFraming())
+                .apply(new JsonEncoding());
+
+        Thread.sleep(1000);
+
+        TcpSocketConnection serverSocket = serverHandler.getMostRecentConnection();
+        assertNotNull(serverSocket);
+        MessageConnection connectionToClient = serverSocket
+                .apply(new SyncByteLengthFraming())
+                .apply(new JsonEncoding());
+
+        AtomicBoolean didCloseClientSide = new AtomicBoolean(false);
+        assertTrue(connectionToClient.isOpen());
+        connectionToServer.onClose(() -> didCloseClientSide.set(true));
+
+        AtomicBoolean didCloseServerSide = new AtomicBoolean(false);
+        assertTrue(connectionToServer.isOpen());
+        connectionToClient.onClose(() -> didCloseServerSide.set(true));
+
+        connectionToClient.close();
+        Thread.sleep(100);
+        assertTrue(didCloseClientSide.get());
+        assertFalse(connectionToServer.isOpen());
+
+        assertTrue(didCloseServerSide.get());
+        assertFalse(connectionToClient.isOpen());
+
+        assertTrue(server.stop());
     }
 }
 
