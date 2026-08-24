@@ -50,7 +50,7 @@ public class CurrentStateStorage extends Actor implements Storage {
         });
     }
 
-    public CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
+    public @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
         return run(() -> {
             CurrentSampleTreeNode node = root.existingNode(path);
             if (node != null) {
@@ -69,9 +69,7 @@ class CurrentSampleTreeNode {
     private final Map<String, CurrentSampleTreeNode> children = new HashMap<>();
     private @Nullable Sample sample;
 
-    // -----------------------
-    // Tree mutation methods
-    // -----------------------
+    // MARK: Tree mutation methods
 
     CurrentSampleTreeNode child(@NotNull String name) {
         return children.computeIfAbsent(name, k -> new CurrentSampleTreeNode());
@@ -91,9 +89,6 @@ class CurrentSampleTreeNode {
     }
 
     private void replaceSampleIfNewer(@NotNull Sample sample) {
-        if (sample == null) {
-            return;
-        }
         Sample insertable = sample.withTimeSet();
         if (this.sample == null) {
             this.sample = insertable;
@@ -134,7 +129,11 @@ class CurrentSampleTreeNode {
         Map<String, SampleTree> childTrees = new HashMap<>();
         Long newDepth = depth != null ? depth - 1 : null;
         for (Map.Entry<String, CurrentSampleTreeNode> e : children.entrySet()) {
-            childTrees.put(e.getKey(), e.getValue().tree(start, end, newDepth, limitPerNode));
+            SampleTree childTree = e.getValue().tree(start, end, newDepth, limitPerNode);
+            if (childTree.isEmpty()) {
+                continue;
+            }
+            childTrees.put(e.getKey(), childTree);
         }
         return new SampleTree(filtered, childTrees);
     }

@@ -30,17 +30,25 @@ public interface Storage extends Provider, Receiver {
 
     /**
      * Delete data from storage.
-     * @param path The path of the node targeted for the delete.
+     * @param path The path of the node targeted for the deletion.
      * @param start The start of the interval to delete (exclusive, `null` indicates from beginning of time)
      * @param end The end of the interval to delete (inclusive, `null` indicates to end of time)
-     * @param depth The number of levels to include for deletion below the given path, `null` means the full sub-tree.
+     * @param depth The number of levels to include for deletion below the given path, `null` means the full subtree.
      * @return A future that can be awaited for completion.
      */
     @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth);
 
     /**
+     * Delete all data
+     * @return A future that can be awaited for completion.
+     */
+    default @NotNull CompletableFuture<Void> delete() {
+        return delete(Path.empty());
+    }
+
+    /**
      * Delete all history for a path.
-     * @param path The path of the node targeted for the delete.
+     * @param path The path of the node targeted for the deletion.
      * @return A future that can be awaited for completion.
      */
     default @NotNull CompletableFuture<Void> deleteHistory(@NotNull Path path) {
@@ -49,10 +57,10 @@ public interface Storage extends Provider, Receiver {
 
     /**
      * Delete all history of the complete subtree.
-     * @param path The path of the node targeted for the delete.
+     * @param path The path of the node targeted for the deletion.
      * @return A future that can be awaited for completion.
      */
-    default @NotNull CompletableFuture<Void> deleteTree(@NotNull Path path) {
+    default @NotNull CompletableFuture<Void> delete(@NotNull Path path) {
         return delete(path, null, null, null);
     }
 

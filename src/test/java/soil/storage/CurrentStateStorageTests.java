@@ -67,4 +67,22 @@ public class CurrentStateStorageTests {
         assertNotNull(stored);
         assertEquals(1, stored.size());
     }
+
+    @Test
+    void testDelete() {
+        CurrentStateStorage storage = new CurrentStateStorage();
+        List<Sample> samples = List.of(
+                new Sample(Value.of(2), Instant.ofEpochSecond(1)),
+                new Sample(Value.of(4), Instant.ofEpochSecond(2)),
+                new Sample(Value.of(6), Instant.ofEpochSecond(3)),
+                new Sample(Value.of(8), Instant.ofEpochSecond(4))
+        );
+        Path path = new Path("some");
+        storage.accept(samples, path).join();
+        storage.delete(path).join();
+
+        List<Sample> stored = storage.samples(path).join();
+        assertNotNull(stored);
+        assertEquals(0, stored.size());
+    }
 }

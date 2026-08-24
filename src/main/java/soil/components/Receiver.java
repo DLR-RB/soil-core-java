@@ -43,9 +43,9 @@ public interface Receiver {
     /**
      * Receive a tree of samples.
      *
-     * @param tree The tree to store
+     * @param tree The tree to ingest
      * @param path The root path of the tree
-     * @return A request handle to wait until the tree is stored
+     * @return A future to wait until the tree is ingested
      */
     @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path);
 
@@ -68,7 +68,7 @@ public interface Receiver {
      * @param value     The value to store.
      * @param path      The path of the value.
      * @param timestamp The timestamp associated with the value.
-     * @return A request handle.
+     * @return A future to wait for completion
      */
     default @NotNull CompletableFuture<Void> accept(@NotNull Value value, @NotNull Path path, @NotNull Instant timestamp) {
         return accept(new Sample(value, timestamp), path);
@@ -78,17 +78,36 @@ public interface Receiver {
      * Accept a value for a path without a timestamp
      * @param value The value to write
      * @param path The path where the value should be written
-     * @return A request handle.
+     * @return A future to wait for completion
      */
     default @NotNull CompletableFuture<Void> accept(@NotNull Value value, @NotNull Path path) {
         return accept(new Sample(value), path);
     }
 
     /**
+     * Accept a value at the root path.
+     * @param value The value to write
+     * @return A future to wait for completion
+     */
+    default @NotNull CompletableFuture<Void> accept(@NotNull Value value) {
+        return accept(value, Path.empty());
+    }
+
+    /**
+     * Accept a value at the root path.
+     * @param value The value to write
+     * @param timestamp The timestamp associated with the value
+     * @return A future to wait for completion.
+     */
+    default @NotNull CompletableFuture<Void> accept(@NotNull Value value, @NotNull Instant timestamp) {
+        return accept(value, Path.empty(), timestamp);
+    }
+
+    /**
      * Accept a value for a path at the current time
      * @param value The value to write
      * @param path The path where the value should be written
-     * @return A request handle.
+     * @return A future to wait for completion
      */
     default @NotNull CompletableFuture<Void> acceptCurrent(@NotNull Value value, @NotNull Path path) {
         return accept(value, path, Instant.now());
@@ -99,7 +118,7 @@ public interface Receiver {
      *
      * @param sample The timestamped value to store.
      * @param path   The path of the value.
-     * @return A request handle.
+     * @return A future to wait for completion
      */
     default @NotNull CompletableFuture<Void> accept(@NotNull Sample sample, @NotNull Path path) {
         return accept(List.of(sample), path);

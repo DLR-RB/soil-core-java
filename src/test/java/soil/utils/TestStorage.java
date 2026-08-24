@@ -55,7 +55,7 @@ public class TestStorage implements Storage {
      * Returns a future that can be awaited for completion.
      */
     @Override
-    public CompletableFuture<Void> delete(Path path, Instant start, Instant end, Long depth) {
+    public @NotNull CompletableFuture<Void> delete(@NotNull Path path, Instant start, Instant end, Long depth) {
         return wrapped.delete(path, start, end, depth).thenRun(() -> {
             didDelete.set(true);
         });

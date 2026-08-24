@@ -67,6 +67,14 @@ public interface Provider {
     }
 
     /**
+     * Get all values at the current time
+     * @return The full tree contained in this provider
+     */
+    default @NotNull CompletableFuture<@NotNull SampleTree> tree() {
+        return tree(Path.empty(), null);
+    }
+
+    /**
      * Provides the values in a date range for a path.
      * <br>
      * The sort order of the result is:

@@ -16,7 +16,6 @@ public class Actor {
      * Initialize the actor queue
      */
     protected Actor() {
-
     }
 
     /**
@@ -36,5 +35,15 @@ public class Actor {
      */
     protected <U> CompletableFuture<U> run(Supplier<U> supplier) {
         return CompletableFuture.supplyAsync(supplier, executor);
+    }
+
+    /**
+     * Stop the execution of the actor
+     */
+    public void shutdown() {
+        if (executor.isShutdown()) {
+            return;
+        }
+        executor.shutdown();
     }
 }

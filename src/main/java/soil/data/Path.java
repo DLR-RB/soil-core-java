@@ -67,7 +67,7 @@ public final class Path implements Comparable<Path> {
     /**
      * Create a path from an exising path and an added suffix
      * @param original The existing path
-     * @param component The component to append
+     * @param suffix The suffix to append
      */
     private Path(List<String> original, List<String> suffix) {
         components = new ArrayList<>(original.size() + suffix.size());
@@ -185,6 +185,21 @@ public final class Path implements Comparable<Path> {
             return this;
         }
         return new Path(components, suffix.components);
+    }
+
+    /**
+     * Return the first component of the path.
+     */
+    public String getFirst() {
+        return components.getFirst();
+    }
+
+    /**
+     * Return the path with the first component removed
+     * @return The path without the first component
+     */
+    public Path dropFirst() {
+        return new Path(components.subList(1, components.size()));
     }
 
     // MARK: Path operations

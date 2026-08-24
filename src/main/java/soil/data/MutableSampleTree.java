@@ -11,21 +11,18 @@ import org.jetbrains.annotations.NotNull;
  * - Each node stores a mutable list of samples.
  * - Each node stores a mutable map of child nodes indexed by path components.
  * </p>
+ *
+ * @param samples  The samples at this tree node (mutable).
+ * @param children The child nodes of the tree, indexed by path component (mutable).
  */
-public final class MutableSampleTree {
-
-    /** The samples at this tree node (mutable). */
-    private final List<Sample> samples;
-
-    /** The child nodes of the tree, indexed by path component (mutable). */
-    private final Map<String, MutableSampleTree> children;
+public record MutableSampleTree(List<Sample> samples, Map<String, MutableSampleTree> children) {
 
     // MARK: Constructors
 
     /**
      * Create a tree with given samples and child nodes.
      *
-     * @param samples the list of samples at this node
+     * @param samples  the list of samples at this node
      * @param children the map of child nodes
      */
     public MutableSampleTree(List<Sample> samples, Map<String, MutableSampleTree> children) {
@@ -37,24 +34,27 @@ public final class MutableSampleTree {
      * Create an empty tree (no samples, no children).
      */
     public MutableSampleTree() {
-        this.samples = new ArrayList<>();
-        this.children = new HashMap<>();
+        this(new ArrayList<>(), new HashMap<>());
     }
 
     // MARK: Accessors
 
     /**
      * Returns the mutable list of samples at this node.
+     *
      * @return The samples at this node
      */
+    @Override
     public List<Sample> samples() {
         return samples;
     }
 
     /**
      * Returns the mutable map of child nodes.
+     *
      * @return The child nodes and names of this node
      */
+    @Override
     public Map<String, MutableSampleTree> children() {
         return children;
     }
@@ -78,6 +78,7 @@ public final class MutableSampleTree {
 
     /**
      * Add a sample at the end of the existing samples
+     *
      * @param sample The sample to add
      */
     public void append(Sample sample) {
@@ -86,6 +87,7 @@ public final class MutableSampleTree {
 
     /**
      * Add all samples of a list to the existing samples
+     *
      * @param samples The list of samples to append.
      */
     public void extend(List<Sample> samples) {
@@ -100,7 +102,7 @@ public final class MutableSampleTree {
      * </p>
      *
      * @param samplesToAdd the samples to add
-     * @param path the path where the samples should be inserted
+     * @param path         the path where the samples should be inserted
      */
     public void insert(List<Sample> samplesToAdd, Path path) {
         MutableSampleTree node = findOrCreateNode(path);
@@ -123,6 +125,7 @@ public final class MutableSampleTree {
 
     /**
      * Create a child with a name
+     *
      * @param name The name of the child
      * @return The created child, added to the tree
      */
@@ -134,6 +137,7 @@ public final class MutableSampleTree {
 
     /**
      * Get an existing child or create it
+     *
      * @param name The name of the child
      * @return The child, part of the tree
      */
@@ -146,19 +150,21 @@ public final class MutableSampleTree {
     }
 
     /**
-     Insert a tree into this tree.
-     @param tree The tree to add
-     @param path The path within this tree where the tree is added.
-     The samples are appended to existing samples without sorting.
+     * Insert a tree into this tree.
+     *
+     * @param tree The tree to add
+     * @param path The path within this tree where the tree is added.
+     *             The samples are appended to existing samples without sorting.
      */
     public void merge(SampleTree tree, Path path) {
         findOrCreateNode(path).merge(tree);
     }
 
     /**
-     Insert a tree into this tree.
-     @param tree The tree to add
-     The samples are appended to existing samples without sorting.
+     * Insert a tree into this tree.
+     *
+     * @param tree The tree to add
+     *             The samples are appended to existing samples without sorting.
      */
     public void merge(SampleTree tree) {
         samples.addAll(tree.samples());
@@ -169,9 +175,10 @@ public final class MutableSampleTree {
     }
 
     /**
-     Compute the path of the first node in the tree that has samples or more than one child,
-     and return this path and the sub-tree at this node.
-     @return The path and tree of the contained tree
+     * Compute the path of the first node in the tree that has samples or more than one child,
+     * and return this path and the subtree at this node.
+     *
+     * @return The path and tree of the contained tree
      */
     public @NotNull MutableSubTree containedTree() {
         List<String> path = new ArrayList<>();
@@ -206,7 +213,7 @@ public final class MutableSampleTree {
     }
 
     @Override
-    public String toString() {
+    public @NotNull String toString() {
         return "MutableTree(" +
                 samples.size() +
                 " samples, " + children.size() +
