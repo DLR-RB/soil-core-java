@@ -137,6 +137,9 @@ class RemoteStorageTest {
             assertEquals(1, received);
             connection.resetCounters();
         }
+
+        connectedRemote.shutdown();
+        serverStorage.shutdown();
     }
 
     @Test
@@ -227,5 +230,8 @@ class RemoteStorageTest {
 
         // Prevent unused variable
         remoteConnectionToLocal.getConnection().close();
+
+        remoteTestStorage.shutdown();
+        localStorage.shutdown();
     }
 }

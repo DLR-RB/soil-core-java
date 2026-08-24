@@ -3,8 +3,6 @@ package soil.encoding.json;
 import soil.encoding.MessageEncoding;
 import soil.messaging.Message;
 
-import java.io.IOException;
-
 import org.jetbrains.annotations.NotNull;
 
 /**

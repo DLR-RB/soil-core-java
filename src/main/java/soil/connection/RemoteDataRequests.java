@@ -27,6 +27,18 @@ public final class RemoteDataRequests implements Distributor {
     }
 
     /**
+     * Stop the execution of the contained collector.
+     * Call this function before releasing the object.
+     * This will prevent any further data from reaching the receiver.
+     */
+    public void shutdown() {
+        if (this.collector != null) {
+            collector.shutdown();
+            collector = null;
+        }
+    }
+
+    /**
      * Set the receiver for data from this connection.
      *
      * @param receiver The receiver of the data coming in over this connection
@@ -34,7 +46,10 @@ public final class RemoteDataRequests implements Distributor {
     @Override
     public @NotNull CompletableFuture<Void> setReceiver(@Nullable Receiver receiver) {
         if (receiver == null) {
-            this.collector = null;
+            if (this.collector != null) {
+                this.collector.shutdown();
+                this.collector = null;
+            }
             return CompletableFuture.completedFuture(null);
         }
         if (collector != null) {

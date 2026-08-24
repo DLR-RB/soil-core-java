@@ -19,7 +19,7 @@ import soil.utils.TestReceiver;
 public class RemoteTransmitterTests {
 
     @Test
-    void testReceiveSimpleMessage() throws InterruptedException {
+    void testReceiveSimpleMessage() {
         TestReceiver receiver = new TestReceiver();
 
         BidirectionalConnection connection = new BidirectionalConnection();
@@ -38,6 +38,9 @@ public class RemoteTransmitterTests {
         SubTree received = receiver.getLast().join();
         assertEquals(path, received.path());
         assertEquals(tree, received.tree());
+
+        transmitter.shutdown();
+        receiver.shutdown();
     }
 
     @Test
@@ -51,8 +54,8 @@ public class RemoteTransmitterTests {
         RemoteTransmitter transmitter = new RemoteTransmitter(receiver, one);
         transmitter.setReceiver(receiver).join();
 
-        two.send(Message.tree(new SampleTree(Value.of(1)), Path.of("a", "b"), 123l, 2l)).join();
-        two.send(Message.tree(new SampleTree(Value.of(2)), Path.of("a", "c"), 123l, 2l)).join();
+        two.send(Message.tree(new SampleTree(Value.of(1)), Path.of("a", "b"), 123L, 2L)).join();
+        two.send(Message.tree(new SampleTree(Value.of(2)), Path.of("a", "c"), 123L, 2L)).join();
 
         assertEquals(1, receiver.getCount().join());
         SubTree received = receiver.getLast().join();
@@ -63,5 +66,8 @@ public class RemoteTransmitterTests {
             "c", new SampleTree(Value.of(2))
         ));
         assertEquals(expectedTree, received.tree());
+
+        transmitter.shutdown();
+        receiver.shutdown();
     }
 }

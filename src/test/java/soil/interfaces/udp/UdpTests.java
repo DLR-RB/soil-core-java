@@ -62,6 +62,9 @@ public class UdpTests {
                 RemoteTransmitter toBob = toBobFuture.get(1, TimeUnit.SECONDS);
                 toBob.accept(expectedTree, expectedPath).join();
                 didReceiveFromAlice.get(1, TimeUnit.SECONDS);
+
+                toAlice.shutdown();
+                toBob.shutdown();
             }
         } catch (SocketException e) {
             fail("Failed to open UDP socket: " + e);

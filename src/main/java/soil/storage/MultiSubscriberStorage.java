@@ -16,6 +16,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * A storage wrapper that allows multiple subscribers.
+ * <br>
+ * MultiSubscriberStorage extends Actor, so the life cycle of each object must be properly managed.
+ * Call shutdown() or close() before releasing each object, to release the actor resources and prevent resource leakage.
  */
 public class MultiSubscriberStorage extends Actor implements Storage {
 

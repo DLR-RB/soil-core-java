@@ -221,6 +221,7 @@ public class TcpSocketConnection extends Actor implements StreamConnection {
             this._onClose.run();
             _onClose = null;
         }
+        shutdown();
     }
 
     @Override

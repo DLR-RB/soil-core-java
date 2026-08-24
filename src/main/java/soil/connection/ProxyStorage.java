@@ -35,7 +35,8 @@ public class ProxyStorage implements Storage {
 
     /**
      * Register a new storage for a path.
-     * @apiNote The storage will be queried for data at this path, and receive data for this path.
+     * <br>
+     * The storage will be queried for data at this path, and receive data for this path.
      * If other providers are registered for more specific paths, then this data is used instead.
      * @param storage The storage to register
      * @param path The path of the data the storage should be used for

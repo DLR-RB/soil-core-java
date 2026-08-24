@@ -15,6 +15,9 @@ import soil.utils.Actor;
 
 /**
  * Apply an encoding to a binary connection to create a message-based connection.
+ * <br>
+ * DecodedConnection extends Actor, so the life cycle of each object must be properly managed.
+ * Call shutdown() or close() before releasing each object, to release the actor resources and prevent resource leakage.
  */
 public class DecodedConnection extends Actor implements FrameReceiver, MessageConnection {
 
@@ -25,7 +28,7 @@ public class DecodedConnection extends Actor implements FrameReceiver, MessageCo
 
     private volatile boolean didWarnAboutMissingReceiver = false;
 
-    private @Nullable Logger log;
+    private @NotNull Logger log;
 
     /**
      * Wrap a binary connection with an encoding.
@@ -67,11 +70,11 @@ public class DecodedConnection extends Actor implements FrameReceiver, MessageCo
 
     /**
      * Process binary messages received over the connection.
-     *
+     * <br>
      * Attempts to decode the message contained in the data and forwards it to the message receiver.
      */
     @Override
-    public CompletableFuture<Void> accept(byte[] data) {
+    public @NotNull CompletableFuture<Void> accept(byte @NotNull [] data) {
         return run(() -> {
             MessageReceiver localReceiver = receiver; // read once to avoid race
             if (localReceiver == null) {
@@ -103,7 +106,7 @@ public class DecodedConnection extends Actor implements FrameReceiver, MessageCo
      * @return CompletableFuture representing the send operation
      */
     @Override
-    public CompletableFuture<Void> send(Message message) {
+    public @NotNull CompletableFuture<Void> send(@NotNull Message message) {
         return run(() -> {
             byte[] data;
             try {
@@ -139,6 +142,7 @@ public class DecodedConnection extends Actor implements FrameReceiver, MessageCo
     @Override
     public void close() {
         connection.close();
+        shutdown();
     }
 
     @Override

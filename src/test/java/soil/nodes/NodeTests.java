@@ -1,5 +1,6 @@
 package soil.nodes;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -21,10 +22,19 @@ public class NodeTests {
 
     private ObservableStorage storage;
 
+    private InMemoryStorage inMemoryStorage;
+
     @BeforeEach
     public void setup() {
-        InMemoryStorage s = new InMemoryStorage();
-        storage = new ObservingStorage(s);
+        inMemoryStorage = new InMemoryStorage();
+        storage = new ObservingStorage(inMemoryStorage);
+    }
+
+    @AfterEach
+    public void teardown() {
+        storage = null;
+        inMemoryStorage.shutdown();
+        inMemoryStorage = null;
     }
 
     @Test
@@ -46,7 +56,7 @@ public class NodeTests {
 
         node.set(value).join();
         Double result = node.get().join();
-
+        assertNotNull(result);
         assertEquals(3.14, result.doubleValue());
     }
 

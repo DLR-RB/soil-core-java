@@ -20,12 +20,16 @@ import soil.storage.CurrentStateStorage;
 
 class LogStorage implements Storage {
 
-    private @NotNull Storage cache;
+    private final @NotNull CurrentStateStorage cache;
 
-    private AtomicInteger numberOfMessages = new AtomicInteger(0);
+    private final AtomicInteger numberOfMessages = new AtomicInteger(0);
 
     public LogStorage() {
         this.cache = new CurrentStateStorage();
+    }
+
+    public void shutdown() {
+        cache.shutdown();
     }
 
     @Override
@@ -137,6 +141,8 @@ public class HierarchicalLogTest {
         log.debug("A debug message").join();
         Thread.sleep(50);
         assertEquals(2, logging.getNumberOfMessages());
+
+        logging.shutdown();
     }
 
     @Test
@@ -162,6 +168,8 @@ public class HierarchicalLogTest {
         log.debug("A debug message").join();
         Thread.sleep(50);
         assertEquals(3, logging.getNumberOfMessages());
+
+        logging.shutdown();
     }
 
     @Test
@@ -188,5 +196,7 @@ public class HierarchicalLogTest {
         log.debug("A debug message").join();
         Thread.sleep(50);
         assertEquals(2, logging.getNumberOfMessages());
+
+        logging.shutdown();
     }
 }

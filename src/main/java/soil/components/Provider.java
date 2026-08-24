@@ -104,7 +104,7 @@ public interface Provider {
      * @param path The path for which to get all samples.
      * @return The samples at the path
      */
-    default @NotNull CompletableFuture<@Nullable List<Sample>> samples(@NotNull Path path) {
+    default @NotNull CompletableFuture<@NotNull List<Sample>> samples(@NotNull Path path) {
         return samples(path, null, null, null);
     }
 
@@ -115,14 +115,14 @@ public interface Provider {
      * - ascending, if `end = nil`
      * - descending, if `end != nil` and `start = nil`
      * - ascending, if `start` is earlier than `end`
-     * - descending, if `start`is later than `end`
+     * - descending, if `start` is later than `end`
      *
      * @param path The requested path.
      * @param start The start of the requested interval (exclusive, `null` indicates from beginning of time)
      * @param end The end of the requested interval (inclusive, `null` indicates to end of time)
      * @return The values in the range, limit to the maximum count
      */
-    default @NotNull CompletableFuture<@Nullable List<Sample>> samples(@NotNull Path path, @Nullable Instant start, @Nullable Instant end) {
+    default @NotNull CompletableFuture<@NotNull List<Sample>> samples(@NotNull Path path, @Nullable Instant start, @Nullable Instant end) {
         return samples(path, start, end, null);
     }
 

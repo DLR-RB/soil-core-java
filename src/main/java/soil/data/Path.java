@@ -189,6 +189,7 @@ public final class Path implements Comparable<Path> {
 
     /**
      * Return the first component of the path.
+     * @return The first component of the path.
      */
     public String getFirst() {
         return components.getFirst();

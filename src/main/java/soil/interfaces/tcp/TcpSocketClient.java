@@ -27,6 +27,10 @@ public class TcpSocketClient {
 
     /**
      * Connect to server and get the connection
+     * <br>
+     * The TCP connection returned by this function inherits from `Actor`, so the objects life cycle needs to be managed.
+     * When the connection is no longer needed, call `shutdown()` or `close()` to release the resources held by the actor.
+     * It can then no longer be used, and can safely be garbage-collected.
      * @return The stream connection for the socket
      * @throws IOException The error if the connection fails.
      */

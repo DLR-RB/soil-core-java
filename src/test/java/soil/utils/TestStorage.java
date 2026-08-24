@@ -24,6 +24,10 @@ public class TestStorage implements Storage {
         wrapped = new InMemoryStorage();
     }
 
+    public void shutdown() {
+        wrapped.shutdown();
+    }
+
     /**
      * Retrieve a tree for a given path and interval.
      * May take time; uses virtual threads or async internally.

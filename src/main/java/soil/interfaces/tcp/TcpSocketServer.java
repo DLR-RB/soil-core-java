@@ -104,6 +104,10 @@ public class TcpSocketServer {
 
     /**
      * Register a consumer of incoming connections
+     * <br>
+     * The TCP connections handed to the consumer inherit from `Actor`, so their life cycle needs to be managed.
+     * When the connection is no longer needed, call `shutdown()` or `close()` to release the resources held by the actor.
+     * It can then no longer be used, and can safely be garbage-collected.
      * @param consumer The new consumer of incoming connections
      */
     public void onConnection(@Nullable Consumer<TcpSocketConnection> consumer) {
@@ -156,8 +160,9 @@ public class TcpSocketServer {
                 Socket socket = serverSocket.accept();
                 log.info("New connection from " + socket.getInetAddress());
                 TcpSocketConnection connection = new TcpSocketConnection(socket, null);
-                if (this.connectionListener != null) {
-                    this.connectionListener.accept(connection);
+                final Consumer<TcpSocketConnection> consumer = this.connectionListener;
+                if (consumer != null) {
+                    consumer.accept(connection);
                 } else {
                     log.warn("No handler registered for new connection");
                 }

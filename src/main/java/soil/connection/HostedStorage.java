@@ -92,7 +92,7 @@ public class HostedStorage implements MessageReceiver, Receiver {
      * Access the underlying connection.
      * @return The stored message connection over which the observable storage is hosted
      */
-    public MessageConnection getConnection() {
+    public @NotNull MessageConnection getConnection() {
         return connection;
     }
 
@@ -171,7 +171,7 @@ public class HostedStorage implements MessageReceiver, Receiver {
 
                 if (count == 0) {
                     // If no samples are available, send an empty message to complete the request
-                    send(Message.samples(List.of(), path, id, 1l));
+                    send(Message.samples(List.of(), path, id, 1L));
                     return;
                 }
                 // Send the tree with the completed count

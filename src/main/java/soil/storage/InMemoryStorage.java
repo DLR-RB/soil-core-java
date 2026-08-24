@@ -16,6 +16,9 @@ import soil.utils.Actor;
 
 /**
  * A simple in-memory storage that keeps all values in memory.
+ * <br>
+ * InMemoryStorage extends Actor, so the life cycle of each object must be properly managed.
+ * Call shutdown() before releasing each object, to release the actor resources and prevent resource leakage.
  */
 public class InMemoryStorage extends Actor implements Storage {
 
@@ -94,7 +97,7 @@ class MutableSampleTree {
 
     private void insertSampleIntoHistory(@NotNull Sample sample) {
         Sample insertable = sample.withTimeSet();
-        if (samples.isEmpty() || samples.get(samples.size() - 1).compareTo(insertable) <= 0) {
+        if (samples.isEmpty() || samples.getLast().compareTo(insertable) <= 0) {
             samples.add(insertable);
         } else {
             // binary insert to keep samples sorted
@@ -142,7 +145,7 @@ class MutableSampleTree {
 
     /**
      * Provides the values in a date range.
-     *
+     * <br>
      * The sort order of the result is:
      * - ascending, if `end = nil`
      * - descending, if `end != nil` and `start = nil`
@@ -285,11 +288,11 @@ class MutableSampleTree {
                 from = firstIndexAtOrAfter(end); // End is inclusive
             }
             if (start != null) {
-                to = firstIndexAtOrAfter(start); // Start is exlusive
+                to = firstIndexAtOrAfter(start); // Start is exclusive
             }
         } else {
             if (start != null) {
-                from = firstIndexAfter(start); // Start is exlusive
+                from = firstIndexAfter(start); // Start is exclusive
             }
             if (end != null) {
                 to = firstIndexAfter(end); // End is inclusive

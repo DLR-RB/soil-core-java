@@ -16,7 +16,7 @@ import soil.messaging.MessageReceiver;
 
 /**
  * Expose an observable storage over a connection.
- *
+ * <br>
  * Internally hosts both HostedObservable and HostedStorage and
  * dispatches incoming messages to the correct component.
  */
@@ -71,9 +71,9 @@ public class HostedObservableStorage implements MessageReceiver, Receiver {
 
     /**
      * Process a received message.
-     *
+     * <br>
      * This function is called automatically by the connection, and should not be called manually.
-     *
+     * <br>
      * If the message is data, a request, or a deletion, then it is forwarded to the underlying storage.
      * If it is a subscription message, then it is handled by the underlying observable.
      *
@@ -95,7 +95,7 @@ public class HostedObservableStorage implements MessageReceiver, Receiver {
 
     /**
      * Receive a tree of samples recursively.
-     *
+     * <br>
      * The tree is forwarded to the underlying storage,
      * and then the observable is called to inform subscribers.
      *

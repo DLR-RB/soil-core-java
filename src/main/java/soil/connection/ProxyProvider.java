@@ -33,7 +33,8 @@ public class ProxyProvider implements Provider {
 
     /**
      * Register a new provider for a path.
-     * @apiNote The provider will be queried for data at this path.
+     * <br>
+     * The provider will be queried for data at this path.
      * If other providers are registered for more specific paths, then this data is used instead.
      * @param provider The provider to register
      * @param path The path of the data the provider should be used for

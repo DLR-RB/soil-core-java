@@ -10,17 +10,21 @@ import soil.framing.FrameConnection;
 import soil.framing.FrameReceiver;
 import soil.framing.StreamFraming;
 import soil.log.Logger;
+import soil.log.NoLogger;
 import soil.utils.Actor;
 
 /**
  * Apply framing to a binary stream connection to create a frame connection.
+ * <br>
+ * DecodedStream extends Actor, so the life cycle of each object must be properly managed.
+ * Call shutdown() or close() before releasing each object, to release the actor resources and prevent resource leakage.
  */
 public class DecodedStream extends Actor implements StreamReceiver, FrameConnection {
 
     private final StreamFraming framing;
     private final StreamConnection stream;
 
-    private @Nullable Logger log;
+    private final @NotNull Logger log;
 
     // Receiver can be null; volatile for thread safety
     private volatile FrameReceiver receiver;
@@ -45,6 +49,11 @@ public class DecodedStream extends Actor implements StreamReceiver, FrameConnect
     public DecodedStream(StreamConnection stream, StreamFraming framing, @Nullable Logger logger) {
         this.framing = framing;
         this.stream = stream;
+        if  (logger == null) {
+            this.log = NoLogger.get();
+        } else {
+            this.log = logger;
+        }
 
         // Set this object as the receiver for stream bytes
         stream.setReceiver(this).join();
@@ -63,9 +72,7 @@ public class DecodedStream extends Actor implements StreamReceiver, FrameConnect
                 // Encode the message for the stream (blocking call emulated in virtual thread)
                 framedBytes = framing.encodeForStream(message);
             } catch (Exception e) {
-                if (log != null) {
-                    log.error("Failed to encode for stream: " + e);
-                }
+                log.error("Failed to encode for stream: " + e);
                 return;
             }
 
@@ -107,7 +114,7 @@ public class DecodedStream extends Actor implements StreamReceiver, FrameConnect
     // MARK: FrameConnection
 
     @Override
-    public CompletableFuture<Void> send(byte[] message) {
+    public @NotNull CompletableFuture<Void> send(byte @NotNull [] message) {
         return sendBytes(message);
     }
 
@@ -148,6 +155,7 @@ public class DecodedStream extends Actor implements StreamReceiver, FrameConnect
     @Override
     public void close() {
         stream.close();
+        shutdown();
     }
 
     // MARK: Equatable

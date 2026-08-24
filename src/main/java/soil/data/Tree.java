@@ -8,6 +8,7 @@ import java.util.Map;
 
 /**
  * A generic tree that can store some value at each node.
+ * @param <T> The type of the value that each tree node can store
  */
 public class Tree<T> {
 

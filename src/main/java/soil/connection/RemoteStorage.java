@@ -55,6 +55,14 @@ public class RemoteStorage implements MessageReceiver, Storage, Distributor {
     }
 
     /**
+     * Release the resources held internally.
+     * Call this function before releasing the object.
+     */
+    public void shutdown() {
+        requests.shutdown();
+    }
+
+    /**
      * Set the receiver for data received by the remote that was not requested
      *
      * @param receiver The receiver of the data coming in over this connection

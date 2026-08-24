@@ -19,9 +19,7 @@ final class JsonDecoder {
         return new String(buf, i, buf.length - i, StandardCharsets.UTF_8);
     }
 
-    // ------------------------
-    // structure
-    // ------------------------
+    // MARK: Structure
 
     public void beginObject() throws IllegalStateException {
         skipWhitespace();
@@ -121,31 +119,6 @@ final class JsonDecoder {
         }
 
         sb.append(c);
-    }
-
-    private void readUnicodeEscape(StringBuilder sb) {
-        char high = readUnicodeEscape();
-
-        if (Character.isHighSurrogate(high)) {
-            if (next() != '\\' || next() != 'u') {
-                error("Expected low surrogate");
-            }
-
-            char low = readUnicodeEscape();
-
-            if (!Character.isLowSurrogate(low)) {
-                error("Invalid low surrogate");
-            }
-
-            sb.appendCodePoint(Character.toCodePoint(high, low));
-            return;
-        }
-
-        if (Character.isLowSurrogate(high)) {
-            error("Unexpected low surrogate");
-        }
-
-        sb.append(high);
     }
 
     private char readUnicodeEscape() {
@@ -276,9 +249,7 @@ final class JsonDecoder {
         return peek() == '{';
     }
 
-    // ------------------------
-    // skip (important!)
-    // ------------------------
+    // MARK: Skipping
 
     public void skipValue() throws IllegalStateException {
         skipWhitespace();

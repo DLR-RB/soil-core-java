@@ -13,7 +13,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * A class that can act as a receiver and dispatch data to multiple other receivers registered for specific paths.
- * @apiNote If a receiver is registered for a path, then it will receive all data at that path,
+ * <br>
+ * If a receiver is registered for a path, then it will receive all data at that path,
  * independent of other receivers assigned to sub-paths of that tree.
  */
 public class ProxyReceiver implements Receiver {
@@ -81,7 +82,8 @@ public class ProxyReceiver implements Receiver {
 
     /**
      * Register a new receiver for a path.
-     * @apiNote The receiver will receive all data at the given path,
+     * <br>
+     * The receiver will receive all data at the given path,
      * independent of other receivers assigned to sub-paths.
      * @param receiver The receiver to register
      * @param path The path of the data the receiver should receive

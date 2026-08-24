@@ -41,5 +41,9 @@ public class ProxyProviderTests {
 
         assertNotNull(aTree);
         assertEquals(aTree, expected);
+
+        a.shutdown();
+        b.shutdown();
+        c.shutdown();
     }
 }

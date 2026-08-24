@@ -201,11 +201,11 @@ public final class SubscriptionTree {
     }
 
     /**
-     Get all nodes along a path, including dummy nodes if needed
-
-     @param path The path for which to collect the nodes
-     @apiNote A single dummy node is added multiple times if needed,
-              so the nodes must not be modified while used.
+     * Get all nodes along a path, including dummy nodes if needed
+     * <br>
+     * A single dummy node is added multiple times if needed,
+     * so the nodes must not be modified while used.
+     * @param path The path for which to collect the nodes
      */
     private List<SubscriptionTree> allNodes(Path path) {
         List<SubscriptionTree> nodes = existingNodes(path);

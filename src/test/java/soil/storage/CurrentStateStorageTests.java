@@ -25,6 +25,8 @@ public class CurrentStateStorageTests {
         Sample stored = storage.currentSample(path).join();
         assertNotNull(stored);
         assertEquals(sample, stored);
+
+        storage.shutdown();
     }
 
     @Test
@@ -32,24 +34,28 @@ public class CurrentStateStorageTests {
         CurrentStateStorage storage = new CurrentStateStorage();
         Sample sample = new Sample(Value.of(3.14), Instant.now());
         Path path = new Path("some");
-        storage.accept(Value.nullValue(), path, sample.timestamp().minus(1, ChronoUnit.SECONDS)); // Value to be overwritten
+        storage.accept(Value.nullValue(), path, sample.time().minus(1, ChronoUnit.SECONDS)); // Value to be overwritten
         storage.accept(sample, path).join();
         Sample stored = storage.currentSample(path).join();
         assertNotNull(stored);
         assertEquals(sample, stored);
+
+        storage.shutdown();
     }
 
     @Test
     void testRetainNewer() {
         CurrentStateStorage storage = new CurrentStateStorage();
         Sample newer = new Sample(Value.of(3.14), Instant.now());
-        Sample older = new Sample(Value.nullValue(), newer.timestamp().minus(1, ChronoUnit.SECONDS));
+        Sample older = new Sample(Value.nullValue(), newer.time().minus(1, ChronoUnit.SECONDS));
         Path path = new Path("some");
         storage.accept(newer, path).join(); // Store newer sample
         storage.accept(older, path).join(); // Value not stored
         Sample stored = storage.currentSample(path).join();
         assertNotNull(stored);
         assertEquals(newer, stored);
+
+        storage.shutdown();
     }
 
     @Test
@@ -66,6 +72,8 @@ public class CurrentStateStorageTests {
         List<Sample> stored = storage.samples(path).join();
         assertNotNull(stored);
         assertEquals(1, stored.size());
+
+        storage.shutdown();
     }
 
     @Test
@@ -84,5 +92,7 @@ public class CurrentStateStorageTests {
         List<Sample> stored = storage.samples(path).join();
         assertNotNull(stored);
         assertEquals(0, stored.size());
+
+        storage.shutdown();
     }
 }

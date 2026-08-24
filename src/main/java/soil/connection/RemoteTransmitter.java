@@ -46,6 +46,14 @@ public final class RemoteTransmitter implements Receiver, Distributor {
     }
 
     /**
+     * Shut down the transmitter, releasing actor resources.
+     * Call this function before releasing the object.
+     */
+    public void shutdown() {
+        batches.shutdown();
+    }
+
+    /**
      * Create an interface to a remote transmitter with the default timeout of 30 seconds.
      *
      * @param receiver       the receiver to get data from the remote

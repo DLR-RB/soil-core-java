@@ -1,9 +1,5 @@
 package soil.storage;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.ExecutionException;
@@ -15,6 +11,8 @@ import soil.data.Sample;
 import soil.data.SampleTree;
 import soil.data.Value;
 
+import static org.junit.jupiter.api.Assertions.*;
+
 public class InMemoryStorageTests {
 
     private InMemoryStorage createStorageWithSamples(int count) {
@@ -22,7 +20,7 @@ public class InMemoryStorageTests {
 
         Path root = new Path();
         for (int i = 1; i <= count; i += 1) {
-            storage.accept(new Sample(Value.of(i), Instant.ofEpochMilli(i * 1000)), root);
+            storage.accept(new Sample(Value.of(i), Instant.ofEpochMilli(i * 1000L)), root);
         }
         return storage;
     }
@@ -36,8 +34,10 @@ public class InMemoryStorageTests {
         Sample stored = storage.currentSample(Path.of()).get();
         assertNotNull(stored);
         assertNotNull(stored.time());
-        assertTrue(!start.isAfter(stored.time()));
-        assertTrue(!Instant.now().isBefore(stored.time()));
+        assertFalse(start.isAfter(stored.time()));
+        assertFalse(Instant.now().isBefore(stored.time()));
+
+        storage.shutdown();
     }
 
     @Test
@@ -45,7 +45,9 @@ public class InMemoryStorageTests {
         InMemoryStorage storage = createStorageWithSamples(100);
         Path root = new Path();
 
-        assertEquals(storage.samples(root).join().size(), 100);
+        assertEquals(100, storage.samples(root).join().size());
+
+        storage.shutdown();
     }
 
     @Test
@@ -55,6 +57,8 @@ public class InMemoryStorageTests {
         Instant start = Instant.ofEpochMilli(1000); // 1st item, excluded
         List<Sample> samples = storage.samples(root, start, null).join();
         assertEquals(1, samples.size());
+
+        storage.shutdown();
     }
 
     @Test
@@ -63,7 +67,9 @@ public class InMemoryStorageTests {
         Path root = new Path();
         Instant start = Instant.ofEpochMilli(2000 - 1); // Before 2nd item
         List<Sample> samples = storage.samples(root, start, null).join();
-        assertEquals(samples.size(), 1);
+        assertEquals(1, samples.size());
+
+        storage.shutdown();
     }
 
     @Test
@@ -72,7 +78,9 @@ public class InMemoryStorageTests {
         Path root = new Path();
         Instant start = Instant.ofEpochMilli(1000 + 1); // After 1st item
         List<Sample> samples = storage.samples(root, start, null).join();
-        assertEquals(samples.size(), 1);
+        assertEquals(1, samples.size());
+
+        storage.shutdown();
     }
 
     @Test
@@ -82,6 +90,8 @@ public class InMemoryStorageTests {
         Instant end = Instant.ofEpochMilli(2000); // 2nd item, included
         List<Sample> samples = storage.samples(root, null, end).join();
         assertEquals(2, samples.size());
+
+        storage.shutdown();
     }
 
     @Test
@@ -90,7 +100,9 @@ public class InMemoryStorageTests {
         Path root = new Path();
         Instant end = Instant.ofEpochMilli(3000 - 1); // Before 3rd item
         List<Sample> samples = storage.samples(root, null, end).join();
-        assertEquals(samples.size(), 2);
+        assertEquals(2, samples.size());
+
+        storage.shutdown();
     }
 
     @Test
@@ -99,7 +111,9 @@ public class InMemoryStorageTests {
         Path root = new Path();
         Instant end = Instant.ofEpochMilli(2000 + 1); // After 2nd item
         List<Sample> samples = storage.samples(root, null, end).join();
-        assertEquals(samples.size(), 2);
+        assertEquals(2, samples.size());
+
+        storage.shutdown();
     }
 
     @Test
@@ -109,7 +123,9 @@ public class InMemoryStorageTests {
         Instant start = Instant.ofEpochMilli(1000); // 1st item, exclusive
         Instant end = Instant.ofEpochMilli(3000); // 3nd item, inclusive
         List<Sample> samples = storage.samples(root, start, end).join();
-        assertEquals(samples.size(), 2);
+        assertEquals(2, samples.size());
+
+        storage.shutdown();
     }
 
     @Test
@@ -119,8 +135,10 @@ public class InMemoryStorageTests {
         Instant start = Instant.ofEpochMilli(4000); // 4th item, exclusive
         Instant end = Instant.ofEpochMilli(2000); // 2nd item, inclusive
         List<Sample> samples = storage.samples(root, start, end).join();
-        assertEquals(samples.size(), 2);
-        assertTrue(samples.get(0).timestamp().isAfter(samples.get(1).timestamp()));
+        assertEquals(2, samples.size());
+        assertTrue(samples.get(0).time().isAfter(samples.get(1).time()));
+
+        storage.shutdown();
     }
 
     @Test
@@ -128,10 +146,12 @@ public class InMemoryStorageTests {
         InMemoryStorage storage = new InMemoryStorage();
         storage.accept(Value.of(123), Path.of("some", "child"));
 
-        SampleTree tree = storage.tree(new Path(), null, 1l).join();
-        assertEquals(tree.children().size(), 1);
+        SampleTree tree = storage.tree(new Path(), null, 1L).join();
+        assertEquals(1, tree.children().size());
         SampleTree child = tree.children().get("some");
-        assertEquals(child.samples().size(), 0);
-        assertEquals(child.children().size(), 0);
+        assertEquals(0, child.samples().size());
+        assertEquals(0, child.children().size());
+
+        storage.shutdown();
     }
 }

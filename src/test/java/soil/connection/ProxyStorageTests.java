@@ -36,5 +36,9 @@ public class ProxyStorageTests {
         SampleTree aTree = proxy.tree().get();
         assertNotNull(aTree);
         assertTrue(aTree.isEmpty());
+
+        a.shutdown();
+        b.shutdown();
+        c.shutdown();
     }
 }

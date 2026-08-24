@@ -59,7 +59,7 @@ public class TcpSocketTest {
 
             assertTrue(serverHandler.storage.waitForWrite());
             serverHandler.storage.resetWaiting();
-            socket.close();
+            socket.close(); // also invokes shutdown
         } catch (IOException e) {
             fail("Failed to create client or write: " + e);
         }
@@ -84,12 +84,13 @@ public class TcpSocketTest {
             Sample f = tree.samples().getFirst();
             assertEquals(f.value(), Value.of(123));
 
-            socket.close();
+            socket.close(); // also invokes shutdown
         } catch (IOException e) {
             fail("Failed to create client or write: " + e);
         }
 
         assertTrue(server.stop());
+        serverHandler.shutdown();
     }
 
     @Test
@@ -127,6 +128,8 @@ public class TcpSocketTest {
         connectionToServer.accept(Value.of("Even more"), Path.of("more"));
 
         assertTrue(server.stop());
+        socket.close();
+        serverHandler.shutdown();
     }
 
     @Test
@@ -170,6 +173,10 @@ public class TcpSocketTest {
         assertFalse(connectionToClient.isOpen());
 
         assertTrue(server.stop());
+
+        socket.close();
+        serverSocket.close();
+        serverHandler.shutdown();
     }
 }
 
@@ -196,6 +203,13 @@ class TestServer implements Consumer<TcpSocketConnection> {
         storage = new TestStorage();
         clients = new ArrayList<>();
         storages = new ArrayList<>();
+    }
+
+    void shutdown() {
+        storage.shutdown();
+        for (TcpSocketConnection client : clients) {
+            client.close();
+        }
     }
 
     @Override
