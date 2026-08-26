@@ -153,18 +153,6 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
         super(samples, children);
     }
 
-    // MARK: Accessors
-
-    /**
-     * Returns the mutable list of samples at this node.
-     *
-     * @return The samples at this node
-     */
-    public @NotNull List<Sample> samples() {
-        assert value != null;
-        return value;
-    }
-
     // MARK: Mutation methods
 
     /**
@@ -188,10 +176,57 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
     }
 
     /**
+     * Insert a list of samples into the existing samples, so that the samples remain sorted by timestamp.
+     * Requires the existing samples to be sorted, otherwise the result will not be sorted.
+     * @param sample The sample to insert
+     */
+    public void insertIntoSortedSamples(@NotNull Sample sample) {
+        Sample insertable = sample.withTimeSet();
+        if (value == null) {
+            value = new ArrayList<>(1);
+            value.add(insertable);
+            return;
+        }
+        if (value.isEmpty() || value.getLast().compareTo(insertable) <= 0) {
+            value.add(insertable);
+            return;
+        }
+        // binary insert to keep samples sorted
+        int index = Collections.binarySearch(value, insertable);
+        if (index < 0) {
+            index = -index - 1;
+        }
+        value.add(index, insertable);
+    }
+
+    /**
+     * Insert a list of samples into the existing samples, so that the samples remain sorted by timestamp.
+     * Requires the existing samples to be sorted, otherwise the result will not be sorted.
+     * @param samples The samples to insert
+     */
+    public void insertIntoSortedSamples(@NotNull List<Sample> samples) {
+        for (Sample sample : samples) {
+            insertIntoSortedSamples(sample);
+        }
+    }
+
+    /**
+     * Insert all samples of a tree into this tree, keeping all samples sorted by timestamp.
+     * Requires all samples in the existing tree to be sorted, otherwise the result will not be sorted.
+     * @param tree The tree to insert
+     */
+    public void insertIntoSortedTree(@NotNull SampleTree tree) {
+        insertIntoSortedSamples(tree.samples());
+        for (Map.Entry<String, SampleTree> entry : tree.children.entrySet()) {
+            getOrCreateChild(entry.getKey()).insertIntoSortedTree(entry.getValue());
+        }
+    }
+
+    /**
      * Inserts samples into the tree at the given path.
      * <p>
      * If the path does not exist, intermediate nodes are created.
-     * The new samples are appended to any existing samples.
+     * The new samples are appended to any existing samples (not sorted).
      * </p>
      *
      * @param samplesToAdd the samples to add
@@ -199,6 +234,18 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
      */
     public void insert(List<Sample> samplesToAdd, Path path) {
         getOrCreateTree(path).extend(samplesToAdd);
+    }
+
+    // MARK: Accessors
+
+    /**
+     * Returns the mutable list of samples at this node.
+     *
+     * @return The samples at this node
+     */
+    public @NotNull List<Sample> samples() {
+        assert value != null;
+        return value;
     }
 
     /**
@@ -270,6 +317,227 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
         return null;
     }
 
-    // MARK: Standard Interfaces
+    /**
+     * Get a sample tree limited to a time interval, depth and sample count.
+     * The tree must be sorted for the retrieval to work as expected.
+     * <br>
+     * The sort order of the result is:
+     * - ascending, if `end = nil`
+     * - descending, if `end != nil` and `start = nil`
+     * - ascending, if `start` is smaller than `end`
+     * - descending, if `start` is larger than `end`
+     * @param start The start of the requested interval (exclusive, `null` indicates from beginning of time)
+     * @param end The end of the requested interval (inclusive, `null` indicates to end of time)
+     * @param depth The maximum number of levels to include in the tree
+     * @param limitPerNode The maximum number of values to return (defaults to `nil`, e.g. no limit), applied in sort order
+     * @return The tree according to the requested parameters
+     */
+    public @NotNull SampleTree tree(@Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
+        List<Sample> filtered = samples(start, end, limitPerNode);
 
+        if (depth != null && depth == 0) {
+            return new SampleTree(filtered);
+        }
+
+        Map<String, SampleTree> childTrees = new HashMap<>();
+        Long newDepth = depth != null ? depth - 1 : null;
+        for (Map.Entry<String, SampleTree> e : children.entrySet()) {
+            childTrees.put(e.getKey(), e.getValue().tree(start, end, newDepth, limitPerNode));
+        }
+        return new SampleTree(filtered, childTrees);
+    }
+
+    /**
+     * Provides the values in a date range.
+     * The samples must be sorted.
+     * <br>
+     * The sort order of the result is:
+     * - ascending, if `end = nil`
+     * - descending, if `end != nil` and `start = nil`
+     * - ascending, if `start` is smaller than `end`
+     * - descending, if `start` is larger than `end`
+     *
+     * @param start The start of the requested interval (exclusive, `null` indicates from beginning of time)
+     * @param end The end of the requested interval (inclusive, `null` indicates to end of time)
+     * @param limit The maximum number of values to return (defaults to `nil`, e.g. no limit), applied in sort order
+     * @return The values in the range, limit to the maximum count
+     */
+    public @NotNull List<Sample> samples(@Nullable Instant start, @Nullable Instant end, @Nullable Long limit) {
+        if (value == null) {
+            return new  ArrayList<>();
+        }
+        if (start == null) {
+            // No start provided, so use beginning of time
+            if (end == null) {
+                if (limit == null) {
+                    // No start, end, or limit, so return the full history
+                    return value;
+                }
+                int theLimit = limit.intValue();
+                if (theLimit >= value.size()) {
+                    return value;
+                }
+                // Limit the full history, return in ascending order (already sorted correctly)
+                return value.subList(0, theLimit);
+            }
+            // No start, but end provided: descending order, end inclusive
+            int endIndex = firstIndexAfter(end);
+            return selectDescending(0, endIndex, limit);
+        }
+
+        if (end == null) {
+            // Start, but no end, so return in ascending order
+            int startIndex = firstIndexAfter(start);
+            return selectAscending(startIndex, value.size(), limit);
+        }
+        if (end.isBefore(start)) {
+            // Reverse order requested
+            // This case needs to be treated differently, due to start being exclusive and end inclusive
+            return selectDescending(end, start, limit);
+        }
+        // Both start and end given in "correct" order, so return ascending
+        int startIndex = firstIndexAfter(start);
+        int endIndex = firstIndexAfter(end);
+        return selectAscending(startIndex, endIndex, limit);
+    }
+
+    /**
+     * Select all samples between two indices in storage (ascending) order, limited to a maximum count.
+     * @param lowerBound The lower index to select from `samples` (inclusive)
+     * @param upperBound The upper index to select from `samples` (exclusive)
+     * @param limit The optional limit, applied from the lower end of the range
+     */
+    private @NotNull List<Sample> selectAscending(int lowerBound, int upperBound, Long limit) {
+        if (value == null) {
+            return new ArrayList<>();
+        }
+        // Move the end index if the range needs to be limited
+        if (limit == null) {
+            return value.subList(lowerBound, upperBound);
+        }
+        int limitedEndIndex = Math.min(upperBound, lowerBound + limit.intValue());
+        return value.subList(lowerBound, limitedEndIndex);
+    }
+
+    /**
+     * Select all samples between two indices in reverse (descending) order, limited to a maximum count.
+     * @param lowerBound The lower index to select from `samples` (inclusive)
+     * @param upperBound The upper index to select from `samples` (exclusive)
+     * @param limit The optional limit, applied from the upper end of the range
+     */
+    private @NotNull List<Sample> selectDescending(int lowerBound, int upperBound, Long limit) {
+        if (value == null) {
+            return new ArrayList<>();
+        }
+        // Move the higher index if the range needs to be limited
+        if (limit == null) {
+            return value.subList(lowerBound, upperBound).reversed();
+        }
+        int limitedLowerIndex = Math.max(lowerBound, upperBound - limit.intValue());
+        // Reverse the subsequence, because the order is expected to be descending
+        return value.subList(limitedLowerIndex, upperBound).reversed();
+    }
+
+    /**
+     Select samples in the history in a date range in descending order, optionally limited to a maximum count.
+     - Parameter start: The lower bound of the interval (inclusive)
+     - Parameter end: The upper bound of the interval (exclusive)
+     - Parameter limit: The optional count limit to apply, returning only the `limit` newest samples.
+     */
+    private @NotNull List<Sample> selectDescending(@NotNull Instant start, @NotNull Instant end, @Nullable Long limit) {
+        // The lower index of the subsequence is given by `start`
+        // Start is inclusive, so we find the first index larger than or equal to `start`
+        int lowerIndex = firstIndexAtOrAfter(start);
+        // The higher index is given by `end`, but exclusive.
+        // Since we need the index after the last included element, we select the first index larger than or equal to `end`
+        int higherIndex = firstIndexAtOrAfter(end);
+        // Now we select the subrange in descending order, with the limit applied from the higher index
+        return selectDescending(lowerIndex, higherIndex, limit);
+    }
+
+    private int firstIndexAfter(@NotNull Instant timestamp) {
+        if (value == null) {
+            return 0;
+        }
+        int low = 0, high = value.size();
+        while (low < high) {
+            int mid = (low + high) / 2;
+            if (!value.get(mid).isAfter(timestamp)) {
+                low = mid + 1;
+            } else {
+                high = mid;
+            }
+        }
+        return low;
+    }
+
+    private int firstIndexAtOrAfter(@NotNull Instant timestamp) {
+        if (value == null) {
+            return 0;
+        }
+        int low = 0, high = value.size();
+        while (low < high) {
+            int mid = (low + high) / 2;
+            if (value.get(mid).isBefore(timestamp)) {
+                low = mid + 1;
+            } else {
+                high = mid;
+            }
+        }
+        return low;
+    }
+
+    // MARK: Deletion
+
+    /**
+     * Delete samples in an interval up to a given depth
+     * @param start The start of the interval to delete (exclusive, null indicates beginning of time)
+     * @param end The end of the interval to delete (inclusive, null indicates end of time)
+     * @param depth The number of levels to descend into the tree for deletion
+     */
+    public void delete(@Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
+        deleteSamples(start, end);
+        Long newDepth = depth != null ? depth - 1 : null;
+        for (SampleTree child : children.values()) {
+            child.delete(start, end, newDepth);
+        }
+    }
+
+    /**
+     * Delete samples at this node within an interval.
+     * The samples must be sorted, otherwise the deletion may miss samples or delete the wrong samples.
+     * @param start The start of the interval to delete (exclusive, null indicates beginning of time)
+     * @param end The end of the interval to delete (inclusive, null indicates end of time)
+     */
+    public void deleteSamples(@Nullable Instant start, @Nullable Instant end) {
+        if (value == null) {
+            return;
+        }
+        int from = 0, to = value.size();
+
+        if (isReverseOrder(start, end)) {
+            if (end != null) {
+                from = firstIndexAtOrAfter(end); // End is inclusive
+            }
+            if (start != null) {
+                to = firstIndexAtOrAfter(start); // Start is exclusive
+            }
+        } else {
+            if (start != null) {
+                from = firstIndexAfter(start); // Start is exclusive
+            }
+            if (end != null) {
+                to = firstIndexAfter(end); // End is inclusive
+            }
+        }
+
+        value.subList(from, to).clear();
+    }
+
+    private boolean isReverseOrder(@Nullable Instant start, @Nullable Instant end) {
+        if (start == null || end == null) {
+            return false;
+        }
+        return start.isAfter(end);
+    }
 }

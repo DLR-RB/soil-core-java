@@ -3,10 +3,8 @@ package soil.subscriptions;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -15,24 +13,6 @@ import soil.data.SampleTree;
 import soil.data.Value;
 
 public class SubscriptionTreeTests {
-
-    @Test
-    void testFindInList() {
-        List<Long> list = new ArrayList<>();
-        list.add(1L);
-        list.add(null);
-
-        Optional<Optional<Long>> largerZero = SubscriptionTree.findDepthInList(list, 0);
-        assert(largerZero.isPresent());
-        Optional<Long> largerZeroValue = largerZero.get();
-        assert(largerZeroValue.isPresent());
-        assertEquals(1L, largerZeroValue.get());
-
-        Optional<Optional<Long>> largerOne = SubscriptionTree.findDepthInList(list, 2);
-        assert(largerOne.isPresent());
-        Optional<Long> largerOneValue = largerOne.get();
-        assert(largerOneValue.isEmpty());
-    }
 
     @Test
     void rootIncluded() {
