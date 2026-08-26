@@ -72,7 +72,7 @@ public class PrintReceiver implements Receiver {
             String timeString = convertTime(sample.timestamp());
             System.out.println(pathString + ": " + sample.value() + " (" + timeString + ")");
         }
-        for (Map.Entry<String, SampleTree> child : tree.children().entrySet()) {
+        for (Map.Entry<String, SampleTree> child : tree.children.entrySet()) {
             print(child.getValue(), path.appending(child.getKey()));
         }
     }

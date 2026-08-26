@@ -112,7 +112,7 @@ public class RemoteStorage implements MessageReceiver, Storage, Distributor {
     // MARK: MessageReceiver
 
     @Override
-    public @NotNull CompletableFuture<Void> accept(Message message) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull Message message) {
         if (message.type() == MessageType.DATA) {
             requests.didReceive(message);
         }

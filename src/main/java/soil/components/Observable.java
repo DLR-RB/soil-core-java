@@ -87,7 +87,7 @@ public interface Observable extends Distributor {
             // Select only the smallest tree,
             // in case the subscription rules removed some parts
             // that left only a single path at the root
-            SubTree sub = reduced.containedTree();
+            SubTree<SampleTree> sub = reduced.containedTree();
             Path finalPath = path.appending(sub.path());
 
             return receiver.accept(sub.tree(), finalPath);

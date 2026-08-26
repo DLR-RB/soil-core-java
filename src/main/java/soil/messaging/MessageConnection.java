@@ -11,7 +11,7 @@ import soil.data.SampleTree;
 
 /**
  * A connection to a component via a transport layer.
- *
+ * <br>
  * This interface represents a bidirectional messaging connection.
  * It can both receive samples (as a Receiver) and send messages
  * over an underlying transport mechanism (e.g., sockets, IPC, etc.).
@@ -24,7 +24,7 @@ public interface MessageConnection extends Receiver, Connection, MessageDistribu
      * @param message The message to send.
      * @return A transmission request that can be awaited to wait
      *         for transmission completion.
-     *
+     * <br>
      * Note:
      * The returned request only indicates that the message has been
      * transmitted over the transport layer. It does NOT guarantee
@@ -36,7 +36,7 @@ public interface MessageConnection extends Receiver, Connection, MessageDistribu
 
     /**
      * Send samples over the connection.
-     *
+     * <br>
      * This is a convenience default implementation that converts
      * samples into a data message and transmits it.
      *
@@ -44,7 +44,7 @@ public interface MessageConnection extends Receiver, Connection, MessageDistribu
      * @param path    The path associated with the samples.
      * @return A request handle that can be awaited to wait until
      *         the transmission is completed.
-     *
+     * <br>
      * Note:
      * This function is not asynchronous from the caller perspective.
      * It represents a request to send data and should return as fast

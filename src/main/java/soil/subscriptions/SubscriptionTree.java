@@ -249,7 +249,7 @@ public final class SubscriptionTree {
         childParents.add(this);
 
         Map<String, SampleTree> reduced = new HashMap<>();
-        tree.children().forEach((name, child) -> {
+        tree.children.forEach((name, child) -> {
             SubscriptionTree childSubscriptions = children.get(name);
             if (childSubscriptions == null) {
                 // No rules for child, so use only the ones of the current node

@@ -1,7 +1,7 @@
 package soil.messaging;
 
 /**
- * The type of a message used to exchange data between components.
+ * The type of message used to exchange data between components.
  */
 public enum MessageType {
 

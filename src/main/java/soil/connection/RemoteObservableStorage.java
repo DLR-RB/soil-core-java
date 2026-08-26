@@ -18,7 +18,7 @@ import soil.messaging.MessageReceiver;
 
 /**
  * Connect to a remote component that provides storage and observation.
- *
+ * <br>
  * Internally manages a RemoteObservable and a RemoteStorage and distributes messages to both.
  */
 public final class RemoteObservableStorage implements MessageReceiver, ObservableStorage {
@@ -58,7 +58,7 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
     // MARK: MessageReceiver
 
     @Override
-    public CompletableFuture<Void> accept(Message message) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull Message message) {
         return CompletableFuture.runAsync(() -> {
             switch (message.type()) {
                 case DATA -> {
@@ -167,7 +167,7 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
 
     /**
      * Receive samples for a path.
-     *
+     * <br>
      * The default implementation creates a SampleTree and calls `accept(SampleTree, Path)`.
      *
      * @param samples the samples to store

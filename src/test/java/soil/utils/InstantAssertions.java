@@ -3,6 +3,7 @@ package soil.utils;
 import java.time.Duration;
 import java.time.Instant;
 
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public final class InstantAssertions {
@@ -21,8 +22,8 @@ public final class InstantAssertions {
     public static void assertInstantClose(Instant actual, Instant expected, Duration tolerance) {
         if (actual == null && expected == null) return;
 
-        assertTrue(actual != null, () -> "Actual Instant is null, expected: " + expected);
-        assertTrue(expected != null, () -> "Expected Instant is null, actual: " + actual);
+        assertNotNull(actual, () -> "Actual Instant is null, expected: " + expected);
+        assertNotNull(expected, () -> "Expected Instant is null, actual: " + actual);
 
         Duration diff = Duration.between(expected, actual).abs();
 

@@ -87,13 +87,13 @@ public class MessageSplitterTests {
 
         // Send the tree at B, including C
         splitter.send(
-                Message.tree(tree.children().get("b"), path.appending("b"), 123L, 3L)
+                Message.tree(tree.children.get("b"), path.appending("b"), 123L, 3L)
         ).join();
 
         // Send D
         splitter.send(
                 Message.tree(
-                        tree.children().get("d"),
+                        tree.children.get("d"),
                         path.appending("d"),
                         123L,
                         3L
@@ -102,10 +102,10 @@ public class MessageSplitterTests {
 
         assertEquals(1, receiver.getCount().join());
 
-        SubTree received = receiver.getLast().join();
+        SubTree<SampleTree> received = receiver.getLast().join();
         assertNotNull(received);
 
-        assertEquals(received.tree(), tree);
+        assertEquals(tree, received.tree());
         assertEquals(path, received.path());
         splitter.shutdown();
         receiver.shutdown();
@@ -141,7 +141,7 @@ public class MessageSplitterTests {
 
         assertEquals(1, receiver.getCount().join());
 
-        SubTree received = receiver.getLast().join();
+        SubTree<SampleTree> received = receiver.getLast().join();
         assertNotNull(received);
 
         assertEquals(path, received.path());

@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 
 import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Test;
@@ -36,10 +37,10 @@ public class RemoteObservableTest {
      * Ensure that a subscription to a path will be informed
      * if a message is received containing a child matching that path.
      *
-     * @throws Exception
+     * @throws ExecutionException,InterruptedException if a future could not be awaited
      */
     @Test
-    void testSubscriptionToMessageChild() throws Exception {
+    void testSubscriptionToMessageChild() throws ExecutionException, InterruptedException {
         BidirectionalConnection connection = new BidirectionalConnection();
 
         // Client side: Treat the other side as an observable
@@ -49,7 +50,7 @@ public class RemoteObservableTest {
         // Forward data from the remote to the subscriber
         BasicReceiver subscriber = new BasicReceiver();
         observable.setReceiver(subscriber).join();
-        observable.subscribe(Path.of("some", "path"), 0l).get();
+        observable.subscribe(Path.of("some", "path"), 0L).get();
 
         // Show data to the observable and ensure that it arrives
         MessageConnection connectionToClient = connection.two.apply(new JsonEncoding());

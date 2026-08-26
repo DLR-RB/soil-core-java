@@ -66,7 +66,7 @@ public class ProxyReceiver implements Receiver {
         }
 
         // The path is empty, so we traverse the tree.
-        for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
+        for (Map.Entry<String, SampleTree> entry : tree.children.entrySet()) {
             Tree<Receiver> childReceivers = receivers.getChild(entry.getKey());
             if (childReceivers == null) {
                 continue;

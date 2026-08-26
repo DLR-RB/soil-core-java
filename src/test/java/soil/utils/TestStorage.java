@@ -14,11 +14,11 @@ import soil.storage.InMemoryStorage;
 
 public class TestStorage implements Storage {
 
-    private InMemoryStorage wrapped;
+    private final InMemoryStorage wrapped;
 
-    private AtomicBoolean didWrite = new AtomicBoolean(false);
-    private AtomicBoolean didRead = new AtomicBoolean(false);
-    private AtomicBoolean didDelete = new AtomicBoolean(false);
+    private final AtomicBoolean didWrite = new AtomicBoolean(false);
+    private final AtomicBoolean didRead = new AtomicBoolean(false);
+    private final AtomicBoolean didDelete = new AtomicBoolean(false);
 
     public TestStorage() {
         wrapped = new InMemoryStorage();

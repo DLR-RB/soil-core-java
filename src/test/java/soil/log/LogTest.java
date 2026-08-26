@@ -28,7 +28,7 @@ class LogReceiver implements Receiver {
             }
 
             // Recursively insert children
-            for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
+            for (Map.Entry<String, SampleTree> entry : tree.children.entrySet()) {
                 Path childPath = path.appending(entry.getKey());
                 accept(entry.getValue(), childPath).join();
             }

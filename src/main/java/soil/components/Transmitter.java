@@ -29,7 +29,7 @@ public interface Transmitter {
 
     /**
      * Send a tree of samples.
-     *
+     * <br>
      * This function is implemented with a default function
      * that traverses the tree and sends all encountered samples.
      *
@@ -48,7 +48,7 @@ public interface Transmitter {
         }
 
         // Recursively insert children
-        for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
+        for (Map.Entry<String, SampleTree> entry : tree.children.entrySet()) {
             Path childPath = path.appending(entry.getKey());
             result = result.thenCompose(v -> send(entry.getValue(), childPath));
         }

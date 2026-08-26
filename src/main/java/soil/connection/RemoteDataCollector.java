@@ -132,7 +132,7 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver,
      * @return A future to wait for completion
      */
     @Override
-    public @NotNull CompletableFuture<Void> accept(Message message) {
+    public @NotNull CompletableFuture<Void> accept(@NotNull Message message) {
         if (message.type() != MessageType.DATA) {
             return CompletableFuture.completedFuture(null);
         }

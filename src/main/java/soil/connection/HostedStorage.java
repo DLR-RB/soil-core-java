@@ -17,11 +17,11 @@ import soil.messaging.MessageReceiver;
 
 /**
  * Exposes a Storage over a MessageConnection transport.
- *
+ * <br>
  * Incoming request messages are processed and answered.
  * Incoming data messages are inserted into the storage.
  * Deletion requests are executed.
- *
+ * <br>
  * This class also implements the storage interface locally, forwarding all actions to the underlying storage.
  */
 public class HostedStorage implements MessageReceiver, Receiver {

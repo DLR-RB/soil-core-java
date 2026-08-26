@@ -14,7 +14,7 @@ import soil.messaging.MessageReceiver;
 
 /**
  * Provides access to an Observable over a transport interface.
- *
+ * <br>
  * A hosted observable also implements the Receiver interface, sending all received messages over the connection.
  */
 public class HostedObservable implements MessageReceiver, Receiver {
@@ -45,7 +45,7 @@ public class HostedObservable implements MessageReceiver, Receiver {
      * Access the connection to directly send data.
      * @return The stored message connection over which the storage is hosted
      */
-    public MessageConnection getConnection() {
+    public @NotNull MessageConnection getConnection() {
         return connection;
     }
 
@@ -53,7 +53,7 @@ public class HostedObservable implements MessageReceiver, Receiver {
      * Access the wrapped observable
      * @return The observable exposed over the connection.
      */
-    public Observable getObservable() {
+    public @NotNull Observable getObservable() {
         return observable;
     }
 
@@ -70,9 +70,7 @@ public class HostedObservable implements MessageReceiver, Receiver {
                 case SUBSCRIPTION_INCLUSION -> observable.subscribe(request.path(), request.depth());
                 case SUBSCRIPTION_EXCLUSION -> observable.unsubscribe(request.path(), request.depth());
                 case SUBSCRIPTION_DELETION -> observable.deleteRules(request.path(), request.depth());
-                default -> {
-                    // Non-subscription messages are handled elsewhere
-                }
+                default -> { } // Non-subscription messages are handled elsewhere
             }
         });
     }
@@ -81,13 +79,11 @@ public class HostedObservable implements MessageReceiver, Receiver {
 
     @Override
     public @NotNull CompletableFuture<Void> accept(@NotNull Message message) {
-        switch (message.type()) {
-            case DATA, REQUEST, DELETION_REQUEST: return CompletableFuture.completedFuture(null);
-            case SUBSCRIPTION_INCLUSION, SUBSCRIPTION_EXCLUSION, SUBSCRIPTION_DELETION:
-                return handleSubscriptionRequest(message);
-            default:
-                return CompletableFuture.completedFuture(null);
-        }
+        return switch (message.type()) {
+            case DATA, REQUEST, DELETION_REQUEST -> CompletableFuture.completedFuture(null);
+            case SUBSCRIPTION_INCLUSION, SUBSCRIPTION_EXCLUSION, SUBSCRIPTION_DELETION ->
+                    handleSubscriptionRequest(message);
+        };
     }
 
     // MARK: Receiver

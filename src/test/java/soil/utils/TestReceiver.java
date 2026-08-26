@@ -13,13 +13,13 @@ import soil.data.SubTree;
 public class TestReceiver extends Actor implements Receiver {
 
     private int count = 0;
-    private SubTree last;
+    private SubTree<SampleTree> last;
 
     @Override
     public @NotNull CompletableFuture<Void> accept(@NotNull SampleTree tree, @NotNull Path path) {
         return run(() -> {
             count++;
-            last = new SubTree(path, tree);
+            last = new SubTree<>(path, tree);
         });
     }
 
@@ -27,7 +27,7 @@ public class TestReceiver extends Actor implements Receiver {
         return run(() -> count);
     }
 
-    public CompletableFuture<SubTree> getLast() {
+    public CompletableFuture<SubTree<SampleTree>> getLast() {
         return run(() -> last);
     }
 }

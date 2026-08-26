@@ -147,10 +147,10 @@ public class InMemoryStorageTests {
         storage.accept(Value.of(123), Path.of("some", "child"));
 
         SampleTree tree = storage.tree(new Path(), null, 1L).join();
-        assertEquals(1, tree.children().size());
-        SampleTree child = tree.children().get("some");
+        assertEquals(1, tree.children.size());
+        SampleTree child = tree.children.get("some");
         assertEquals(0, child.samples().size());
-        assertEquals(0, child.children().size());
+        assertEquals(0, child.children.size());
 
         storage.shutdown();
     }

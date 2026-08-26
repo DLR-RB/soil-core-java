@@ -28,12 +28,15 @@ class SampleTreeTest {
     }
 
     @Test
-    void testMutableTreeConversion() {
-        MutableSampleTree mutable = new MutableSampleTree();
-        Sample sample = new Sample(new Value.DoubleValue(3.14));
-        mutable.insert(List.of(sample), new Path("sensor", "temperature"));
+    void testGetContainedTree() {
+        SampleTree tree = new SampleTree();
+        SampleTree child = tree.createChild("child");
+        child.append(new Sample(Value.of(1)));
+        SampleTree a = child.createChild("a");
+        a.append(new Sample(Value.of(2)));
 
-        SampleTree immutable = mutable.toImmutable();
-        assertEquals(sample, immutable.children().get("sensor").children().get("temperature").samples().getFirst());
+        SubTree<SampleTree> contained = tree.containedTree();
+        assertEquals(Path.of("child"), contained.path());
+        assertEquals(1, contained.tree().samples().size());
     }
 }

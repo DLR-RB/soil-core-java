@@ -15,7 +15,7 @@ import soil.nodes.storage.typed.StringStorageNode;
 /**
  * A hierarchical logger class that uses the log level from the data model,
  * or from parent loggers.
- *
+ * <br>
  * For logging to a pure receiver with fixed log levels, see `Logger`.
  */
 public class HierarchicalLogger extends DefaultStringStorageNode implements Logger {
@@ -82,14 +82,15 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
 
     /**
      * Get the level used for this logger.
-     *
+     * <br>
      * The level is determined either by a concrete level set for this node, or the level of the parent.
      * @return A future that provides the current level
      */
     public @NotNull CompletableFuture<@NotNull LogLevel> getEffectiveLevel() {
         return getLevel().thenCompose(value -> {
             if (value != null) {
-                return CompletableFuture.completedFuture(value);
+                @NotNull LogLevel l = value; // Satisfy the compiler about nullable annotations
+                return CompletableFuture.completedFuture(l);
             }
             if (parent == null) {
                 return CompletableFuture.completedFuture(defaultLevel);

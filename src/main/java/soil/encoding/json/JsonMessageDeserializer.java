@@ -34,7 +34,7 @@ class JsonMessageDeserializer {
         ValueType valueType = null;
         Value value = null;
         Instant time = null;
-        List<Sample> samples = new ArrayList<Sample>();
+        List<Sample> samples = new ArrayList<>();
         Long count = null;
         Long depth = null;
         Instant end = null;

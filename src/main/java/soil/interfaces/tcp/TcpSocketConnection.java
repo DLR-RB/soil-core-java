@@ -209,6 +209,7 @@ public class TcpSocketConnection extends Actor implements StreamConnection {
         if (closed) {
             return;
         }
+        closed = true;
         running.set(false);
         if (!socket.isClosed()) {
             try {

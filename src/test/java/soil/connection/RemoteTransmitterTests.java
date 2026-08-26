@@ -35,7 +35,7 @@ public class RemoteTransmitterTests {
         two.accept(tree, path).join();
 
         assertEquals(1, receiver.getCount().join());
-        SubTree received = receiver.getLast().join();
+        SubTree<SampleTree> received = receiver.getLast().join();
         assertEquals(path, received.path());
         assertEquals(tree, received.tree());
 
@@ -58,8 +58,8 @@ public class RemoteTransmitterTests {
         two.send(Message.tree(new SampleTree(Value.of(2)), Path.of("a", "c"), 123L, 2L)).join();
 
         assertEquals(1, receiver.getCount().join());
-        SubTree received = receiver.getLast().join();
-        assertEquals(Path.of("a"), received.path());
+        SubTree<SampleTree> received = receiver.getLast().join();
+        assertEquals(received.path(), Path.of("a"));
 
         SampleTree expectedTree = new SampleTree(Map.of(
             "b", new SampleTree(Value.of(1)),

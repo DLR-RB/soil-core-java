@@ -48,7 +48,7 @@ public record Message(
      * @return The children of the message node
      */
     public @NotNull Map<String, SampleTree> children() {
-        return tree.children();
+        return tree.children;
     }
 
     /**

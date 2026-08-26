@@ -40,7 +40,7 @@ public class ProxyProviderTests {
         ));
 
         assertNotNull(aTree);
-        assertEquals(aTree, expected);
+        assertEquals(expected, aTree);
 
         a.shutdown();
         b.shutdown();

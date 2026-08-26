@@ -57,7 +57,7 @@ public final class BidirectionalConnection {
          * Send data to the remote connection.
          */
         @Override
-        public CompletableFuture<Void> send(byte[] data) {
+        public @NotNull CompletableFuture<Void> send(byte @NotNull [] data) {
             return CompletableFuture.runAsync(() -> {
                 sentMessages.incrementAndGet();
                 if (remote == null) {
@@ -71,7 +71,7 @@ public final class BidirectionalConnection {
         // MARK: FrameDistributor
 
         @Override
-        public CompletableFuture<Void> setReceiver(FrameReceiver receiver) {
+        public @NotNull CompletableFuture<Void> setReceiver(FrameReceiver receiver) {
             this.receiver = receiver;
             return CompletableFuture.completedFuture(null);
         }
@@ -84,7 +84,7 @@ public final class BidirectionalConnection {
         // MARK: FrameReceiver implementation
 
         @Override
-        public CompletableFuture<Void> accept(byte[] data) {
+        public @NotNull CompletableFuture<Void> accept(byte @NotNull [] data) {
             return CompletableFuture.runAsync(() -> {
                 receivedMessages.incrementAndGet();
                 if (receiver == null) {

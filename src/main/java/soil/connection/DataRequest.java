@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.jetbrains.annotations.NotNull;
 
-import soil.data.MutableSampleTree;
+import soil.data.SampleTree;
 import soil.data.Path;
 import soil.data.Sample;
 import soil.data.SampleTree;
@@ -25,7 +25,7 @@ public final class DataRequest {
     private final Long depth;
 
     /** The tree containing the received samples while waiting for more responses */
-    private final MutableSampleTree tree = new MutableSampleTree();
+    private final SampleTree tree = new SampleTree();
 
     /** The future to complete when the request finishes */
     private final CompletableFuture<SampleTree> continuation;
@@ -70,7 +70,7 @@ public final class DataRequest {
      */
     public void finish() {
         timeout.cancel(true);
-        continuation.complete(tree.toImmutable());
+        continuation.complete(tree);
     }
 
     /**
@@ -113,27 +113,27 @@ public final class DataRequest {
     private @NotNull List<Sample> limit(List<Sample> samples) {
         if (start == null) {
             if (end == null) return samples;
-            return samples.stream().filter(s -> s.timestamp().compareTo(end) <= 0).toList();
+            return samples.stream().filter(s -> s.time().compareTo(end) <= 0).toList();
         }
 
         if (end == null) {
-            return samples.stream().filter(s -> s.timestamp().compareTo(start) > 0).toList();
+            return samples.stream().filter(s -> s.time().compareTo(start) > 0).toList();
         }
 
         if (start.compareTo(end) >= 0) {
-            return samples.stream().filter(s -> s.timestamp().compareTo(start) < 0
-                    && s.timestamp().compareTo(end) >= 0).toList();
+            return samples.stream().filter(s -> s.time().compareTo(start) < 0
+                    && s.time().compareTo(end) >= 0).toList();
         }
 
-        return samples.stream().filter(s -> s.timestamp().compareTo(start) > 0
-                && s.timestamp().compareTo(end) <= 0).toList();
+        return samples.stream().filter(s -> s.time().compareTo(start) > 0
+                && s.time().compareTo(end) <= 0).toList();
     }
 
     private void insert(SampleTree tree, Path path) {
         if (!tree.samples().isEmpty()) {
             insert(tree.samples(), path);
         }
-        for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
+        for (Map.Entry<String, SampleTree> entry : tree.children.entrySet()) {
             insert(entry.getValue(), path.appending(entry.getKey()));
         }
     }

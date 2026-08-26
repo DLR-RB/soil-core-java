@@ -2,11 +2,11 @@ package soil.connection;
 
 import java.util.concurrent.Future;
 
-import soil.data.MutableSampleTree;
-import soil.data.MutableSubTree;
 import soil.data.Path;
 import soil.data.SampleTree;
+import soil.data.SubTree;
 import soil.messaging.Message;
+
 
 /**
  * A request for data that is not completed
@@ -15,10 +15,10 @@ public final class IncompleteReceivedTree {
 
     /**
      * The tree containing the received samples while waiting for more responses
-     *
+     * <br>
      * Note: The tree is constructed for the root path
      */
-    private final MutableSampleTree tree = new MutableSampleTree();
+    private final SampleTree tree = new SampleTree();
 
     /**
      * The receiver to forward the tree to on completion
@@ -63,7 +63,7 @@ public final class IncompleteReceivedTree {
 
     /**
      * Complete the request.
-     *
+     * <br>
      * This function is called regardless if the request is completed or a timeout is reached.
      * The timeout task will be canceled (may already be completed), and the callback is invoked
      * with the available data.
@@ -72,14 +72,13 @@ public final class IncompleteReceivedTree {
         timeout.cancel(true);
 
         // Get the tree for the correct path, not just the root
-        MutableSubTree result = this.tree.containedTree();
-
-        onComplete.accept(result.tree().toImmutable(), result.path());
+        SubTree<SampleTree> result = tree.containedTree();
+        onComplete.accept(result.tree(), result.path());
     }
 
     /**
      * Update the active request, run the callback, and check if the request is completed.
-     *
+     * <br>
      * Note: This function expects that:
      * - the message is a data message
      * - the component id matches the sender of the message
@@ -95,7 +94,7 @@ public final class IncompleteReceivedTree {
 
     /**
      * Update the number of expected messages if the response contains this info.
-     *
+     * <br>
      * If a mismatching count is received, the larger one is used.
      */
     private void updateExpectedMessageCount(Long count) {
@@ -120,7 +119,7 @@ public final class IncompleteReceivedTree {
 
     /**
      * Indicate if the request is completed.
-     *
+     * <br>
      * The request is considered complete if the number of received messages matches
      * the expected number of messages.
      * @return true, if all messages have been received

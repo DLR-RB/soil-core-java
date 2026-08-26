@@ -77,7 +77,7 @@ class JsonMessageSerializer {
                 writeSamples(samples);
                 break;
         }
-        writeChildren(tree.children());
+        writeChildren(tree.children);
     }
 
     private void writeType(MessageType type) {

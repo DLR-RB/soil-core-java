@@ -19,14 +19,14 @@ public class SubscriptionTreeTests {
     @Test
     void testFindInList() {
         List<Long> list = new ArrayList<>();
-        list.add(1l);
+        list.add(1L);
         list.add(null);
 
         Optional<Optional<Long>> largerZero = SubscriptionTree.findDepthInList(list, 0);
         assert(largerZero.isPresent());
         Optional<Long> largerZeroValue = largerZero.get();
         assert(largerZeroValue.isPresent());
-        assertEquals(1l, largerZeroValue.get());
+        assertEquals(1L, largerZeroValue.get());
 
         Optional<Optional<Long>> largerOne = SubscriptionTree.findDepthInList(list, 2);
         assert(largerOne.isPresent());
@@ -70,27 +70,27 @@ public class SubscriptionTreeTests {
         rootSubscriptions.include(null);
 
         SubscriptionTree aSubscriptions = rootSubscriptions.createChild("a");
-        aSubscriptions.exclude(0l);
+        aSubscriptions.exclude(0L);
 
         SampleTree reduced = rootSubscriptions.reduce(original);
         assertNotNull(reduced);
         assertEquals(1, reduced.samples().size());
-        assertEquals(2, reduced.children().size());
+        assertEquals(2, reduced.children.size());
 
-        SampleTree a = reduced.children().get("a");
+        SampleTree a = reduced.children.get("a");
         assertEquals(0, a.samples().size());
-        assertEquals(1, a.children().size());
+        assertEquals(1, a.children.size());
 
-        SampleTree c = a.children().get("c");
+        SampleTree c = a.children.get("c");
         assertEquals(1, c.samples().size());
-        assertEquals(0, c.children().size());
+        assertEquals(0, c.children.size());
 
-        SampleTree b = reduced.children().get("b");
+        SampleTree b = reduced.children.get("b");
         assertEquals(1, b.samples().size());
-        assertEquals(1, b.children().size());
+        assertEquals(1, b.children.size());
 
-        SampleTree d = b.children().get("d");
+        SampleTree d = b.children.get("d");
         assertEquals(1, d.samples().size());
-        assertEquals(0, d.children().size());
+        assertEquals(0, d.children.size());
     }
 }

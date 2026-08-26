@@ -74,7 +74,7 @@ class CompactJsonTest {
         }
 
         // Compare children
-        assertChildrenAlmostEqual(expected.children(), actual.children(), tolerance);
+        assertChildrenAlmostEqual(expected.children, actual.children, tolerance);
     }
 
     private static void assertChildrenAlmostEqual(Map<String, SampleTree> expected, Map<String, SampleTree> actual, Duration tolerance) {

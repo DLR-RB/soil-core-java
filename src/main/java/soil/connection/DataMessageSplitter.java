@@ -85,7 +85,7 @@ final class MessageSequence {
             add(path, sample.value(), sample.timestamp());
         }
 
-        for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
+        for (Map.Entry<String, SampleTree> entry : tree.children.entrySet()) {
             add(entry.getValue(), path.appending(entry.getKey()));
         }
     }
@@ -262,7 +262,7 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
      * value messages.
      */
     @Override
-    public @NotNull CompletableFuture<Void> send(Message message) {
+    public @NotNull CompletableFuture<Void> send(@NotNull Message message) {
         // Intercept data messages, forward the rest
         if (message.type() != MessageType.DATA) {
             return connection.send(message);

@@ -90,7 +90,7 @@ class MutableSampleTree {
 
     void save(@NotNull SampleTree tree) {
         save(tree.samples());
-        for (Map.Entry<String, SampleTree> entry : tree.children().entrySet()) {
+        for (Map.Entry<String, SampleTree> entry : tree.children.entrySet()) {
             child(entry.getKey()).save(entry.getValue());
         }
     }

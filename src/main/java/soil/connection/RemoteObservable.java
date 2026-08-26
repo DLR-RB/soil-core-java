@@ -158,7 +158,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
 
     /**
      * Process a received message.
-     *
+     * <br>
      * Note: This function is called by the wrapped connection, and should not be called manually.
      *
      * @param message The message to receive.
