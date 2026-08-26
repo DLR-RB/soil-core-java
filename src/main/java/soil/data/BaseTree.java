@@ -182,6 +182,18 @@ public abstract class BaseTree<T, Self extends BaseTree<T, Self>> {
         }
         return valueIsEmpty(value);
     }
+
+    /**
+     * Count the number of non-empty values in the tree
+     * @return The number of nodes with a non-empty value
+     */
+    public int numberOfValues() {
+        int result = hasEmptyValue() ? 0 : 1;
+        for (Self child : children.values()) {
+            result += child.numberOfValues();
+        }
+        return result;
+    }
     // MARK: Path operations
 
     /**
