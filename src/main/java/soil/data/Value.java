@@ -25,9 +25,44 @@ public sealed interface Value
     ValueType getValueType();
 
     /**
+     * The raw, untyped object stored in the value.
+     * The object is null for a NullValue.
+     * @return The raw value contained in the value
+     */
+    @Nullable Object rawValue();
+
+    /**
+     * Check if the stored value matches a type
+     * @param type The type to check
+     * @return true, if the value matches the type
+     */
+    default boolean is(Class<?> type) {
+        return type.isInstance(rawValue());
+    }
+
+    /**
+     * Get a value as a given class
+     * @param type The type expected for the value
+     * @return The value, or null, if the contained type doesn't match
+     * @param <T> The expected return type
+     */
+    default <T> @Nullable T as(Class<T> type) {
+        if (!is(type)) {
+            return null;
+        }
+        return type.cast(rawValue());
+    }
+
+    /**
      * A value containing null
      */
     record NullValue() implements Value {
+
+        @Override
+        public @Nullable Object rawValue() {
+            return null;
+        }
+
         @Override
         public ValueType getValueType() {
             return ValueType.NULL;
@@ -44,6 +79,12 @@ public sealed interface Value
      * @param value The contained integer
      */
     record IntegerValue(long value) implements Value {
+
+        @Override
+        public @NotNull Object rawValue() {
+            return value;
+        }
+
         @Override
         public ValueType getValueType() {
             return ValueType.INTEGER;
@@ -60,6 +101,12 @@ public sealed interface Value
      * @param value The contained double
      */
     record DoubleValue(double value) implements Value {
+
+        @Override
+        public @NotNull Object rawValue() {
+            return value;
+        }
+
         @Override
         public ValueType getValueType() {
             return ValueType.DOUBLE;
@@ -76,6 +123,12 @@ public sealed interface Value
      * @param value The contained string
      */
     record StringValue(@NotNull String value) implements Value {
+
+        @Override
+        public @NotNull Object rawValue() {
+            return value;
+        }
+
         @Override
         public ValueType getValueType() {
             return ValueType.STRING;
@@ -92,6 +145,12 @@ public sealed interface Value
      * @param value The contained data
      */
     record DataValue(byte @NotNull [] value) implements Value {
+
+        @Override
+        public @NotNull Object rawValue() {
+            return value;
+        }
+
         @Override
         public ValueType getValueType() {
             return ValueType.DATA;
@@ -119,6 +178,12 @@ public sealed interface Value
      * @param value The contained path
      */
     record PathValue(Path value) implements Value {
+
+        @Override
+        public @NotNull Object rawValue() {
+            return value;
+        }
+
         @Override
         public ValueType getValueType() {
             return ValueType.PATH;
@@ -264,5 +329,21 @@ public sealed interface Value
      */
     static Value ofPath(String... components) {
         return new PathValue(new Path(components));
+    }
+
+    /**
+     * Create a value from an untyped raw value
+     * @param raw The value to box
+     * @return The wrapped value. NullValue for any unsupported types
+     */
+    static @NotNull Value ofRaw(Object raw) {
+        return switch (raw) {
+            case Long v -> Value.of(v);
+            case Double v -> Value.of(v);
+            case String v -> Value.of(v);
+            case byte[] v -> Value.of(v);
+            case Path v -> Value.of(v);
+            default -> Value.nullValue();
+        };
     }
 }
