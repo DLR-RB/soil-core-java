@@ -1,5 +1,6 @@
 package soil.connection;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -37,11 +38,30 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
     /**
      * Create a connection to an observable storage over a connection.
      * @param connection The connection where the component is hosted
+     * @param requestTimeout The number of seconds to wait until timeout of requests
+     */
+    public RemoteObservableStorage(MessageConnection connection, Duration requestTimeout) {
+        this(connection, true, requestTimeout);
+    }
+
+    /**
+     * Create a connection to an observable storage over a connection.
+     * @param connection The connection where the component is hosted
      * @param limitReceptionToSubscription Only forward received subscription data to the receiver, ignore other data
      */
     public RemoteObservableStorage(MessageConnection connection, boolean limitReceptionToSubscription) {
+        this(connection, limitReceptionToSubscription, Duration.ofSeconds(30));
+    }
+
+    /**
+     * Create a connection to an observable storage over a connection.
+     * @param connection The connection where the component is hosted
+     * @param limitReceptionToSubscription Only forward received subscription data to the receiver, ignore other data
+     * @param requestTimeout The number of seconds to wait until timeout of requests
+     */
+    public RemoteObservableStorage(MessageConnection connection, boolean limitReceptionToSubscription, Duration requestTimeout) {
         this.observable = new RemoteObservable(connection, limitReceptionToSubscription);
-        this.storage = new RemoteStorage(connection);
+        this.storage = new RemoteStorage(connection, requestTimeout);
 
         // Register this object as the receiver of messages
         connection.setReceiver(this).join();

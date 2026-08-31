@@ -47,7 +47,7 @@ public class RemoteStorage implements MessageReceiver, Storage, Distributor {
     }
 
     /**
-     * Treat a remote as storage
+     * Treat a remote as storage, with a default timeout of 30 seconds
      * @param connection The connection to the remote
      */
     public RemoteStorage(MessageConnection connection) {

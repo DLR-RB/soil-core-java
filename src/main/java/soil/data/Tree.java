@@ -66,7 +66,7 @@ public class Tree<T> extends BaseTree<T, Tree<T>> {
 
     @Override
     protected boolean valueIsEmpty(@NotNull T value) {
-        return true; // All values are considered non-empty
+        return false; // All values are considered non-empty
     }
 
     @Override

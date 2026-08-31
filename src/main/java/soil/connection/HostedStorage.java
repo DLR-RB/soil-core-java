@@ -167,15 +167,8 @@ public class HostedStorage implements MessageReceiver, Receiver {
                     return;
                 }
 
-                long count = tree.numberOfNodesWithSamples();
-
-                if (count == 0) {
-                    // If no samples are available, send an empty message to complete the request
-                    send(Message.samples(List.of(), path, id, 1L));
-                    return;
-                }
                 // Send the tree with the completed count
-                sendTree(tree, path, id, count);
+                sendTree(tree, path, id, 1L);
             });
     }
 

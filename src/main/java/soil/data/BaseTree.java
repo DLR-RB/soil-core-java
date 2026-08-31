@@ -2,7 +2,6 @@ package soil.data;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import soil.connection.ProxyProvider;
 
 import java.util.*;
 

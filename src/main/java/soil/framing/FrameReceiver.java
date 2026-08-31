@@ -11,7 +11,7 @@ public interface FrameReceiver {
 
     /**
      * Process a received message.
-     *
+     * <br>
      * Each call to this function contains exactly the bytes of one frame.
      *
      * @param data The frame to process
