@@ -16,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
 public final class Path implements Comparable<Path> {
 
     /** The list of path components */
-    private final List<String> components;
+    private final @NotNull List<String> components;
 
     // MARK: Constructors
 
@@ -46,7 +46,7 @@ public final class Path implements Comparable<Path> {
      *
      * @param components path components
      */
-    public Path(String... components) {
+    public Path(@NotNull String... components) {
         for (String s: components) {
             Objects.requireNonNull(s, "path component cannot be null");
         }
@@ -92,7 +92,7 @@ public final class Path implements Comparable<Path> {
      * @param components path components
      * @return The path from the provided components
      */
-    public static Path of(String... components) {
+    public static @NotNull Path of(String... components) {
         return new Path(components);
     }
 
@@ -100,7 +100,7 @@ public final class Path implements Comparable<Path> {
      * Create a path with no components
      * @return The empty path
      */
-    public static Path empty() {
+    public static @NotNull Path empty() {
         return new Path();
     }
 
@@ -110,7 +110,7 @@ public final class Path implements Comparable<Path> {
      * Returns the list of components.
      * @return The components of the path
      */
-    public List<String> getComponents() {
+    public @NotNull List<String> getComponents() {
         return components;
     }
 
@@ -128,7 +128,7 @@ public final class Path implements Comparable<Path> {
      * @return The component at the index
      * @throws IndexOutOfBoundsException if the index is invalid
      */
-    public String get(int index) throws IndexOutOfBoundsException {
+    public @NotNull String get(int index) throws IndexOutOfBoundsException {
         return components.get(index);
     }
 
@@ -136,7 +136,7 @@ public final class Path implements Comparable<Path> {
      * Create a copy of the path with an immutable copy of the components.
      * @return a copy of the path
      */
-    public Path copy() {
+    public @NotNull Path copy() {
         return new Path(List.copyOf(components));
     }
 
@@ -153,7 +153,7 @@ public final class Path implements Comparable<Path> {
      * @param component The component to append
      * @return The new path with the appended component.
      */
-    public Path appending(String component) {
+    public @NotNull Path appending(String component) {
         return new Path(components, component);
     }
 
@@ -162,7 +162,7 @@ public final class Path implements Comparable<Path> {
      * @param suffix The suffix to append
      * @return The new path with the appended suffix.
      */
-    public Path appending(String... suffix) {
+    public @NotNull Path appending(String... suffix) {
         return new Path(components, suffix);
     }
 
@@ -171,7 +171,7 @@ public final class Path implements Comparable<Path> {
      * @param suffix The suffix to append
      * @return The new path with the appended suffix.
      */
-    public Path appending(List<String> suffix) {
+    public @NotNull Path appending(List<String> suffix) {
         return new Path(components, suffix);
     }
 
@@ -180,7 +180,7 @@ public final class Path implements Comparable<Path> {
      * @param suffix The path to append
      * @return A new path consisting of the joined paths
      */
-    public Path appending(Path suffix) {
+    public @NotNull Path appending(Path suffix) {
         if (suffix.isEmpty()) {
             return this;
         }
@@ -191,7 +191,7 @@ public final class Path implements Comparable<Path> {
      * Return the first component of the path.
      * @return The first component of the path.
      */
-    public String getFirst() {
+    public @NotNull String getFirst() {
         return components.getFirst();
     }
 
@@ -199,8 +199,22 @@ public final class Path implements Comparable<Path> {
      * Return the path with the first component removed
      * @return The path without the first component
      */
-    public Path dropFirst() {
+    public @NotNull Path dropFirst() {
         return new Path(components.subList(1, components.size()));
+    }
+
+    /**
+     * Remove a number of components from the front of the path, and return the result as a new path.
+     * @return The path without the given number of leading components removed
+     */
+    public @NotNull Path dropFirst(int count) {
+        if (count <= 0) {
+            return this;
+        }
+        if (count >= components.size()) {
+            return Path.empty();
+        }
+        return new Path(components.subList(count, components.size()));
     }
 
     // MARK: Path operations
@@ -232,7 +246,7 @@ public final class Path implements Comparable<Path> {
      * @param prefix the prefix to remove
      * @return a new Path without the prefix
      */
-    public Path removingPrefix(Path prefix) {
+    public @NotNull Path removingPrefix(Path prefix) {
         if (!hasPrefix(prefix)) {
             return this;
         }

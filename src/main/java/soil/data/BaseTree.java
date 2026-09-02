@@ -253,6 +253,24 @@ public abstract class BaseTree<T, Self extends BaseTree<T, Self>> {
         return new SubTree<>(new Path(path), current);
     }
 
+    /**
+     * Get the list of nodes along a path, as far as they exist.
+     * @return The list of nodes matching the path, including the root node
+     */
+    public @NotNull List<Self> existingNodesAlongPath(Path path) {
+        Self current = self();
+        List<Self> nodes = new ArrayList<>(path.size());
+        nodes.add(current);
+        for (String component : path.getComponents()) {
+            current = current.getChild(component);
+            if (current == null) {
+                break;
+            }
+            nodes.add(current);
+        }
+        return nodes;
+    }
+
     // MARK: Merge
 
     /**
@@ -390,5 +408,18 @@ public abstract class BaseTree<T, Self extends BaseTree<T, Self>> {
                 entry.getValue().fullContentDescription(builder, childIndent);
             }
         }
+    }
+
+    /**
+     * Create a copy of the tree
+     * @return The copy of the tree
+     */
+    public Self copy() {
+        Map<String, Self> children = new HashMap<>();
+        for (Map.Entry<String, Self> entry : this.children.entrySet()) {
+            Self child = entry.getValue();
+            children.put(entry.getKey(), child.copy());
+        }
+        return create(value, children);
     }
 }
