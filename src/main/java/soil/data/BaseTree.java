@@ -255,6 +255,7 @@ public abstract class BaseTree<T, Self extends BaseTree<T, Self>> {
 
     /**
      * Get the list of nodes along a path, as far as they exist.
+     * @param path The path for which the nodes should be found
      * @return The list of nodes matching the path, including the root node
      */
     public @NotNull List<Self> existingNodesAlongPath(Path path) {

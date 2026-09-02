@@ -205,6 +205,7 @@ public final class Path implements Comparable<Path> {
 
     /**
      * Remove a number of components from the front of the path, and return the result as a new path.
+     * @param count The number of components to remove from the front
      * @return The path without the given number of leading components removed
      */
     public @NotNull Path dropFirst(int count) {
