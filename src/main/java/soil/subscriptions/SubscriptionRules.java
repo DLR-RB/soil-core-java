@@ -1,5 +1,7 @@
 package soil.subscriptions;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.*;
 
 /**
@@ -7,10 +9,10 @@ import java.util.*;
  */
 public class SubscriptionRules {
 
-    /** The inclusion rules for this node, sorted ascending (null = full subtree, treated as smallest) */
+    /** The inclusion rules for this node, sorted descending (null = full subtree, treated as largest) */
     private final List<Long> inclusions = new ArrayList<>();
 
-    /** The exclusion rules for this node, sorted ascending (null = full subtree, treated as smallest) */
+    /** The exclusion rules for this node, sorted descending (null = full subtree, treated as largest) */
     private final List<Long> exclusions = new ArrayList<>();
 
     /**
@@ -46,6 +48,34 @@ public class SubscriptionRules {
         return inclusions.size() + exclusions.size();
     }
 
+    /**
+     * Indicate if the inclusion rules are not empty.
+     * @return true, if at least one inclusion rule exists
+     */
+    public boolean hasInclusions() {
+        return !inclusions.isEmpty();
+    }
+
+    /**
+     * Indicate if the exclusion rules are not empty.
+     * @return true, if at least one exclusion rule exists
+     */
+    public boolean hasExclusions() {
+        return !exclusions.isEmpty();
+    }
+
+    /**
+     * Get the largest inclusion depth at this node.
+     * Use hasInclusions() first to check if inclusions are present
+     * @return The largest inclusion (may be null), or -1 if no inclusions exist
+     */
+    public Long largestInclusion() {
+        if (inclusions.isEmpty()) {
+            return -1L;
+        }
+        return inclusions.getFirst();
+    }
+
     // MARK: Rule changes
 
     /**
@@ -73,10 +103,14 @@ public class SubscriptionRules {
     /**
      * Check if a given depth is included based on the stored rules
      * @param depth The depth to check
-     * @return true, if the given depth is included
+     * @return true, if the given depth is included, null if no rules apply
      */
-    public Boolean isIncluded(int depth) {
-        Optional<Optional<Long>> inclusion = findDepthInList(inclusions, depth);
+    public @Nullable Boolean isIncluded(int depth) {
+        if (depth == 0) {
+            return isIncluded();
+        }
+        // We need to find the smallest rule at this node that still applies
+        Optional<Optional<Long>> inclusion = findSmallestApplicableDepthInList(inclusions, depth);
         if (inclusion.isEmpty()) {
             if (exclusions.stream().anyMatch(d -> d == null || d >= depth)) {
                 return false;
@@ -84,7 +118,7 @@ public class SubscriptionRules {
             // No inclusion or exclusion found
             return null;
         }
-        Optional<Optional<Long>> exclusion = findDepthInList(exclusions, depth);
+        Optional<Optional<Long>> exclusion = findSmallestApplicableDepthInList(exclusions, depth);
         if (exclusion.isEmpty()) {
             return true; // No exclusion found, so included
         }
@@ -95,6 +129,34 @@ public class SubscriptionRules {
         Optional<Long> exclusionValue = exclusion.get();
         // Any non-infinite inclusion is smaller than an infinite exclusion
         return exclusionValue.map(aLong -> inclusionValue.get() < aLong).orElse(true);
+    }
+
+    /**
+     * Check if the node is included in the subscriptions.
+     * <br>
+     * To check if the node is included, it is sufficient to check
+     * the smallest inclusion and smallest exclusion, and use the smaller one.
+     *
+     * @return true, if the node is included, null, if no rules are present
+     */
+    public @Nullable Boolean isIncluded() {
+        if (inclusions.isEmpty()) {
+            if (exclusions.isEmpty()) {
+                return null;
+            }
+            // As long as there is an exclusion rule, no matter what depth
+            // then the node is excluded
+            return false;
+        }
+        if (exclusions.isEmpty()) {
+            // As long as there is an inclusion rule, no matter what depth,
+            // then the node is included
+            return true;
+        }
+        // When both rule types are present, then the smaller one wins
+        long include = inclusions.getLast();
+        long exclude = exclusions.getLast();
+        return (include <= exclude);
     }
 
     /**
@@ -118,11 +180,13 @@ public class SubscriptionRules {
         exclusions.clear();
     }
 
-    static Optional<Optional<Long>> findDepthInList(List<Long> list, int depth) {
+    static Optional<Optional<Long>> findSmallestApplicableDepthInList(List<Long> list, int depth) {
         for (Long element : list) {
             if (element == null) {
+                // Null is largest, so return
                 return Optional.of(Optional.empty());
             }
+            // First element larger than depth is returned
             if (element >= depth) {
                 return Optional.of(Optional.of(element));
             }
@@ -130,9 +194,17 @@ public class SubscriptionRules {
         return Optional.empty();
     }
 
+    /**
+     * Insert a value into the sorted list
+     * @param list The list, sorted descending (null appears first)
+     * @param value The value to insert
+     */
     private static void insertIntoSorted(List<Long> list, Long value) {
         if (value == null) {
-            list.addFirst(null); // treat null as smallest
+            // Only add null if it doesn't exist yet
+            if (list.isEmpty() || list.getFirst() != null) {
+                list.addFirst(null); // treat null as largest, add at the front of the list
+            }
             return;
         }
         int index = 0;
@@ -141,7 +213,7 @@ public class SubscriptionRules {
             if (Objects.equals(current, value)) {
                 return; // Prevent duplicates
             }
-            if (current == null || current > value) {
+            if (current == null || current < value) {
                 break;
             }
             index++;

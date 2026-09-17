@@ -78,7 +78,7 @@ public final class StorageSubscription implements ObservableStorage {
      * Include a path in the subscription.
      *
      * @param path the path to include
-     * @param depth the depth of the inclusion; null indicates the full sub-tree
+     * @param depth the depth of the inclusion; null indicates the full subtree
      * @return a request handle that can be used to wait until inclusion is complete
      */
     @Override
@@ -91,7 +91,7 @@ public final class StorageSubscription implements ObservableStorage {
      * Exclude a path from the subscription.
      *
      * @param path the path to exclude
-     * @param depth the depth of the exclusion; null indicates the full sub-tree
+     * @param depth the depth of the exclusion; null indicates the full subtree
      * @return a request handle that can be used to wait until exclusion is complete
      */
     @Override

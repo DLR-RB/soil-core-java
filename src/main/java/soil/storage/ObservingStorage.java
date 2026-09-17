@@ -166,10 +166,10 @@ public final class ObservingStorage implements ObservableStorage {
 
     /**
      * Delete data from storage.
-     * @param path The path of the node targeted for the delete.
+     * @param path The path of the node targeted for deletion.
      * @param start The start of the interval to delete (exclusive, `null` indicates from beginning of time)
      * @param end The end of the interval to delete (inclusive, `null` indicates to end of time)
-     * @param depth The number of levels to include for deletion below the given path, `null` means the full sub-tree.
+     * @param depth The number of levels to include for deletion below the given path, `null` means the full subtree.
      * @return A future that can be awaited for completion.
      */
     @Override

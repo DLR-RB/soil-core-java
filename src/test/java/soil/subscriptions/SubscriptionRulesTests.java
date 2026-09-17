@@ -28,13 +28,13 @@ public class SubscriptionRulesTests {
         list.add(1L);
         list.add(null);
 
-        Optional<Optional<Long>> largerZero = SubscriptionRules.findDepthInList(list, 0);
+        Optional<Optional<Long>> largerZero = SubscriptionRules.findSmallestApplicableDepthInList(list, 0);
         assert (largerZero.isPresent());
         Optional<Long> largerZeroValue = largerZero.get();
         assert (largerZeroValue.isPresent());
         assertEquals(1L, largerZeroValue.get());
 
-        Optional<Optional<Long>> largerOne = SubscriptionRules.findDepthInList(list, 2);
+        Optional<Optional<Long>> largerOne = SubscriptionRules.findSmallestApplicableDepthInList(list, 2);
         assert (largerOne.isPresent());
         Optional<Long> largerOneValue = largerOne.get();
         assert (largerOneValue.isEmpty());

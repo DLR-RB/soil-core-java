@@ -30,4 +30,9 @@ public class TestReceiver extends Actor implements Receiver {
     public CompletableFuture<SubTree<SampleTree>> getLast() {
         return run(() -> last);
     }
+
+    public void reset() {
+        count = 0;
+        last = null;
+    }
 }

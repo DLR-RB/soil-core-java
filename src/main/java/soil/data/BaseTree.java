@@ -260,13 +260,29 @@ public abstract class BaseTree<T, Self extends BaseTree<T, Self>> {
      */
     public @NotNull List<Self> existingNodesAlongPath(Path path) {
         Self current = self();
-        List<Self> nodes = new ArrayList<>(path.size());
+        List<Self> nodes = new ArrayList<>(path.size() + 1);
         nodes.add(current);
         for (String component : path.getComponents()) {
             current = current.getChild(component);
             if (current == null) {
                 break;
             }
+            nodes.add(current);
+        }
+        return nodes;
+    }
+
+    /**
+     * Get the list of nodes along a path, as far as they exist.
+     * @param path The path for which the nodes should be found
+     * @return The list of nodes matching the path, including the root node
+     */
+    public @NotNull List<Self> nodesAlongPath(Path path) {
+        Self current = self();
+        List<Self> nodes = new ArrayList<>(path.size() + 1);
+        nodes.add(current);
+        for (String component : path.getComponents()) {
+            current = current.getOrCreateChild(component);
             nodes.add(current);
         }
         return nodes;
@@ -333,6 +349,21 @@ public abstract class BaseTree<T, Self extends BaseTree<T, Self>> {
             children.remove(name);
         } else {
             children.put(name, child);
+        }
+    }
+
+    // MARK: Reduce
+
+    /**
+     * Remove all empty branches from the tree
+     */
+    public void trim() {
+        for (Map.Entry<String, Self> child : children.entrySet()) {
+            Self childTree = child.getValue();
+            childTree.trim();
+            if (childTree.isEmpty()) {
+                children.remove(child.getKey());
+            }
         }
     }
 

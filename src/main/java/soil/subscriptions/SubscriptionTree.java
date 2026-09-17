@@ -183,7 +183,7 @@ public final class SubscriptionTree extends BaseTree<SubscriptionRules, Subscrip
      */
     public @Nullable SampleTree reduce(SampleTree tree, Path path) {
         List<SubscriptionTree> nodes = allNodes(path);
-        return nodes.getLast().reduce(tree, nodes);
+        return nodes.getLast().reduce(tree, nodes.subList(0, nodes.size() - 1));
     }
 
     /**
@@ -228,30 +228,43 @@ public final class SubscriptionTree extends BaseTree<SubscriptionRules, Subscrip
      if either the current node as a suitable rule, or if a parent node matches.
      The children are included if their subscriptions match, which also consider the rules of this node.
      */
-    public @Nullable SampleTree reduce(@NotNull SampleTree tree, List<SubscriptionTree> parents) {
-        // Precompute child information
-        boolean childrenAreSubscribed = isSubscribed(parents, 1);
+    public @Nullable SampleTree reduce(
+            @NotNull SampleTree tree,
+            List<SubscriptionTree> parents) {
+        // Note: We always need to check the parents if the node is included,
+        // because exclusion and inclusion rules can be applicable only up to a given depth
+        boolean nodeIsIncluded = isSubscribed(parents, 0);
+
+        if (!tree.hasChildren()) {
+            // Keep the samples, if the node is included
+            if (!nodeIsIncluded) {
+                return null;
+            }
+            List<Sample> samples = tree.samples();
+            if (samples.isEmpty()) {
+                return null;
+            }
+            return new SampleTree(samples);
+        }
+
+        // Precompute the list of parents for each child
         List<SubscriptionTree> childParents = new ArrayList<>(parents);
         childParents.add(this);
 
+        // Compute the reduced children
         Map<String, SampleTree> reduced = new HashMap<>();
         tree.children.forEach((name, child) -> {
             SubscriptionTree childSubscriptions = children.get(name);
             if (childSubscriptions == null) {
-                // No rules for child, so use only the ones of the current node
-                if (childrenAreSubscribed) {
-                    reduced.put(name, child);
-                }
-                return;
+                childSubscriptions = new SubscriptionTree();
             }
             SampleTree reducedChild = childSubscriptions.reduce(child, childParents);
-            if (reducedChild == null) {
-                return;
+            if (reducedChild != null) {
+                reduced.put(name, reducedChild);
             }
-            reduced.put(name, reducedChild);
         });
 
-        List<Sample> samples = isSubscribed(parents, 0) ? tree.samples() : Collections.emptyList();
+        List<Sample> samples = nodeIsIncluded ? tree.samples() : Collections.emptyList();
         if (samples.isEmpty() && reduced.isEmpty()) {
             return null;
         }
@@ -269,16 +282,28 @@ public final class SubscriptionTree extends BaseTree<SubscriptionRules, Subscrip
      This process repeats until the tree root is reached.
      */
     private boolean isSubscribed(List<SubscriptionTree> parentNodes, int depth) {
+        // Check if the node itself defines its subscription status
         Boolean isIncl = isIncluded(depth);
         if (isIncl != null) {
             return isIncl;
         }
-        if (parentNodes.isEmpty()) {
-            // No parent nodes, so not included
-            return false;
+        // Check the parent nodes for the subscription
+        // Start from the immediate parent, and work to the tree root
+        // The first node that defines a rule wins
+        int depthBelowNode = depth + 1;
+        int indexIntoParents = parentNodes.size() - 1;
+        while (indexIntoParents >= 0) {
+            SubscriptionTree node = parentNodes.get(indexIntoParents);
+            Boolean included = node.isIncluded(depthBelowNode);
+            if (included != null) {
+                return included;
+            }
+
+            depthBelowNode += 1;
+            indexIntoParents -= 1;
         }
-        SubscriptionTree parent = parentNodes.getLast();
-        return parent.isSubscribed(parentNodes.subList(0, parentNodes.size() - 1), depth + 1);
+        // If none of the parents defines a rule, then the node is not included
+        return false;
     }
 
     /**
@@ -291,6 +316,17 @@ public final class SubscriptionTree extends BaseTree<SubscriptionRules, Subscrip
             return null;
         }
         return value.isIncluded(depth);
+    }
+
+    /**
+     * Check if this node is included according to its own rule set
+     * @return true, if it is explicitly included, null, if no rules are present
+     */
+    private Boolean isIncluded() {
+        if (value == null) {
+            return null;
+        }
+        return value.isIncluded();
     }
 
     /**
@@ -311,6 +347,12 @@ public final class SubscriptionTree extends BaseTree<SubscriptionRules, Subscrip
         return false;
     }
 
+    /**
+     * Return all nodes along a path, while they exist.
+     * Includes the root node as the first element
+     * @param path The path of the nodes
+     * @return A list of nodes along the path
+     */
     private List<SubscriptionTree> existingNodes(Path path) {
         List<SubscriptionTree> nodes = new ArrayList<>();
         SubscriptionTree node = this;

@@ -1,8 +1,5 @@
 package soil.subscriptions;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-
 import java.util.List;
 import java.util.Map;
 
@@ -11,6 +8,8 @@ import org.junit.jupiter.api.Test;
 import soil.data.Sample;
 import soil.data.SampleTree;
 import soil.data.Value;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 public class SubscriptionTreeTests {
 
@@ -72,5 +71,39 @@ public class SubscriptionTreeTests {
         SampleTree d = b.children.get("d");
         assertEquals(1, d.samples().size());
         assertEquals(0, d.children.size());
+    }
+
+    @Test
+    void testExactIncludeDepth() {
+        SampleTree original = new SampleTree(
+                Map.of("a", new SampleTree(
+                        Map.of("b", new SampleTree(Value.of(123)))
+                ))
+        );
+
+        SubscriptionTree rootSubscriptions = new SubscriptionTree();
+        rootSubscriptions.include(2L);
+
+        SampleTree reduced = rootSubscriptions.reduce(original);
+        assertNotNull(reduced);
+        assertFalse(reduced.isEmpty());
+    }
+
+
+    @Test
+    void testBelowIncludeDepth() {
+        SampleTree original = new SampleTree(
+                Map.of("a", new SampleTree(
+                        Map.of("b", new SampleTree(
+                                Map.of("c", new SampleTree(Value.of(123)))
+                        ))
+                ))
+        );
+
+        SubscriptionTree rootSubscriptions = new SubscriptionTree();
+        rootSubscriptions.include(2L);
+
+        SampleTree reduced = rootSubscriptions.reduce(original);
+        assertNull(reduced);
     }
 }
