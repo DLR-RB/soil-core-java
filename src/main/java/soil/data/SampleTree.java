@@ -82,7 +82,7 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
      * @param value the value at the root
      */
     public SampleTree(@NotNull Value value) {
-        this(value, null, Map.of());
+        this(value, null, new HashMap<>());
     }
 
     /**
@@ -122,7 +122,7 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
      * @param sample the sample at the root
      */
     public SampleTree(Sample sample) {
-        this(sample, Map.of());
+        this(sample, new HashMap<>());
     }
 
     /**
