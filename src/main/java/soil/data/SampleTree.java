@@ -156,6 +156,23 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
     // MARK: Mutation methods
 
     /**
+     * Add a value to the list of samples
+     * @param value The value to add
+     */
+    public void add(@NotNull Value value) {
+        append(new Sample(value));
+    }
+
+    /**
+     * Add a value to the list of samples
+     * @param value The value to add
+     * @param time The optional timestamp of the value
+     */
+    public void add(@NotNull Value value, @Nullable Instant time) {
+        append(new Sample(value, time));
+    }
+
+    /**
      * Add a sample at the end of the existing samples
      *
      * @param sample The sample to add
@@ -236,6 +253,35 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
         getOrCreateTree(path).extend(samplesToAdd);
     }
 
+    /**
+     * Add a child with a value
+     * @param name The name of the child to add
+     * @param value The value to add
+     */
+    public void addChild(@NotNull String name, @NotNull Value value) {
+        addChild(name, value, null);
+    }
+
+    /**
+     * Add a child with a value
+     * @param name The name of the child to add
+     * @param value The value to add
+     * @param time The time of the value
+     */
+    public void addChild(@NotNull String name, @NotNull Value value, @Nullable Instant time) {
+        addChild(name, new Sample(value, time));
+    }
+
+    /**
+     * Add a child with a sample
+     * @param name The name of the child
+     * @param sample The value of the sample
+     */
+    public void addChild(@NotNull String name, @NotNull Sample sample) {
+        SampleTree child = getOrCreateChild(name);
+        child.append(sample);
+    }
+
     // MARK: Accessors
 
     /**
@@ -260,6 +306,19 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
             count += child.numberOfNodesWithSamples();
         }
         return count;
+    }
+
+    /**
+     * The most recent value at the top node of this tree
+     * - Note: If the samples contain future values, then those will be returned as well
+     * @return The value of the sample with the largest timestamp, where null indicates end of time
+     */
+    public @Nullable Value newestValue() {
+        Sample newest = newestSample();
+        if (newest == null) {
+            return null;
+        }
+        return newest.value();
     }
 
     /**
