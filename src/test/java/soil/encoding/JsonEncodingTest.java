@@ -275,6 +275,60 @@ class JsonEncodingTest {
     }
 
     @Test
+    void testEncodeDecodeWithListValue() throws IllegalArgumentException {
+        List<Value> values = List.of(
+                Value.of(123),
+                Value.of(3.14),
+                Value.of("Some"),
+                Value.of(Path.of("a", "b"))
+        );
+        Message original = new Message(
+                MessageType.DATA,
+                Path.of("/tmp/string.txt"),
+                new SampleTree(
+                        List.of(new Sample(new Value.ListValue(values), Instant.now())),
+                        Map.of()),
+                null,
+                null,
+                null,
+                null,
+                null
+        );
+
+        byte[] encoded = jsonEncoding.encode(original);
+        Message decoded = jsonEncoding.decode(encoded);
+
+        assertMessagesAlmostEqual(original, decoded);
+    }
+
+    @Test
+    void testEncodeDecodeWithMapValue() throws IllegalArgumentException {
+        Map<String, Value> values = Map.of(
+                "a", Value.of(123),
+                "b", Value.of(3.14),
+                "c", Value.of("Some"),
+                "d", Value.of(Path.of("a", "b"))
+        );
+        Message original = new Message(
+                MessageType.DATA,
+                Path.of("/tmp/string.txt"),
+                new SampleTree(
+                        List.of(new Sample(new Value.MapValue(values), Instant.now())),
+                        Map.of()),
+                null,
+                null,
+                null,
+                null,
+                null
+        );
+
+        byte[] encoded = jsonEncoding.encode(original);
+        Message decoded = jsonEncoding.decode(encoded);
+
+        assertMessagesAlmostEqual(original, decoded);
+    }
+
+    @Test
     void testEncodeDecodeEmptySamplesAndNulls() throws IOException {
         Message original = new Message(
                 MessageType.REQUEST,
