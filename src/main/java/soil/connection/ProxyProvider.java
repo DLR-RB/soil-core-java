@@ -186,7 +186,6 @@ public class ProxyProvider implements Provider {
                     return CompletableFuture.completedFuture(tree);
                 }
                 return child.thenApply(childTree -> {
-                    System.out.println("Replacing tree for child " + e.getKey() + ": " + childTree);
                     tree.replace(e.getKey(), childTree);
                     return tree;
                 });
