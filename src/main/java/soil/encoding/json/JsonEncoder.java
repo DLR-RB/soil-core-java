@@ -86,7 +86,11 @@ final class JsonEncoder {
         return b.toString();
     }
 
-    private void addSeparatorIfNeeded() {
+    /**
+     * Add a comma separator if required,
+     * to be called before writing inside an array.
+     */
+    public void addSeparatorIfNeeded() {
         if (needsSeparator) {
             json.append(',');
             needsSeparator = false;

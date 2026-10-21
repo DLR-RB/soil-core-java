@@ -132,6 +132,10 @@ class JsonEncodingTest {
                 return;
             case Value.PathValue pv: assertEquals(pv.value(), ((Value.PathValue) v2).value());
                 return;
+            case Value.ListValue lv: assertEquals(lv.value(), ((Value.ListValue) v2).value());
+                return;
+            case Value.MapValue mv: assertEquals(mv.value(), ((Value.MapValue) v2).value());
+                return;
         }
     }
 
