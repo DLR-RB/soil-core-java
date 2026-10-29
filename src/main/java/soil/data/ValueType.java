@@ -22,4 +22,10 @@ public enum ValueType {
 
     /** A path value, represented as Path (containing a list of strings) */
     PATH,
+
+    /** A list of values */
+    LIST,
+
+    /** A map of string keys to values */
+    MAP,
 }

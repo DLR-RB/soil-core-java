@@ -501,7 +501,7 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
      Select samples in the history in a date range in descending order, optionally limited to a maximum count.
      - Parameter start: The lower bound of the interval (inclusive)
      - Parameter end: The upper bound of the interval (exclusive)
-     - Parameter limit: The optional count limit to apply, returning only the `limit` newest samples.
+     - Parameter limit: The optional count limit to apply, returning only the `limit` number of newest samples.
      */
     private @NotNull List<Sample> selectDescending(@NotNull Instant start, @NotNull Instant end, @Nullable Long limit) {
         // The lower index of the subsequence is given by `start`

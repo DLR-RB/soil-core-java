@@ -4,11 +4,46 @@ import java.nio.charset.StandardCharsets;
 
 final class JsonDecoder {
 
-    private final byte[] buf;
-    private int i;
+    private byte[] buf;
+    private int index;
+    private int end;
+
+    public JsonDecoder() {
+        buf = new byte[0];
+    }
 
     public JsonDecoder(byte[] data) {
         this.buf = data;
+        this.index = 0;
+        this.end = data.length;
+    }
+
+    /**
+     * Create a decoder from an array slice
+     * @param data The original array
+     * @param offset The start offset into the array
+     * @param length The number of bytes from the offset to consider
+     */
+    public JsonDecoder(byte[] data, int offset, int length) {
+        this.buf = data;
+        this.index = offset;
+        this.end = offset + length;
+    }
+
+    public void load(byte[] data, int offset, int length) {
+        this.buf = data;
+        this.index = offset;
+        this.end = offset + length;
+    }
+
+    public void load(byte[] data) {
+        this.buf = data;
+    }
+
+    public void load(RawJsonValue value) {
+        this.buf = value.buf();
+        this.index = value.start();
+        this.end = value.end();
     }
 
     /**
@@ -16,7 +51,7 @@ final class JsonDecoder {
      * @return The remaining string
      */
     public String remainingString() {
-        return new String(buf, i, buf.length - i, StandardCharsets.UTF_8);
+        return new String(buf, index, end - index, StandardCharsets.UTF_8);
     }
 
     // MARK: Structure
@@ -30,11 +65,11 @@ final class JsonDecoder {
         skipWhitespace();
         char n = peek();
         if (n == '}') {
-            i++;
+            index++;
             return false;
         }
         if (n == ',') {
-            i++;
+            index++;
         }
         return true;
     }
@@ -63,11 +98,11 @@ final class JsonDecoder {
         skipWhitespace();
         char n = peek();
         if (n == ']') {
-            i++;
+            index++;
             return false;
         }
         if (n == ',') {
-            i++;
+            index++;
         }
         return true;
     }
@@ -169,31 +204,31 @@ final class JsonDecoder {
     }
 
     public long readLong() throws NumberFormatException {
-        int start = i;
+        int start = index;
 
-        while (i < buf.length) {
-            byte c = buf[i];
+        while (index < end) {
+            byte c = buf[index];
             if ((c < '0' || c > '9') && c != '-') {
                 break;
             }
-            i++;
+            index++;
         }
 
-        return Long.parseLong(new String(buf, start, i - start, StandardCharsets.UTF_8));
+        return Long.parseLong(new String(buf, start, index - start, StandardCharsets.UTF_8));
     }
 
     public Number readNumber() throws NumberFormatException {
-        int start = i;
+        int start = index;
 
-        while (i < buf.length) {
-            byte c = buf[i];
+        while (index < end) {
+            byte c = buf[index];
             if ("-0123456789.eE+".indexOf(c) < 0) {
                 break;
             }
-            i++;
+            index++;
         }
 
-        String s = new String(buf, start, i - start, StandardCharsets.UTF_8);
+        String s = new String(buf, start, index - start, StandardCharsets.UTF_8);
 
         if (s.indexOf('.') >= 0 || s.indexOf('e') >= 0 || s.indexOf('E') >= 0) {
             return Double.parseDouble(s);
@@ -203,17 +238,17 @@ final class JsonDecoder {
     }
 
     public double readDouble() throws NumberFormatException {
-        int start = i;
+        int start = index;
 
-        while (i < buf.length) {
-            byte c = buf[i];
+        while (index < end) {
+            byte c = buf[index];
             if ("-0123456789.eE+".indexOf(c) < 0) {
                 break;
             }
-            i++;
+            index++;
         }
 
-        String s = new String(buf, start, i - start, StandardCharsets.UTF_8);
+        String s = new String(buf, start, index - start, StandardCharsets.UTF_8);
         return Double.parseDouble(s);
     }
 
@@ -259,7 +294,7 @@ final class JsonDecoder {
         if (c == '{') {
             int depth = 0;
             do {
-                char ch = (char) buf[i++];
+                char ch = (char) buf[index++];
                 if (ch == '{') { depth++; }
                 else if (ch == '}') { depth--; }
             } while (depth > 0);
@@ -269,7 +304,7 @@ final class JsonDecoder {
         if (c == '[') {
             int depth = 0;
             do {
-                char ch = (char) buf[i++];
+                char ch = (char) buf[index++];
                 if (ch == '[') { depth++; }
                 else if (ch == ']') { depth--; }
             } while (depth > 0);
@@ -282,22 +317,128 @@ final class JsonDecoder {
         }
 
         // Skip until the next possible syntax element is reached.
-        while (i < buf.length) {
-            char ch = (char) buf[i];
+        while (index < end) {
+            char ch = (char) buf[index];
             if (",}] \n\r\t".indexOf(ch) >= 0) {
                 break;
             }
-            i++;
+            index++;
         }
+    }
+
+    // MARK: Values
+    public RawJsonValue readRawValue() {
+        skipWhitespace();
+
+        int start = index;
+        if (index >= buf.length) {
+            throw new IllegalArgumentException("Expected JSON value at end of input");
+        }
+
+        byte first = buf[index];
+
+        if (first == '{' || first == '[') {
+            // Object or array: scan until its matching closing delimiter.
+            int depth = 0;
+            byte[] stack = new byte[buf.length - index];
+            int stackSize = 0;
+            boolean inString = false;
+            boolean escaped = false;
+
+            while (index < buf.length) {
+                byte c = buf[index++];
+
+                if (inString) {
+                    if (escaped) {
+                        escaped = false;
+                    } else if (c == '\\') {
+                        escaped = true;
+                    } else if (c == '"') {
+                        inString = false;
+                    }
+                    continue;
+                }
+
+                if (c == '"') {
+                    inString = true;
+                } else if (c == '{' || c == '[') {
+                    stack[stackSize++] = c;
+                    depth++;
+                } else if (c == '}' || c == ']') {
+                    if (stackSize == 0) {
+                        throw new IllegalArgumentException("Unexpected closing delimiter at index " + (index - 1));
+                    }
+
+                    byte opening = stack[--stackSize];
+
+                    if ((opening == '{' && c != '}') || (opening == '[' && c != ']')) {
+                        throw new IllegalArgumentException("Mismatched delimiter at index " + (index - 1));
+                    }
+
+                    depth--;
+
+                    if (depth == 0) {
+                        break;
+                    }
+                }
+            }
+
+            if (depth != 0 || inString) {
+                throw new IllegalArgumentException("Unterminated JSON value at index " + start);
+            }
+        } else if (first == '"') {
+            // String: find its unescaped closing quote.
+            index++;
+            boolean escaped = false;
+            boolean closed = false;
+
+            while (index < buf.length) {
+                byte c = buf[index++];
+
+                if (escaped) {
+                    escaped = false;
+                } else if (c == '\\') {
+                    escaped = true;
+                } else if (c == '"') {
+                    closed = true;
+                    break;
+                }
+            }
+
+            if (!closed) {
+                throw new IllegalArgumentException("Unterminated JSON string at index " + start);
+            }
+        } else {
+            // Number, true, false, or null.
+            while (index < buf.length) {
+                byte c = buf[index];
+
+                if (c == ',' || c == '}' || c == ']' || isWhitespace(c)) {
+                    break;
+                }
+                index++;
+            }
+        }
+
+        int end = index;
+
+        if (start == end) {
+            throw new IllegalArgumentException("Empty JSON value at index " + start);
+        }
+        return new RawJsonValue(buf, start, end);
+    }
+
+    private boolean isWhitespace(byte c) {
+        return c == ' ' || c == '\t' || c == '\n' || c == '\r';
     }
 
     // MARK: Helpers
 
     private void skipWhitespace() {
-        while (i < buf.length) {
-            byte c = buf[i];
+        while (index < end) {
+            byte c = buf[index];
             if (c == ' ' || c == '\n' || c == '\r' || c == '\t') {
-                i++;
+                index++;
             } else {
                 break;
             }
@@ -310,15 +451,15 @@ final class JsonDecoder {
      * @throws IllegalStateException if the JSON payload ended prematurely
      */
     private char peek() throws IllegalStateException {
-        if (i >= buf.length) {
+        if (index >= end) {
             throw new IllegalStateException("JSON payload ended prematurely");
         }
-        return (char) buf[i];
+        return (char) buf[index];
     }
 
     private char next() throws IllegalStateException {
         char n = peek();
-        i += 1;
+        index += 1;
         return n;
     }
 
@@ -336,22 +477,22 @@ final class JsonDecoder {
     }
 
     private boolean match(String s) {
-        int start = i;
+        int start = index;
         char[] chars = s.toCharArray();
-        if (i + chars.length >= buf.length) {
+        if (index + chars.length >= end) {
             return false;
         }
         for (char c : s.toCharArray()) {
             if (next() == c) {
                 continue;
             }
-            i = start;
+            index = start;
             return false;
         }
         return true;
     }
 
     private void error(String msg) throws IllegalStateException {
-        throw new IllegalStateException(msg + " at " + i);
+        throw new IllegalStateException(msg + " at " + index);
     }
 }

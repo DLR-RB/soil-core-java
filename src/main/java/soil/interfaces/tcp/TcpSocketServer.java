@@ -158,6 +158,11 @@ public class TcpSocketServer {
         while (isRunning() && serverSocket != null) {
             try {
                 Socket socket = serverSocket.accept();
+                if (socket.isClosed()) {
+                    serverSocket = null;
+                    running.set(false);
+                    break;
+                }
                 log.info("New connection from " + socket.getInetAddress());
                 TcpSocketConnection connection = new TcpSocketConnection(socket, null);
                 final Consumer<TcpSocketConnection> consumer = this.connectionListener;
@@ -167,7 +172,7 @@ public class TcpSocketServer {
                     log.warn("No handler registered for new connection");
                 }
             } catch (IOException e) {
-                if (serverSocket.isClosed()) {
+                if (serverSocket != null && serverSocket.isClosed()) {
                     log.warn("Server closed due to error: " + e);
                     serverSocket = null;
                     running.set(false);
@@ -191,14 +196,17 @@ public class TcpSocketServer {
         }
         running.set(false);
         if (serverSocket != null) {
-            try {
-                log.info("Closing socket");
-                serverSocket.close();
-            } catch (IOException e) {
-                log.warn("Failed to close server socket: " + e);
-                return false;
+            if (!serverSocket.isClosed()) {
+                try {
+                    log.info("Closing socket");
+                    serverSocket.close();
+                } catch (IOException e) {
+                    log.warn("Failed to close server socket: " + e);
+                    return false;
+                }
+                log.info("Socket closed");
             }
-            log.info("Socket closed");
+            serverSocket = null;
         }
         log.info("Server stopped");
         return true;

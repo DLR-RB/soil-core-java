@@ -2,6 +2,8 @@ package soil.data;
 
 import java.util.Arrays;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.jetbrains.annotations.NotNull;
@@ -16,7 +18,9 @@ public sealed interface Value
                 Value.DoubleValue,
                 Value.StringValue,
                 Value.DataValue,
-                Value.PathValue {
+                Value.PathValue,
+                Value.ListValue,
+                Value.MapValue {
 
     /**
      * Return the ValueType corresponding to this Value
@@ -198,6 +202,54 @@ public sealed interface Value
     }
 
     /**
+     * A value containing a list of values
+     * @param value The contained list
+     */
+    record ListValue(List<Value> value) implements Value {
+
+        @Override
+        public @NotNull Object rawValue() {
+            return value;
+        }
+
+        @Override
+        public ValueType getValueType() {
+            return ValueType.LIST;
+        }
+
+        @Override
+        public @NotNull String toString() {
+            return value.stream()
+                    .map(Object::toString)
+                    .collect(Collectors.joining(", ", "[", "]"));
+        }
+    }
+
+    /**
+     * A value containing a map of values with string keys
+     * @param value The contained map
+     */
+    record MapValue(Map<String, Value> value) implements Value {
+
+        @Override
+        public @NotNull Object rawValue() {
+            return value;
+        }
+
+        @Override
+        public ValueType getValueType() {
+            return ValueType.MAP;
+        }
+
+        @Override
+        public @NotNull String toString() {
+            return value.entrySet().stream()
+                    .map(s -> s.getKey() + " = " + s.getValue())
+                    .collect(Collectors.joining(", ", "{", "}"));
+        }
+    }
+
+    /**
      * Check if the value contains null
      * @return true, if the value contains null
      */
@@ -255,6 +307,28 @@ public sealed interface Value
      */
     default @Nullable Path pathValue() {
         if (this instanceof PathValue(Path value)) {
+            return value;
+        }
+        return null;
+    }
+
+    /**
+     * Get the contained list, if present
+     * @return The contained list, or null
+     */
+    default @Nullable List<Value> listValue() {
+        if (this instanceof ListValue(List<Value> value)) {
+            return value;
+        }
+        return null;
+    }
+
+    /**
+     * Get the contained map, if present
+     * @return The contained map, or null
+     */
+    default @Nullable Map<String,Value> mapValue() {
+        if (this instanceof MapValue(Map<String, Value> value)) {
             return value;
         }
         return null;

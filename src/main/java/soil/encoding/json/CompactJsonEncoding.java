@@ -15,17 +15,21 @@ import org.jetbrains.annotations.NotNull;
  */
 public class CompactJsonEncoding implements MessageEncoding {
 
+    private final CompactJsonKeyConverter converter;
+
     /**
      * Create an object that can perform json encoding.
      */
-    public CompactJsonEncoding() { }
+    public CompactJsonEncoding() {
+        converter = new CompactJsonKeyConverter();
+    }
 
     @Override
     public byte @NotNull [] encode(@NotNull Message message) throws IllegalArgumentException {
         if (message == null) {
             throw new IllegalArgumentException("No message provided to JSON encoding");
         }
-        return new CompactJsonSerializer().serialize(message);
+        return new GenericJsonSerializer(converter).serialize(message);
     }
 
     @Override
@@ -33,6 +37,6 @@ public class CompactJsonEncoding implements MessageEncoding {
         if (data == null) {
             throw new IllegalArgumentException("No data provided to JSON decoding");
         }
-        return new CompactJsonDeserializer(data).deserialize();
+        return new GenericJsonDeserializer(data, converter).deserialize();
     }
 }
