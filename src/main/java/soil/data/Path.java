@@ -3,6 +3,7 @@ package soil.data;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.NoSuchElementException;
 import java.util.Objects;
 
 import org.jetbrains.annotations.NotNull;
@@ -190,8 +191,9 @@ public final class Path implements Comparable<Path> {
     /**
      * Return the first component of the path.
      * @return The first component of the path.
+     * @throws NoSuchElementException - if the path is empty
      */
-    public @NotNull String getFirst() {
+    public @NotNull String getFirst() throws NoSuchElementException {
         return components.getFirst();
     }
 
@@ -216,6 +218,38 @@ public final class Path implements Comparable<Path> {
             return Path.empty();
         }
         return new Path(components.subList(count, components.size()));
+    }
+
+    /**
+     * Remove the last component of the path, and return the result as a new path.
+     * @return The remaining path after dropping the trailing component
+     */
+    public @NotNull Path dropLast() {
+        return dropLast(1);
+    }
+
+    /**
+     * Remove a number of components from the end of the path, and return the result as a new path.
+     * @param count The number of components to drop.
+     * @return The remaining path after dropping the trailing components
+     */
+    public @NotNull Path dropLast(int count) {
+        if (count <= 0) {
+            return this;
+        }
+        if (count >= components.size()) {
+            return Path.empty();
+        }
+        return new Path(components.subList(0, components.size() - count));
+    }
+
+    /**
+     * Gets the last element of this path.
+     * @return the retrieved element
+     * @throws NoSuchElementException - if the path is empty
+     */
+    public @NotNull String getLast() throws NoSuchElementException {
+        return components.getLast();
     }
 
     // MARK: Path operations
@@ -259,7 +293,7 @@ public final class Path implements Comparable<Path> {
     /**
      * Compares paths lexicographically by their components.
      * Shorter paths come before longer paths if the prefix matches.
-     *
+     * <br>
      * Examples:
      * <pre>
      * ["a","b"] is smaller than ["b"]

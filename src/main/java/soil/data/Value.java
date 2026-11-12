@@ -406,6 +406,24 @@ public sealed interface Value
     }
 
     /**
+     * Create a map value
+     * @param map The map to wrap in the value
+     * @return The map value
+     */
+    static Value of(Map<String, Value> map) {
+        return new MapValue(map);
+    }
+
+    /**
+     * Create a list value
+     * @param list The list to wrap
+     * @return The list value
+     */
+    static Value of(List<Value> list) {
+        return new ListValue(list);
+    }
+
+    /**
      * Create a value from an untyped raw value
      * @param raw The value to box
      * @return The wrapped value. NullValue for any unsupported types
