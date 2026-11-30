@@ -236,8 +236,6 @@ class SubscriptionManager implements Receiver {
     private @NotNull CompletableFuture<Void> updateRemoteRules() {
         // Go through the full tree, and collect all inclusion rules in a single tree
         // We only need to collect the ones with the highest depth
-        Tree<Optional<Long>> root = outgoingRules;
-
         return updateRemoteRules(outgoingRules, rules.values().stream().toList(), Path.of());
     }
 

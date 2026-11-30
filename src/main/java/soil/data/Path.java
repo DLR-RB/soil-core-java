@@ -11,7 +11,7 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Represents a SOIL path: an ordered list of path components identifying a state, input, or output.
  * <p>
- * Each component is a string, analogous to Swift's PathComponent.
+ * Each component is a string.
  * </p>
  */
 public final class Path implements Comparable<Path> {
