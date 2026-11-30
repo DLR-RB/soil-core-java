@@ -2,7 +2,6 @@ package soil.encoding.json;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import soil.data.*;
 import soil.messaging.Message;
 import soil.messaging.MessageType;
 

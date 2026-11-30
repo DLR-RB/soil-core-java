@@ -11,7 +11,6 @@ import org.jetbrains.annotations.NotNull;
 import soil.data.SampleTree;
 import soil.data.Path;
 import soil.data.Sample;
-import soil.data.SampleTree;
 import soil.messaging.Message;
 
 /**

@@ -10,8 +10,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
-import soil.data.*;
-
 
 class GenericJsonSerializer {
 
@@ -116,6 +114,8 @@ class GenericJsonSerializer {
             case INTEGER, DATA, MAP, LIST:
                 json.writePropertyForValue(keys.VALUE_TYPE());
                 converter.encodeValueType(type, json);
+            default:
+                break;
         }
         json.writePropertyForValue(keys.VALUE());
         writePlainValue(value);

@@ -319,17 +319,6 @@ public final class SubscriptionTree extends BaseTree<SubscriptionRules, Subscrip
     }
 
     /**
-     * Check if this node is included according to its own rule set
-     * @return true, if it is explicitly included, null, if no rules are present
-     */
-    private Boolean isIncluded() {
-        if (value == null) {
-            return null;
-        }
-        return value.isIncluded();
-    }
-
-    /**
      * Check if a specific path is covered by the subscription rules
      * @param path The path of interest
      * @return true, if the subscription rules cover this path
