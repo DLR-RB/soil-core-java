@@ -4,6 +4,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.jetbrains.annotations.NotNull;
@@ -35,7 +37,7 @@ public class RemoteStorage implements MessageReceiver, Storage, Distributor {
     /**
      * Treat a remote as storage
      * @param connection The connection to the remote
-     * @param requestTimeout The number of seconds to wait until timeout of requests
+     * @param requestTimeout The time to wait until requests time out
      */
     public RemoteStorage(MessageConnection connection, Duration requestTimeout) {
         this.connection = connection;
@@ -102,16 +104,20 @@ public class RemoteStorage implements MessageReceiver, Storage, Distributor {
         connection.send(message);
     }
 
-    private CompletableFuture<Void> startRequestTimeout(long id) {
-        return CompletableFuture.runAsync(() -> {
-            try {
-                Thread.sleep(requestTimeout.toMillis());
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return;
-            }
-            reachedTimeout(id);
-        });
+    /**
+     * Schedule the timeout of a request, without occupying a thread while waiting.
+     * @param id The id of the request
+     * @param timeout The future to cancel to remove the scheduled timeout
+     */
+    private void startRequestTimeout(long id, CompletableFuture<Void> timeout) {
+        // The timeout is handled on the common pool, so that callbacks of the request
+        // don't delay other timeouts
+        timeout.orTimeout(requestTimeout.toMillis(), TimeUnit.MILLISECONDS)
+                .whenCompleteAsync((unused, error) -> {
+                    if (error instanceof TimeoutException) {
+                        reachedTimeout(id);
+                    }
+                });
     }
 
     private void reachedTimeout(long id) {
@@ -145,11 +151,12 @@ public class RemoteStorage implements MessageReceiver, Storage, Distributor {
     public @NotNull CompletableFuture<SampleTree> tree(@NotNull Path path, Instant start, Instant end, Long depth, Long limitPerNode) {
         long id = nextRequestId();
 
-        CompletableFuture<Void> timeoutTask = startRequestTimeout(id);
-
+        CompletableFuture<Void> timeout = new CompletableFuture<>();
         CompletableFuture<SampleTree> future = new CompletableFuture<>();
-        DataRequest request = new DataRequest(path, start, end, depth, limitPerNode, future, timeoutTask);
+        DataRequest request = new DataRequest(path, start, end, depth, limitPerNode, future, timeout);
         requests.add(id, request);
+        // Started after the request is added, so that the timeout always finds it
+        startRequestTimeout(id, timeout);
 
         // Send request message to remote
         send(Message.request(path, start, end, limitPerNode, depth, id));

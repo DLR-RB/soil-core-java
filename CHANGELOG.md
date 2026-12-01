@@ -12,6 +12,7 @@
 - A node holds only one sample per timestamp: newer samples replace older ones, and the last sample
   in a message wins
 - Data messages without samples are no longer acknowledged, which caused endless acknowledgement loops
+- Fixed requests to a remote storage blocking a thread of the common pool until their timeout
 - Fixed deletion and request depth handling in storages and subscriptions
 - Fixed subscription rule evaluation with multiple depths
 - Fixed empty responses and acknowledgements being dropped by `DataMessageSplitter`
