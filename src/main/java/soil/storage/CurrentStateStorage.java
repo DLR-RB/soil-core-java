@@ -106,7 +106,7 @@ public class CurrentStateStorage extends Actor implements Storage {
     private static SampleTree sampleTree(@NotNull Tree<Sample> tree, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
         List<Sample> filtered = samples(tree, start, end, limitPerNode);
 
-        if (depth != null && depth == 0) {
+        if (depth != null && depth <= 0) {
             return new SampleTree(filtered);
         }
 
@@ -136,6 +136,9 @@ public class CurrentStateStorage extends Actor implements Storage {
     private static void delete(@NotNull Tree<Sample> tree, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
         if (sampleIsInInterval(tree.value, start, end)) {
             tree.value = null;
+        }
+        if (depth != null && depth <= 0) {
+            return;
         }
         Long newDepth = depth != null ? depth - 1 : null;
         for (Tree<Sample> child : tree.children.values()) {
