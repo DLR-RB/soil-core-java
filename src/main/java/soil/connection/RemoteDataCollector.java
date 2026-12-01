@@ -111,8 +111,7 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver,
     }
 
     /**
-     * Number of currently active batches
-     * @return The number of active batches
+     * Stop the collector, including the timeouts of incomplete batches
      */
     @Override
     public void shutdown() {

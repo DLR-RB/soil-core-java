@@ -187,8 +187,8 @@ public class TcpSocketConnection extends Actor implements StreamConnection {
     }
 
     /**
-     * Get the total number of bytes received over the connection
-     * @return The total number of received bytes
+     * Deliver received bytes to the receiver, or buffer them until a receiver is set
+     * @param bytes The received bytes
      */
     private void deliver(byte[] bytes) {
         synchronized (receiveLock) {
@@ -206,6 +206,10 @@ public class TcpSocketConnection extends Actor implements StreamConnection {
         }
     }
 
+    /**
+     * Get the total number of bytes received over the connection
+     * @return The total number of received bytes
+     */
     public long getReceivedBytes() {
         return receivedByteCount.get();
     }
