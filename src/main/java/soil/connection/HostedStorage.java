@@ -131,15 +131,19 @@ public class HostedStorage implements MessageReceiver, Receiver {
         Path path = message.path();
         Long id = message.id();
 
+        // Data without samples is never acknowledged. This includes acknowledgements,
+        // which would otherwise be answered endlessly between two components
+        boolean hasSamples = message.hasSamples();
+
         CompletableFuture<Void> request = storage.accept(tree, path);
 
         // Check if the message contains an id,
         // which means that an acknowledgement is expected
-        if (id == null) {
+        if (id == null || !hasSamples) {
             return;
         }
 
-        // Wait for the + acknowledge
+        // Wait for the data to be stored, then acknowledge
         CompletableFuture.runAsync(() -> {
             try {
                 request.get();

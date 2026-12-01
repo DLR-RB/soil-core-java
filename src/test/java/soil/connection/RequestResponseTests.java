@@ -104,6 +104,36 @@ class RequestResponseTests {
     }
 
     @Test
+    void dataWithoutSamplesIsNotAcknowledged() throws InterruptedException {
+        // "A data message without any samples is never acknowledged, even if it has an id.
+        //  This also applies to trees that only consist of empty nodes."
+        RecordingConnection connection = new RecordingConnection();
+        InMemoryStorage storage = new InMemoryStorage();
+        HostedStorage hosted = new HostedStorage(storage, connection);
+
+        connection.receive(Message.tree(SampleTree.empty(), PATH, 9L, null));
+        connection.receive(Message.tree(new SampleTree(Map.of("c", SampleTree.empty())), PATH, 10L, null));
+        connection.receive(Message.acknowledge(11L, PATH, t(1)));
+        Thread.sleep(200);
+        assertEquals(List.of(), connection.sent());
+        storage.shutdown();
+    }
+
+    @Test
+    void dataWithSamplesOnlyInChildrenIsAcknowledged() {
+        RecordingConnection connection = new RecordingConnection();
+        InMemoryStorage storage = new InMemoryStorage();
+        HostedStorage hosted = new HostedStorage(storage, connection);
+
+        SampleTree tree = new SampleTree(Map.of("c", new SampleTree(Value.of(5), t(1))));
+        connection.receive(Message.tree(tree, PATH, 9L, null));
+        Message ack = connection.awaitSent(1).getFirst();
+        assertEquals(9L, ack.id());
+        assertEquals(PATH, ack.path());
+        storage.shutdown();
+    }
+
+    @Test
     void deletionWithIdIsAcknowledged() {
         RecordingConnection connection = new RecordingConnection();
         InMemoryStorage storage = new InMemoryStorage();
