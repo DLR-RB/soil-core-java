@@ -58,64 +58,89 @@ public class SyncByteLengthFraming implements StreamFraming {
     // MARK: StreamFraming
 
     @Override
-    public byte @NotNull [] encodeForStream(byte @NotNull [] message) {
-
+    public byte @NotNull [] encodeForStream(byte @NotNull [] message) throws FramingException {
         if (message.length > maxPayloadLength) {
-            throw new RuntimeException("Payload too large"); // map to FramingError.payloadTooLarge
+            throw new FramingException("Payload of " + message.length
+                    + " bytes exceeds the maximum length of " + maxPayloadLength + " bytes");
         }
 
-        byte[] lengthBytes = new byte[]{
-            (byte) ((message.length >> 8) & 0xFF),
-            (byte) (message.length & 0xFF)
-        };
-
-        byte[] framed = new byte[syncBytes.length + 2 + message.length];
+        byte[] framed = new byte[headerSize + message.length];
         System.arraycopy(syncBytes, 0, framed, 0, syncBytes.length);
-        System.arraycopy(lengthBytes, 0, framed, syncBytes.length, 2);
-        System.arraycopy(message, 0, framed, syncBytes.length + 2, message.length);
-
+        framed[syncBytes.length] = (byte) ((message.length >> 8) & 0xFF);
+        framed[syncBytes.length + 1] = (byte) (message.length & 0xFF);
+        System.arraycopy(message, 0, framed, headerSize, message.length);
         return framed;
     }
 
     @Override
     public @NotNull List<byte @NotNull []> processStreamBytes(byte @NotNull [] data) {
-        ring.add(data);
-
         List<byte[]> messages = new ArrayList<>();
+        int offset = 0;
+        // Process the data in parts, if it doesn't fit into the buffer.
+        // After all complete frames are extracted, the buffer contains less than one frame,
+        // so there is always space for more data.
+        do {
+            offset += ring.add(data, offset, data.length - offset);
+            extractFrames(messages);
+        } while (offset < data.length);
+        return messages;
+    }
 
+    private void extractFrames(List<byte[]> messages) {
         while (true) {
-            if (ring.available() < headerSize) break;
-
+            // 1. Search for the sync sequence
             int syncOffset = ring.findSequence(syncBytes);
             if (syncOffset < 0) {
-                ring.clear();
-                break;
+                // Keep only trailing bytes that match the start of the sync sequence
+                ring.discard(ring.available() - partialSyncSuffixLength());
+                return;
             }
+            // 2. Discard all bytes before the sync sequence
+            ring.discard(syncOffset);
 
-            if (syncOffset > 0) {
-                ring.discard(syncOffset);
-            }
-
+            // 3. Wait for the sync sequence and the length
             if (ring.available() < headerSize) {
-                break;
+                return;
             }
-
             int msb = ring.peek(syncBytes.length) & 0xFF;
             int lsb = ring.peek(syncBytes.length + 1) & 0xFF;
             int length = (msb << 8) | lsb;
 
+            // 4. Invalid length: The sync sequence is not the start of a frame
             if (length > maxPayloadLength) {
                 ring.discard(1);
                 continue;
             }
 
-            if (ring.available() < headerSize + length) break;
+            // 5. Wait for the complete payload
+            if (ring.available() < headerSize + length) {
+                return;
+            }
 
+            // 6. Remove the frame and pass the payload on
             ring.discard(headerSize);
-            byte[] payload = ring.readBytes(length);
-            messages.add(payload);
+            messages.add(ring.readBytes(length));
         }
+    }
 
-        return messages;
+    /**
+     * The number of bytes at the end of the buffer, which match the start of the sync sequence.
+     * These bytes may be the start of a frame continuing in the next received data.
+     */
+    private int partialSyncSuffixLength() {
+        int available = ring.available();
+        for (int length = Math.min(syncBytes.length - 1, available); length > 0; length--) {
+            boolean matches = true;
+            for (int i = 0; i < length; i++) {
+                if (ring.peek(available - length + i) != syncBytes[i]) {
+                    matches = false;
+                    break;
+                }
+            }
+            if (matches) {
+                return length;
+            }
+        }
+        return 0;
     }
 }

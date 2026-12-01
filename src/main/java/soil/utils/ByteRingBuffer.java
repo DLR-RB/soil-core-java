@@ -20,6 +20,9 @@ public class ByteRingBuffer implements ReadableBuffer {
     /** The number of bytes currently in the buffer */
     private int size = 0;
 
+    /** Slices share the storage of the original buffer, so they must not be written to */
+    private boolean readOnly = false;
+
     /** The total capacity of the buffer. */
     public final int capacity;
 
@@ -34,7 +37,8 @@ public class ByteRingBuffer implements ReadableBuffer {
     }
 
     /**
-     * Create a slice of a buffer
+     * Create a read-only slice of a buffer.
+     * The slice shares the storage of the original buffer.
      * @param buffer The original buffer with the data
      * @param head The current pointer to head
      * @param size The number of bytes in the slice
@@ -44,6 +48,8 @@ public class ByteRingBuffer implements ReadableBuffer {
         this.head = head;
         this.size = size;
         this.capacity = buffer.length;
+        this.tail = (head + size) % buffer.length;
+        this.readOnly = true;
     }
 
     /**
@@ -116,6 +122,7 @@ public class ByteRingBuffer implements ReadableBuffer {
      * @return The number of bytes copied to the buffer, may be less than 'length'
      */
     public int add(byte[] data, int offset, int length) {
+        checkWritable();
         // Copy only as many bytes as will fit
         length = Math.min(length, remainingCapacity());
         if (length == 0) {
@@ -153,6 +160,7 @@ public class ByteRingBuffer implements ReadableBuffer {
      * @throws IOException if reading from the input stream fails
      */
     public int readFromStream(InputStream stream) throws IOException {
+        checkWritable();
         // First read until the end of the buffer
         int bytesToRead = Math.min(remainingCapacity(), capacity - tail);
         int bytesRead = 0;
@@ -212,7 +220,7 @@ public class ByteRingBuffer implements ReadableBuffer {
      * @return The byte at the offset
      */
     public byte peek(int offset) throws IllegalArgumentException {
-        if (offset >= size) {
+        if (offset < 0 || offset >= size) {
             throw new IllegalArgumentException("Peek at offset " + offset + " with only " + size + " available bytes");
         }
         int index = (head + offset) % capacity;
@@ -269,6 +277,9 @@ public class ByteRingBuffer implements ReadableBuffer {
      * @param count The number of bytes to discard.
      */
     public void discard(int count) {
+        if (count < 0) {
+            throw new IllegalArgumentException("Can't discard a negative number of bytes");
+        }
         if (count >= size) {
             clear();
             return;
@@ -299,6 +310,12 @@ public class ByteRingBuffer implements ReadableBuffer {
         byte[] result = new byte[available()];
         remove(result);
         return result;
+    }
+
+    private void checkWritable() {
+        if (readOnly) {
+            throw new UnsupportedOperationException("Slices of a ring buffer are read-only");
+        }
     }
 
     /**

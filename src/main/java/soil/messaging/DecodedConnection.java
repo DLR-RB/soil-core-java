@@ -1,7 +1,9 @@
 package soil.messaging;
 
-import java.nio.charset.StandardCharsets;
+import java.util.HexFormat;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -69,55 +71,69 @@ public class DecodedConnection extends Actor implements FrameReceiver, MessageCo
     }
 
     /**
-     * Process binary messages received over the connection.
+     * Decode a received frame and forward the message to the receiver.
      * <br>
-     * Attempts to decode the message contained in the data and forwards it to the message receiver.
+     * Messages are forwarded in the order of reception. The actor doesn't wait for the receiver to process
+     * the message, so that the receiver can send messages over this connection while processing.
+     * @param data The received frame
+     * @return A future that completes when the receiver has processed the message
      */
     @Override
     public @NotNull CompletableFuture<Void> accept(byte @NotNull [] data) {
-        return run(() -> {
-            MessageReceiver localReceiver = receiver; // read once to avoid race
-            if (localReceiver == null) {
-                if (didWarnAboutMissingReceiver) {
-                    log.warn("No receiver");
-                }
-                return;
+        return run(() -> decodeAndForward(data)).thenCompose(future -> future);
+    }
+
+    private @NotNull CompletableFuture<Void> decodeAndForward(byte @NotNull [] data) {
+        MessageReceiver localReceiver = receiver; // read once to avoid race
+        if (localReceiver == null) {
+            if (!didWarnAboutMissingReceiver) {
+                log.warn("No receiver for received messages");
+                didWarnAboutMissingReceiver = true;
             }
-            didWarnAboutMissingReceiver = false;
-            Message message;
-            try {
-                message = encoding.decode(data);
-            } catch (Exception e) {
-                log.error("Failed to decode: " + e);
-                String json = new String(data, StandardCharsets.UTF_8);
-                log.error("Message: " + json);
-                return;
-            }
-            localReceiver.accept(message).join();
-        });
+            return CompletableFuture.completedFuture(null);
+        }
+        didWarnAboutMissingReceiver = false;
+        Message message;
+        try {
+            message = encoding.decode(data);
+        } catch (Exception e) {
+            log.error("Failed to decode message of " + data.length + " bytes: " + e.getMessage()
+                    + " (start: " + preview(data) + ")");
+            return CompletableFuture.completedFuture(null);
+        }
+        return localReceiver.accept(message);
+    }
+
+    private static String preview(byte[] data) {
+        int length = Math.min(data.length, 32);
+        return HexFormat.of().formatHex(data, 0, length) + (length < data.length ? "..." : "");
     }
 
     // MARK: MessageConnection
 
     /**
-     * Send a message over the connection asynchronously.
-     *
-     * @param message The message to transmit
-     * @return CompletableFuture representing the send operation
+     * Encode and send a message over the connection.
+     * @param message The message to send
+     * @return A future that completes when the message was passed to the underlying connection,
+     * or completes exceptionally if the message can't be encoded or sent.
      */
     @Override
     public @NotNull CompletableFuture<Void> send(@NotNull Message message) {
+        // Encode on the actor to preserve the order of messages, but don't block it while sending
         return run(() -> {
             byte[] data;
             try {
                 data = encoding.encode(message);
             } catch (Exception e) {
-                log.error("Failed to encode: " + e);
-                return;
+                throw new CompletionException(e);
             }
-
-            connection.send(data).join();
-        });
+            return connection.send(data);
+        }).thenCompose(future -> future)
+                .whenComplete((ignored, error) -> {
+                    if (error != null) {
+                        log.error("Failed to send message: " + error);
+                    }
+                });
     }
 
     /**
@@ -166,5 +182,10 @@ public class DecodedConnection extends Actor implements FrameReceiver, MessageCo
             return other.encoding.equals(encoding) && other.connection.equals(connection);
         }
         return false;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(encoding, connection);
     }
 }

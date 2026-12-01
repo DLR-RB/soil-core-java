@@ -1,6 +1,7 @@
 package soil.stream;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 import org.jetbrains.annotations.NotNull;
@@ -66,19 +67,14 @@ public class DecodedStream extends Actor implements StreamReceiver, FrameConnect
      * @return CompletableFuture representing the send operation
      */
     private CompletableFuture<Void> sendBytes(byte[] message) {
-        return run(() -> {
-            byte[] framedBytes;
-            try {
-                // Encode the message for the stream (blocking call emulated in virtual thread)
-                framedBytes = framing.encodeForStream(message);
-            } catch (Exception e) {
-                log.error("Failed to encode for stream: " + e);
-                return;
-            }
-
-            // Send the framed bytes over the underlying stream
-            stream.send(framedBytes).join();
-        });
+        // Frame on the actor to preserve the order, but don't block the actor while sending.
+        // Framing errors (e.g. payloads that are too large) are reported through the future.
+        return run(() -> stream.send(framing.encodeForStream(message))).thenCompose(future -> future)
+                .whenComplete((ignored, error) -> {
+                    if (error != null) {
+                        log.error("Failed to send frame: " + error);
+                    }
+                });
     }
 
     // MARK: StreamReceiver
@@ -106,7 +102,11 @@ public class DecodedStream extends Actor implements StreamReceiver, FrameConnect
 
             // Forward each decoded message to the receiver
             for (byte[] msg : messages) {
-                localReceiver.accept(msg);
+                localReceiver.accept(msg).whenComplete((ignored, error) -> {
+                    if (error != null) {
+                        log.error("Failed to process received frame: " + error);
+                    }
+                });
             }
         });
     }
@@ -169,5 +169,10 @@ public class DecodedStream extends Actor implements StreamReceiver, FrameConnect
             return other.framing.equals(framing) && other.stream.equals(stream);
         }
         return false;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(framing, stream);
     }
 }
