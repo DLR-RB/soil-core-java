@@ -10,7 +10,9 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetSocketAddress;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 /**
  * A connection to a remote via UDP.
@@ -39,17 +41,22 @@ public final class UdpConnection implements FrameConnection {
      * We don't just check for socket.isClosed(), because other connections can remain open
      * even if one connection has been closed manually.
      */
-    private volatile boolean open = true;
+    private final AtomicBoolean open = new AtomicBoolean(true);
+
+    /** Notifies the socket when the connection is closed */
+    private final @Nullable Consumer<UdpConnection> onRemove;
 
     /**
      * Create a UDP connection.
      * This function is called by UdpSocket instances
      * @param socket The shared datagram socket
      * @param remote The address of the remote
+     * @param onRemove Called when the connection is closed, to remove it from the socket
      */
-    UdpConnection(DatagramSocket socket, InetSocketAddress remote) {
+    UdpConnection(DatagramSocket socket, InetSocketAddress remote, @Nullable Consumer<UdpConnection> onRemove) {
         this.socket = socket;
         this.remote = remote;
+        this.onRemove = onRemove;
     }
 
     // MARK: UDP data flow
@@ -73,8 +80,8 @@ public final class UdpConnection implements FrameConnection {
 
     @Override
     public @NotNull CompletableFuture<Void> send(byte @NotNull [] message) {
-        if (!open) {
-            return CompletableFuture.completedFuture(null);
+        if (!isOpen()) {
+            return CompletableFuture.failedFuture(new IOException("UDP connection is closed"));
         }
 
         try {
@@ -86,7 +93,7 @@ public final class UdpConnection implements FrameConnection {
             if (socket.isClosed()) {
                 close();
             }
-            return CompletableFuture.completedFuture(null);
+            return CompletableFuture.failedFuture(e);
         }
     }
 
@@ -107,7 +114,7 @@ public final class UdpConnection implements FrameConnection {
 
     @Override
     public boolean isOpen() {
-        return open && !socket.isClosed();
+        return open.get() && !socket.isClosed();
     }
 
     @Override
@@ -115,17 +122,23 @@ public final class UdpConnection implements FrameConnection {
         closeCallback.set(callback);
     }
 
+    /**
+     * Close the connection.
+     * <br>
+     * The connection is removed from its socket, so that new data from the remote creates a new connection.
+     * The shared socket itself remains open, and must be closed separately.
+     */
     @Override
     public void close() {
-        if (!open) {
+        if (!open.compareAndSet(true, false)) {
             return;
         }
-        open = false;
-
-        Runnable callback = closeCallback.get();
+        if (onRemove != null) {
+            onRemove.accept(this);
+        }
+        Runnable callback = closeCallback.getAndSet(null);
         if (callback != null) {
             callback.run();
         }
-        // TODO: Notify UdpSocket that this connection is closed?
     }
 }

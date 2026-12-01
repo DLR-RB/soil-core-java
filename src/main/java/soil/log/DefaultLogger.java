@@ -16,7 +16,7 @@ import soil.nodes.receiver.defaults.DefaultStringReceiverNode;
 public class DefaultLogger extends DefaultStringReceiverNode implements Logger {
 
     /// The log level of this logger
-    private @NotNull LogLevel level;
+    private volatile @NotNull LogLevel level;
 
     /**
      * Constructor for root or child loggers.

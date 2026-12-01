@@ -15,7 +15,7 @@ public class PrintingConnection implements MessageConnection, MessageReceiver {
 
     private final MessageConnection connection;
 
-    private MessageReceiver receiver;
+    private volatile @Nullable MessageReceiver receiver;
 
     /**
      * Create a printing connection wrapping another connection
@@ -23,7 +23,7 @@ public class PrintingConnection implements MessageConnection, MessageReceiver {
      */
     public PrintingConnection(MessageConnection connection) {
         this.connection = connection;
-        connection.setReceiver(this);
+        connection.setReceiver(this).join();
     }
 
     @Override
@@ -61,6 +61,11 @@ public class PrintingConnection implements MessageConnection, MessageReceiver {
     @Override
     public @NotNull CompletableFuture<Void> accept(@NotNull Message message) {
         System.out.println("In: " + message);
-        return receiver.accept(message);
+        MessageReceiver r = receiver;
+        if (r == null) {
+            System.out.println("No receiver for message");
+            return CompletableFuture.completedFuture(null);
+        }
+        return r.accept(message);
     }
 }

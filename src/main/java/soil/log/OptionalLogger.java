@@ -12,10 +12,8 @@ import java.util.concurrent.CompletableFuture;
  */
 public class OptionalLogger implements Logger {
 
-    /** The already completed future that is returned on most code paths */
-    private static final CompletableFuture<Void> COMPLETED = CompletableFuture.completedFuture(null);
-
-    private @Nullable Logger logger;
+    /** The wrapped logger, if any */
+    private volatile @Nullable Logger logger;
 
     /**
      * Create an empty logger
@@ -50,67 +48,51 @@ public class OptionalLogger implements Logger {
 
     @Override
     public @NotNull CompletableFuture<Void> setLevel(@NotNull LogLevel level) {
-        if (logger == null) {
-            return COMPLETED;
-        }
-        return logger.setLevel(level);
+        return current().setLevel(level);
     }
 
     @Override
     public @NotNull CompletableFuture<@Nullable LogLevel> getLevel() {
-        if (logger == null) {
-            return CompletableFuture.completedFuture(LogLevel.WARN);
-        }
-        return logger.getLevel();
+        return current().getLevel();
     }
 
     @Override
     public @NotNull CompletableFuture<Void> log(@NotNull LogLevel msgLevel, @NotNull String message) {
-        if (logger == null) {
-            return COMPLETED;
-        }
-        return logger.log(msgLevel, message);
+        return current().log(msgLevel, message);
     }
 
     @Override
     public @NotNull CompletableFuture<Void> log(@NotNull LogLevel level, @NotNull String format, Object... args) {
-        if (logger == null) {
-            return COMPLETED;
-        }
         // The default implementation is not efficient,
         // because the format string is constructed even if the message is ignored
-        return logger.log(level, format, args);
+        return current().log(level, format, args);
     }
 
     @Override
     public @NotNull Receiver receiver() {
-        if (logger == null) {
-            throw new RuntimeException("OptionalLogger.receiver() is unavailable");
-        }
-        return logger.receiver();
+        return current().receiver();
     }
 
     @Override
     public @NotNull Logger child(@NotNull String component) {
-        if (logger == null) {
-            throw new RuntimeException("OptionalLogger.child() is unavailable");
-        }
-        return logger.child(component);
+        return current().child(component);
     }
 
     @Override
     public @NotNull Logger child(@NotNull String component, @NotNull LogLevel level) {
-        if (logger == null) {
-            throw new RuntimeException("OptionalLogger.child() is unavailable");
-        }
-        return logger.child(component, level);
+        return current().child(component, level);
     }
 
     @Override
     public Path path() {
-        if (logger == null) {
-            throw new RuntimeException("OptionalLogger.path() is unavailable");
-        }
-        return logger.path();
+        return current().path();
+    }
+
+    /**
+     * The wrapped logger, or a logger that ignores all messages
+     */
+    private @NotNull Logger current() {
+        Logger l = logger;
+        return l != null ? l : NoLogger.get();
     }
 }

@@ -25,6 +25,9 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
      */
     public static final LogLevel defaultLevel = LogLevel.WARN;
 
+    /** The name of the child node storing the log level */
+    private static final String LEVEL = "level";
+
     /** The logger of the parent node (null for the root node) */
     private final @Nullable HierarchicalLogger parent;
 
@@ -40,7 +43,7 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
     public HierarchicalLogger(@NotNull HierarchicalLogger parent, @NotNull Path path, @NotNull Storage storage) {
         super(storage, path);
         this.parent = parent;
-        levelNode = ((StorageNode) this).stringChild("level");
+        levelNode = ((StorageNode) this).stringChild(LEVEL);
     }
 
     /**
@@ -50,7 +53,7 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
     public HierarchicalLogger(@NotNull Storage storage) {
         super(storage, new Path());
         this.parent = null;
-        levelNode = ((StorageNode) this).stringChild("level");
+        levelNode = ((StorageNode) this).stringChild(LEVEL);
     }
 
     /**
@@ -60,7 +63,7 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
      */
     public @NotNull CompletableFuture<Void> setLevel(@Nullable LogLevel level) {
         if (level == null) {
-            // Ensure that the root node always has a level
+            // Without a level, the logger uses the level of its parent (or the default level at the root)
             return levelNode.setNull();
         }
         return levelNode.set(level.toString());
@@ -161,18 +164,23 @@ public class HierarchicalLogger extends DefaultStringStorageNode implements Logg
      * @return A new Logger instance representing the child
      */
     public @NotNull HierarchicalLogger child(@NotNull String component) {
+        if (LEVEL.equals(component)) {
+            throw new IllegalArgumentException("The name '" + LEVEL + "' is reserved for the log level");
+        }
         return new HierarchicalLogger(this, path().appending(component), storage());
     }
 
     /**
      * Creates a child logger under this logger hierarchy.
-     * The child inherits the parent's log level threshold.
+     * The child uses the given log level, instead of inheriting the parent's level.
      *
      * @param component The subcomponent name; never null
      * @param level The log level to set for the child
      * @return A new Logger instance representing the child
      */
     public @NotNull HierarchicalLogger child(@NotNull String component, @NotNull LogLevel level) {
-        return new HierarchicalLogger(this, path().appending(component), storage());
+        HierarchicalLogger child = child(component);
+        child.setLevel(level).join();
+        return child;
     }
 }

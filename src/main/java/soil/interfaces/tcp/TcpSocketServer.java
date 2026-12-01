@@ -18,7 +18,7 @@ import soil.log.OptionalLogger;
 public class TcpSocketServer {
 
     private final int requestedPort;
-    private @Nullable ServerSocket serverSocket;
+    private volatile @Nullable ServerSocket serverSocket;
     private final AtomicBoolean running = new AtomicBoolean(false);
 
     /** The consumer of new incoming connections */
@@ -66,10 +66,11 @@ public class TcpSocketServer {
      * @return the local port
      */
     public int getLocalPort() {
-        if (serverSocket == null) {
+        ServerSocket socket = serverSocket;
+        if (socket == null) {
             throw new IllegalStateException("Server not started yet");
         }
-        return serverSocket.getLocalPort();
+        return socket.getLocalPort();
     }
 
     /**
@@ -79,15 +80,18 @@ public class TcpSocketServer {
     public int waitForPort() {
         int tries = 10;
         while (tries > 0) {
-            if (serverSocket != null) {
-                int port = serverSocket.getLocalPort();
+            ServerSocket socket = serverSocket;
+            if (socket != null) {
+                int port = socket.getLocalPort();
                 if (port >= 0) {
                     return port;
                 }
             }
-            try { Thread.sleep(50); }
-            catch (InterruptedException e) {
-                // Wait
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return -1;
             }
             tries -= 1;
         }
@@ -119,6 +123,18 @@ public class TcpSocketServer {
      * @return true, if the server was started or is started
      */
     public boolean start() {
+        if (!open()) {
+            return false;
+        }
+        Thread.startVirtualThread(this::waitForConnections);
+        return true;
+    }
+
+    /**
+     * Open the server socket
+     * @return true, if the socket was opened
+     */
+    private synchronized boolean open() {
         if (isRunning()) {
             log.info("Server is already running");
             return false;
@@ -133,7 +149,6 @@ public class TcpSocketServer {
         running.set(true);
 
         log.info("Waiting for connections");
-        Thread.startVirtualThread(this::waitForConnections);
         return true;
     }
 
@@ -144,8 +159,9 @@ public class TcpSocketServer {
      * The handler must not block, or no additional connections will be accepted until the handler finishes.
      */
     public void startAndWaitForConnections() {
-        start();
-        waitForConnections();
+        if (open()) {
+            waitForConnections();
+        }
     }
 
     /**
@@ -155,16 +171,20 @@ public class TcpSocketServer {
      * The handler must not block, or no additional connections will be accepted until the handler finishes.
      */
     private void waitForConnections() {
-        while (isRunning() && serverSocket != null) {
+        while (isRunning()) {
+            ServerSocket server = serverSocket;
+            if (server == null) {
+                break;
+            }
             try {
-                Socket socket = serverSocket.accept();
+                Socket socket = server.accept();
                 if (socket.isClosed()) {
                     serverSocket = null;
                     running.set(false);
                     break;
                 }
                 log.info("New connection from " + socket.getInetAddress());
-                TcpSocketConnection connection = new TcpSocketConnection(socket, null);
+                TcpSocketConnection connection = new TcpSocketConnection(socket, log.getLogger());
                 final Consumer<TcpSocketConnection> consumer = this.connectionListener;
                 if (consumer != null) {
                     consumer.accept(connection);
@@ -172,7 +192,10 @@ public class TcpSocketServer {
                     log.warn("No handler registered for new connection");
                 }
             } catch (IOException e) {
-                if (serverSocket != null && serverSocket.isClosed()) {
+                if (server.isClosed()) {
+                    if (!isRunning()) {
+                        return; // Stopped by stop()
+                    }
                     log.warn("Server closed due to error: " + e);
                     serverSocket = null;
                     running.set(false);
@@ -186,20 +209,23 @@ public class TcpSocketServer {
     }
 
     /**
-     * Gracefully stops the server and closes all client connections
+     * Gracefully stops the server, so that no new connections are accepted.
+     * <br>
+     * Existing client connections are not closed, they must be closed individually.
      * @return true, if the server was stopped or has been stopped
      */
-    public boolean stop() {
+    public synchronized boolean stop() {
         if (!isRunning()) {
             log.warn("Server is already stopped");
             return true;
         }
         running.set(false);
-        if (serverSocket != null) {
-            if (!serverSocket.isClosed()) {
+        ServerSocket socket = serverSocket;
+        if (socket != null) {
+            if (!socket.isClosed()) {
                 try {
                     log.info("Closing socket");
-                    serverSocket.close();
+                    socket.close();
                 } catch (IOException e) {
                     log.warn("Failed to close server socket: " + e);
                     return false;
