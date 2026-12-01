@@ -337,7 +337,7 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
      * @return The newest sample closest to the current time
      */
     public @Nullable Sample currentSample() {
-        Instant now = Instant.now();
+        Instant now = Timestamp.withPrecision(Instant.now());
         @Nullable Sample result = null;
         for (Sample sample : samples()) {
             Instant timestamp = sample.timestamp();
@@ -429,6 +429,8 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
             // Negative counts are treated as zero
             return new ArrayList<>();
         }
+        start = Timestamp.withPrecision(start);
+        end = Timestamp.withPrecision(end);
         if (start == null) {
             // No start provided, so use beginning of time
             if (end == null) {
@@ -575,6 +577,8 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
             return;
         }
         int from = 0, to = value.size();
+        start = Timestamp.withPrecision(start);
+        end = Timestamp.withPrecision(end);
 
         if (isReverseOrder(start, end)) {
             if (end != null) {

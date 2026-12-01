@@ -10,7 +10,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * A timestamped value in the system.
  * @param value The value associated with the timestamp
- * @param timestamp The timestamp of the value
+ * @param timestamp The timestamp of the value, rounded to microseconds
  */
 public record Sample(@NotNull Value value, @Nullable Instant timestamp) implements Comparable<Sample> {
 
@@ -19,6 +19,7 @@ public record Sample(@NotNull Value value, @Nullable Instant timestamp) implemen
      */
     public Sample {
         Objects.requireNonNull(value, "value cannot be null");
+        timestamp = Timestamp.withPrecision(timestamp);
     }
 
     /**

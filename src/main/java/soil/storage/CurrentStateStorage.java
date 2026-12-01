@@ -14,6 +14,7 @@ import soil.components.Storage;
 import soil.data.Path;
 import soil.data.Sample;
 import soil.data.SampleTree;
+import soil.data.Timestamp;
 import soil.data.Tree;
 import soil.utils.Actor;
 
@@ -150,6 +151,8 @@ public class CurrentStateStorage extends Actor implements Storage {
         if (sample == null) {
             return false;
         }
+        start = Timestamp.withPrecision(start);
+        end = Timestamp.withPrecision(end);
 
         if (start == null) {
             if (end == null) {

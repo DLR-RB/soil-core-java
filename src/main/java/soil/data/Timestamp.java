@@ -3,11 +3,17 @@ package soil.data;
 import java.time.Duration;
 import java.time.Instant;
 
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * A type to provide timestamp helper functions.
+ * <br>
+ * Timestamps of samples and messages have a precision of one microsecond.
+ * Such timestamps survive a round trip through the standard encodings, which represent them
+ * as floating-point seconds (see "Timestamp precision" in the SOIL data model specification).
+ * This holds for dates before the year 2106.
  */
 public final class Timestamp {
 
@@ -15,15 +21,38 @@ public final class Timestamp {
 
     /**
      * Create an Instant from a Unix timestamp (seconds since epoch).
-     * Supports fractional seconds.
+     * Fractional seconds are rounded to the nearest microsecond.
      *
      * @param unixSeconds seconds since 1970-01-01T00:00:00Z
      * @return the corresponding Instant
      */
     public static @NotNull Instant fromUnix(double unixSeconds) {
-        long secs = (long) unixSeconds;
-        long nanos = (long) ((unixSeconds - secs) * 1_000_000_000L);
-        return Instant.ofEpochSecond(secs, nanos);
+        double secs = Math.floor(unixSeconds);
+        long micros = Math.round((unixSeconds - secs) * 1_000_000);
+        return Instant.ofEpochSecond((long) secs, micros * 1_000);
+    }
+
+    /**
+     * Round a timestamp to the precision of one microsecond.
+     * <br>
+     * Timestamps at the upper limit of Instant are rounded down.
+     *
+     * @param time The timestamp to round
+     * @return The timestamp with microsecond precision, or null, if no timestamp is provided
+     */
+    @Contract("null -> null; !null -> !null")
+    public static @Nullable Instant withPrecision(@Nullable Instant time) {
+        if (time == null) {
+            return null;
+        }
+        int remainder = time.getNano() % 1_000;
+        if (remainder == 0) {
+            return time;
+        }
+        if (remainder < 500 || time.isAfter(Instant.MAX.minusNanos(1_000))) {
+            return time.minusNanos(remainder);
+        }
+        return time.plusNanos(1_000 - remainder);
     }
 
     /**

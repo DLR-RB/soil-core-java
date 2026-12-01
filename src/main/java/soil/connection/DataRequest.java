@@ -11,6 +11,7 @@ import org.jetbrains.annotations.NotNull;
 import soil.data.SampleTree;
 import soil.data.Path;
 import soil.data.Sample;
+import soil.data.Timestamp;
 import soil.messaging.Message;
 
 /**
@@ -56,8 +57,8 @@ public final class DataRequest {
                        CompletableFuture<SampleTree> continuation,
                        CompletableFuture<Void> timeout) {
         this.path = path;
-        this.start = start;
-        this.end = end;
+        this.start = Timestamp.withPrecision(start);
+        this.end = Timestamp.withPrecision(end);
         this.depth = depth;
         this.continuation = continuation;
         this.timeout = timeout;

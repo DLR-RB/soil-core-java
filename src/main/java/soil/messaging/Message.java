@@ -10,6 +10,7 @@ import org.jetbrains.annotations.Nullable;
 import soil.data.Path;
 import soil.data.Sample;
 import soil.data.SampleTree;
+import soil.data.Timestamp;
 import soil.data.Value;
 
 
@@ -34,6 +35,14 @@ public record Message(
     @Nullable Instant end,
     @Nullable Long id
 ) {
+
+    /**
+     * Create a message. The timestamps are rounded to microseconds.
+     */
+    public Message {
+        time = Timestamp.withPrecision(time);
+        end = Timestamp.withPrecision(end);
+    }
 
     /**
      * Get the samples at the path
