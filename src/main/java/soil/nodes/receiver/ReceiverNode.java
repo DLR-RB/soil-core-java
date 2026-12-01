@@ -98,7 +98,7 @@ public interface ReceiverNode extends TreeNode {
      * @param name The name of the child.
      * @return The node representing the child.
      */
-    default ReceiverNode child(String name) {
+    default @NotNull ReceiverNode child(@NotNull String name) {
         return new DefaultReceiverNode(receiver(), path().appending(name));
     }
 
@@ -109,7 +109,7 @@ public interface ReceiverNode extends TreeNode {
      * @param name The name of the child
      * @return The integer node
      */
-    default IntReceiverNode intChild(@NotNull String name) {
+    default @NotNull IntReceiverNode intChild(@NotNull String name) {
         return new DefaultIntReceiverNode(receiver(), path().appending(name));
     }
 
@@ -118,7 +118,7 @@ public interface ReceiverNode extends TreeNode {
      * @param name The name of the child
      * @return The double node
      */
-    default DoubleReceiverNode doubleChild(@NotNull String name) {
+    default @NotNull DoubleReceiverNode doubleChild(@NotNull String name) {
         return new DefaultDoubleReceiverNode(receiver(), path().appending(name));
     }
 
@@ -127,7 +127,7 @@ public interface ReceiverNode extends TreeNode {
      * @param name The name of the child
      * @return The string node
      */
-    default StringReceiverNode stringChild(@NotNull String name) {
+    default @NotNull StringReceiverNode stringChild(@NotNull String name) {
         return new DefaultStringReceiverNode(receiver(), path().appending(name));
     }
 
@@ -136,7 +136,7 @@ public interface ReceiverNode extends TreeNode {
      * @param name The name of the child
      * @return The data node
      */
-    default DataReceiverNode dataChild(@NotNull String name) {
+    default @NotNull DataReceiverNode dataChild(@NotNull String name) {
         return new DefaultDataReceiverNode(receiver(), path().appending(name));
     }
 
@@ -145,7 +145,7 @@ public interface ReceiverNode extends TreeNode {
      * @param name The name of the child
      * @return The path node
      */
-    default PathReceiverNode pathChild(@NotNull String name) {
+    default @NotNull PathReceiverNode pathChild(@NotNull String name) {
         return new DefaultPathReceiverNode(receiver(), path().appending(name));
     }
 }

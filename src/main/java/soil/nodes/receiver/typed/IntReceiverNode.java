@@ -17,7 +17,7 @@ public interface IntReceiverNode extends ReceiverNode {
      * @param value The new value to set
      * @return A future to wait for completion
      */
-    default CompletableFuture<Void> set(long value) {
+    default @NotNull CompletableFuture<Void> set(long value) {
         return set(Value.of(value));
     }
 
@@ -28,7 +28,7 @@ public interface IntReceiverNode extends ReceiverNode {
      * @param timestamp The timestamp associated with the value.
      * @return A future to wait for completion
      */
-    default CompletableFuture<Void> set(long value, @NotNull Instant timestamp) {
+    default @NotNull CompletableFuture<Void> set(long value, @NotNull Instant timestamp) {
         return set(Value.of(value), timestamp);
     }
 }

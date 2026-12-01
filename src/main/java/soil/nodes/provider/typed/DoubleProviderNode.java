@@ -1,5 +1,6 @@
 package soil.nodes.provider.typed;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.Nullable;
 
@@ -17,7 +18,7 @@ public interface DoubleProviderNode extends ProviderNode {
      * even if a previous double value exists.
      * @return The current value
      */
-    default CompletableFuture<@Nullable Double> get() {
+    default @NotNull CompletableFuture<@Nullable Double> get() {
         return currentValue().thenApply(value -> {
             if (value == null) {
                 return null;

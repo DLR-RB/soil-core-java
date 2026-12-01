@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 1.6.0
+
+- New binary encoding (`BinaryEncoding`)
+- New value encodings (`ValueEncoding`) for JSON, compact JSON and binary
+- Rewritten JSON decoding following the specification (UTF-8, unknown fields, NaN/infinity,
+  booleans, integer clamping, strict syntax); errors are reported as `DecodingException`
+- Samples without timestamp are sorted as "end of time"
+- Fixed deletion and request depth handling in storages and subscriptions
+- Fixed subscription rule evaluation with multiple depths
+- Fixed empty responses and acknowledgements being dropped by `DataMessageSplitter`
+- Fixed framing losing data at chunk boundaries and for large inputs
+- Fixed deadlock when receivers wait for replies on the same connection
+- More robust TCP and UDP connections, actors and loggers
+- Many more tests
+
 ## 1.5.0
 
 - New List and Map values

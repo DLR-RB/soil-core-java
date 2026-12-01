@@ -119,4 +119,38 @@ public class NodeTests {
         assertEquals(10, parent.get().join());
         assertEquals("childValue", child.get().join());
     }
+
+    @Test
+    public void testDeleteHistoryKeepsChildren() {
+        StorageNode parent = storage.at(Path.of("parent"));
+        IntStorageNode own = storage.intNode("parent");
+        IntStorageNode child = parent.intChild("child");
+        own.set(1).join();
+        child.set(2).join();
+
+        parent.deleteHistory().join();
+        assertNull(own.get().join());
+        assertEquals(2L, child.get().join());
+
+        own.set(3).join();
+        parent.deleteTree().join();
+        assertNull(own.get().join());
+        assertNull(child.get().join());
+    }
+
+    @Test
+    public void testTypedGetWithOtherTypeIsNull() {
+        storage.stringNode("mixed").set("text").join();
+        assertNull(storage.intNode("mixed").get().join());
+        assertNull(storage.doubleNode("mixed").get().join());
+        assertEquals("text", storage.stringNode("mixed").get().join());
+    }
+
+    @Test
+    public void testTypedGetReturnsNewestValue() {
+        IntStorageNode node = storage.intNode("history");
+        node.set(1, java.time.Instant.ofEpochSecond(20)).join();
+        node.set(2, java.time.Instant.ofEpochSecond(10)).join();
+        assertEquals(1L, node.get().join());
+    }
 }

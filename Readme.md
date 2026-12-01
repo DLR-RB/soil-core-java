@@ -31,8 +31,8 @@ show the core concepts step by step:
 - `Library.java` — the data model: values, samples, and the `SampleTree`.
 - `WeatherStation.java` — hierarchical data: nested trees and sample histories.
 - `DeviceManager.java` — the storage layer: reading and writing via `InMemoryStorage`.
-- `SensorNetwork.java` — a complete multi-client sensor network with TCP connections,
-  message framing, JSON encoding, request/response patterns, and publish/subscribe.
+- `SensorNetwork.java` — a complete multi-client sensor network with TCP or UDP connections,
+  message framing, JSON or binary encodings, request/response patterns, and publish/subscribe.
 
 To run an example, build the project first, then e.g.:
 

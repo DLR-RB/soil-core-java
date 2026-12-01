@@ -18,7 +18,7 @@ public interface PathReceiverNode extends ReceiverNode {
      * @param value The new value to set
      * @return A future to wait for completion
      */
-    default CompletableFuture<Void> set(@NotNull Path value) {
+    default @NotNull CompletableFuture<Void> set(@NotNull Path value) {
         return set(Value.of(value));
     }
 
@@ -29,7 +29,7 @@ public interface PathReceiverNode extends ReceiverNode {
      * @param timestamp The timestamp associated with the value.
      * @return A future to wait for completion
      */
-    default CompletableFuture<Void> set(@NotNull Path value, @NotNull Instant timestamp) {
+    default @NotNull CompletableFuture<Void> set(@NotNull Path value, @NotNull Instant timestamp) {
         return set(Value.of(value), timestamp);
     }
 }

@@ -68,7 +68,7 @@ public interface StorageNode extends ProviderNode, ReceiverNode {
      * @param depth The number of levels to include for deletion below the given path, `null` means the full sub-tree.
      * @return A future that can be awaited for completion.
      */
-    default CompletableFuture<Void> delete(@Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
+    default @NotNull CompletableFuture<Void> delete(@Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
         return storage().delete(path(), start, end, depth);
     }
 
@@ -76,7 +76,7 @@ public interface StorageNode extends ProviderNode, ReceiverNode {
      * Delete all history for a path.
      * @return A future that can be awaited for completion.
      */
-    default CompletableFuture<Void> deleteHistory() {
+    default @NotNull CompletableFuture<Void> deleteHistory() {
         return delete(null, null, 0L);
     }
 
@@ -84,7 +84,7 @@ public interface StorageNode extends ProviderNode, ReceiverNode {
      * Delete all history of the complete subtree.
      * @return A future that can be awaited for completion.
      */
-    default CompletableFuture<Void> deleteTree() {
+    default @NotNull CompletableFuture<Void> deleteTree() {
         return delete(null, null, null);
     }
 
@@ -122,7 +122,7 @@ public interface StorageNode extends ProviderNode, ReceiverNode {
      * @param name The name of the child
      * @return The data node
      */
-    default DataStorageNode dataChild(@NotNull String name) {
+    default @NotNull DataStorageNode dataChild(@NotNull String name) {
         return new DefaultDataStorageNode(storage(), path().appending(name));
     }
 

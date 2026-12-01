@@ -7,6 +7,6 @@ import soil.nodes.storage.StorageNode;
 /**
  * A node in a tree that is expected to contain strings as the value.
  */
-public interface StringStorageNode extends StorageNode, StringProviderNode, StringReceiverNode {
+public interface StringStorageNode extends StringProviderNode, StringReceiverNode, StorageNode {
 
 }

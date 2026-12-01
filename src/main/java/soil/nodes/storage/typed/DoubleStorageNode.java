@@ -7,6 +7,6 @@ import soil.nodes.storage.StorageNode;
 /**
  * A node in a tree that is expected to contain doubles as the value.
  */
-public interface DoubleStorageNode extends StorageNode, DoubleProviderNode, DoubleReceiverNode {
+public interface DoubleStorageNode extends DoubleProviderNode, DoubleReceiverNode, StorageNode {
 
 }

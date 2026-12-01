@@ -1,5 +1,6 @@
 package soil.nodes.provider.typed;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.Nullable;
 
@@ -17,7 +18,7 @@ public interface StringProviderNode extends ProviderNode {
      * even if a previous string value exists.
      * @return The current value
      */
-    default CompletableFuture<@Nullable String> get() {
+    default @NotNull CompletableFuture<@Nullable String> get() {
         return currentValue().thenApply(value -> {
             if (value == null) {
                 return null;

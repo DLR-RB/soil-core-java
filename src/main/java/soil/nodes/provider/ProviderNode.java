@@ -141,7 +141,7 @@ public interface ProviderNode extends TreeNode {
      * @param name The name of the child
      * @return The data node
      */
-    default DataProviderNode dataChild(@NotNull String name) {
+    default @NotNull DataProviderNode dataChild(@NotNull String name) {
         return new DefaultDataProviderNode(provider(), path().appending(name));
     }
 

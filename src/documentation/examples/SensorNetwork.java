@@ -176,14 +176,17 @@ public class SensorNetwork {
         final String name;
         final MessageConnection connection;
         final RemoteStorage remote;
+        final UdpSocket udpSocket;
 
         SensorClient(String name, Transport transport, Encoding encoding, String host, int port) throws Exception {
             this.name = name;
             // TCP: a TcpSocketClient yields a StreamConnection (framing + encoding chain).
             // UDP: a UdpSocket yields a FrameConnection (encoding only, no framing).
+            // The UDP socket is owned by the client, and closed together with the connection
+            this.udpSocket = transport == Transport.UDP ? new UdpSocket(0) : null;
             Connection raw = transport == Transport.TCP
                 ? new TcpSocketClient(host, port).connect()
-                : new UdpSocket(0).connect(host, port);
+                : udpSocket.connect(host, port);
             this.connection = transport == Transport.TCP
                 ? toMessageConnectionTcp((StreamConnection) raw, encoding)
                 : toMessageConnectionUdp((FrameConnection) raw, encoding);
@@ -226,6 +229,9 @@ public class SensorNetwork {
         void close() {
             remote.shutdown();
             connection.close();
+            if (udpSocket != null) {
+                udpSocket.close();
+            }
             System.out.println("[" + name + "] disconnected");
         }
     }
@@ -236,14 +242,17 @@ public class SensorNetwork {
         final String name;
         final MessageConnection connection;
         final RemoteObservableStorage remote;
+        final UdpSocket udpSocket;
 
         SubscriberClient(String name, Transport transport, Encoding encoding, String host, int port, Receiver receiver) throws Exception {
             this.name = name;
             // TCP: a TcpSocketClient yields a StreamConnection (framing + encoding chain).
             // UDP: a UdpSocket yields a FrameConnection (encoding only, no framing).
+            // The UDP socket is owned by the client, and closed together with the connection
+            this.udpSocket = transport == Transport.UDP ? new UdpSocket(0) : null;
             Connection raw = transport == Transport.TCP
                 ? new TcpSocketClient(host, port).connect()
-                : new UdpSocket(0).connect(host, port);
+                : udpSocket.connect(host, port);
             this.connection = transport == Transport.TCP
                 ? toMessageConnectionTcp((StreamConnection) raw, encoding)
                 : toMessageConnectionUdp((FrameConnection) raw, encoding);
@@ -267,6 +276,9 @@ public class SensorNetwork {
 
         void close() {
             connection.close();
+            if (udpSocket != null) {
+                udpSocket.close();
+            }
             System.out.println("[" + name + "] disconnected");
         }
     }

@@ -11,18 +11,19 @@ import soil.nodes.tree.DefaultTreeNode;
  */
 public class DefaultStorageNode extends DefaultTreeNode implements StorageNode {
 
-    private final Storage storage;
+    private final @NotNull Storage storage;
 
     /**
      * Create a node that contains values
      * @param storage The underlying storage to use
      * @param path The path of the node in the tree
      */
-    public DefaultStorageNode(Storage storage, Path path) {
+    public DefaultStorageNode(@NotNull Storage storage, @NotNull Path path) {
         super(path);
         this.storage = storage;
     }
 
+    @Override
     public @NotNull Storage storage() {
         return storage;
     }

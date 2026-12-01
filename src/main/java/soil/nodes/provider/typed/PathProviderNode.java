@@ -1,5 +1,6 @@
 package soil.nodes.provider.typed;
 
+import org.jetbrains.annotations.NotNull;
 import java.util.concurrent.CompletableFuture;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,7 +19,7 @@ public interface PathProviderNode extends ProviderNode {
      * even if a previous path value exists.
      * @return The current value
      */
-    default CompletableFuture<@Nullable Path> get() {
+    default @NotNull CompletableFuture<@Nullable Path> get() {
         return currentValue().thenApply(value -> {
             if (value == null) {
                 return null;
