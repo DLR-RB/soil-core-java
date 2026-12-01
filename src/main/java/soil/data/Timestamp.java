@@ -29,10 +29,10 @@ public final class Timestamp {
     /**
      * Compute if lhs is before rhs.
      * <br>
-     * If any of the values is null, then the current time is used.
+     * A null value is treated as "end of time", i.e. after all other timestamps.
      * @param lhs The instant that should be before rhs
      * @param rhs The instant that should be after lhs
-     * @return true, if lhs is before rhs, using the current time for null values
+     * @return true, if lhs is before rhs
      */
     public static boolean isBefore(@Nullable Instant lhs, @Nullable Instant rhs) {
         return compare(lhs, rhs) < 0;
@@ -41,10 +41,10 @@ public final class Timestamp {
     /**
      * Compute if lhs is after rhs.
      * <br>
-     * If any of the values is null, then the current time is used.
+     * A null value is treated as "end of time", i.e. after all other timestamps.
      * @param lhs The instant that should be after rhs
      * @param rhs The instant that should be before lhs
-     * @return true, if lhs is after rhs, using the current time for null values
+     * @return true, if lhs is after rhs
      */
     public static boolean isAfter(@Nullable Instant lhs, @Nullable Instant rhs) {
         return compare(lhs, rhs) > 0;
@@ -52,24 +52,22 @@ public final class Timestamp {
 
     /**
      * Compare two nullable timestamps.
+     * <br>
+     * Missing timestamps are treated as "end of time", so that they are sorted after
+     * all samples with a timestamp (see the SOIL data model specification).
      *
-     * @param lhs the first timestamp (current time assumed if null)
-     * @param rhs the other timestamp (current time assumed if null)
+     * @param lhs the first timestamp ("end of time" if null)
+     * @param rhs the other timestamp ("end of time" if null)
      * @return negative if lhs is earlier, positive if later, 0 if equal
      */
     public static int compare(@Nullable Instant lhs, @Nullable Instant rhs) {
-        if (lhs != null) {
-            if (rhs != null) {
-                return lhs.compareTo(rhs);
-            }
-            return lhs.compareTo(Instant.now());
+        if (lhs == null) {
+            return rhs == null ? 0 : 1;
         }
-        // lhs is null
         if (rhs == null) {
-            // Both are null, so at the same time
-            return 0;
+            return -1;
         }
-        return Instant.now().compareTo(rhs);
+        return lhs.compareTo(rhs);
     }
 
     /**

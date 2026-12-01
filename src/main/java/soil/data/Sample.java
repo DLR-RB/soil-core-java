@@ -102,7 +102,7 @@ public record Sample(@NotNull Value value, @Nullable Instant timestamp) implemen
     /**
      * Checks if this sample is after the specified sample.
      * The comparison is based on the time-line position of the instants.
-     * The current time will be used if any sample has no timestamp set.
+     * A missing timestamp is treated as "end of time".
 
      * @param other the other sample to compare to
      * @return true if this sample timestamp is after the specified sample's timestamp
@@ -114,7 +114,7 @@ public record Sample(@NotNull Value value, @Nullable Instant timestamp) implemen
     /**
      * Checks if this sample is after the specified instant.
      * The comparison is based on the time-line position of the instants.
-     * If no value is provided, then the current time is used.
+     * A missing timestamp is treated as "end of time".
 
      * @param other the timestamp to compare to
      * @return true if this sample timestamp is after the specified timestamp
@@ -126,7 +126,7 @@ public record Sample(@NotNull Value value, @Nullable Instant timestamp) implemen
     /**
      * Checks if this sample is before the specified sample.
      * The comparison is based on the time-line position of the sample timestamps.
-     * The current time will be used if any sample has no timestamp set.
+     * A missing timestamp is treated as "end of time".
 
      * @param other the other sample to compare to
      * @return true if this sample timestamp is before the specified sample's timestamp
@@ -138,7 +138,7 @@ public record Sample(@NotNull Value value, @Nullable Instant timestamp) implemen
     /**
      * Checks if this sample is before the specified instant.
      * The comparison is based on the time-line position of the instants.
-     * If no value is provided, then the current time is used.
+     * A missing timestamp is treated as "end of time".
 
      * @param other the other sample to compare to
      * @return true if this sample timestamp is before the specified timestamp

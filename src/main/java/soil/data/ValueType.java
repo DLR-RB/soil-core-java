@@ -11,7 +11,7 @@ public enum ValueType {
     /** Unspecified binary data, represented as byte[] */
     DATA,
 
-    /** A natural number, represented as int */
+    /** A signed integer, represented as long */
     INTEGER,
 
     /** A decimal value, represented as double */
@@ -23,9 +23,9 @@ public enum ValueType {
     /** A path value, represented as Path (containing a list of strings) */
     PATH,
 
-    /** A list of values */
+    /** A list of values, represented as List&lt;Value&gt; */
     LIST,
 
-    /** A map of string keys to values */
+    /** A map of string keys to values, represented as Map&lt;String, Value&gt; */
     MAP,
 }

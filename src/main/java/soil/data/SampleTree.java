@@ -394,7 +394,7 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
     public @NotNull SampleTree tree(@Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
         List<Sample> filtered = samples(start, end, limitPerNode);
 
-        if (depth != null && depth == 0) {
+        if (depth != null && depth <= 0) {
             return new SampleTree(filtered);
         }
 
@@ -423,21 +423,17 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
      */
     public @NotNull List<Sample> samples(@Nullable Instant start, @Nullable Instant end, @Nullable Long limit) {
         if (value == null) {
-            return new  ArrayList<>();
+            return new ArrayList<>();
+        }
+        if (limit != null && limit <= 0) {
+            // Negative counts are treated as zero
+            return new ArrayList<>();
         }
         if (start == null) {
             // No start provided, so use beginning of time
             if (end == null) {
-                if (limit == null) {
-                    // No start, end, or limit, so return the full history
-                    return value;
-                }
-                int theLimit = limit.intValue();
-                if (theLimit >= value.size()) {
-                    return value;
-                }
-                // Limit the full history, return in ascending order (already sorted correctly)
-                return value.subList(0, theLimit);
+                // No start or end, so return the (limited) full history in ascending order
+                return selectAscending(0, value.size(), limit);
             }
             // No start, but end provided: descending order, end inclusive
             int endIndex = firstIndexAfter(end);
@@ -471,11 +467,12 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
             return new ArrayList<>();
         }
         // Move the end index if the range needs to be limited
-        if (limit == null) {
-            return value.subList(lowerBound, upperBound);
+        int limitedEndIndex = upperBound;
+        if (limit != null && limit < upperBound - lowerBound) {
+            limitedEndIndex = lowerBound + limit.intValue();
         }
-        int limitedEndIndex = Math.min(upperBound, lowerBound + limit.intValue());
-        return value.subList(lowerBound, limitedEndIndex);
+        // Copy the range, so that the result is independent of later modifications
+        return new ArrayList<>(value.subList(lowerBound, limitedEndIndex));
     }
 
     /**
@@ -489,12 +486,14 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
             return new ArrayList<>();
         }
         // Move the higher index if the range needs to be limited
-        if (limit == null) {
-            return value.subList(lowerBound, upperBound).reversed();
+        int limitedLowerIndex = lowerBound;
+        if (limit != null && limit < upperBound - lowerBound) {
+            limitedLowerIndex = upperBound - limit.intValue();
         }
-        int limitedLowerIndex = Math.max(lowerBound, upperBound - limit.intValue());
-        // Reverse the subsequence, because the order is expected to be descending
-        return value.subList(limitedLowerIndex, upperBound).reversed();
+        // Copy and reverse the subsequence, because the order is expected to be descending
+        List<Sample> result = new ArrayList<>(value.subList(limitedLowerIndex, upperBound));
+        Collections.reverse(result);
+        return result;
     }
 
     /**
@@ -556,6 +555,9 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
      */
     public void delete(@Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
         deleteSamples(start, end);
+        if (depth != null && depth <= 0) {
+            return;
+        }
         Long newDepth = depth != null ? depth - 1 : null;
         for (SampleTree child : children.values()) {
             child.delete(start, end, newDepth);

@@ -110,22 +110,21 @@ public final class DataRequest {
      * Restrict samples to the requested interval.
      */
     private @NotNull List<Sample> limit(List<Sample> samples) {
+        // Samples without timestamp are treated as "end of time"
         if (start == null) {
             if (end == null) return samples;
-            return samples.stream().filter(s -> s.time().compareTo(end) <= 0).toList();
+            return samples.stream().filter(s -> !s.isAfter(end)).toList();
         }
 
         if (end == null) {
-            return samples.stream().filter(s -> s.time().compareTo(start) > 0).toList();
+            return samples.stream().filter(s -> s.isAfter(start)).toList();
         }
 
         if (start.compareTo(end) >= 0) {
-            return samples.stream().filter(s -> s.time().compareTo(start) < 0
-                    && s.time().compareTo(end) >= 0).toList();
+            return samples.stream().filter(s -> s.isBefore(start) && !s.isBefore(end)).toList();
         }
 
-        return samples.stream().filter(s -> s.time().compareTo(start) > 0
-                && s.time().compareTo(end) <= 0).toList();
+        return samples.stream().filter(s -> s.isAfter(start) && !s.isAfter(end)).toList();
     }
 
     private void insert(SampleTree tree, Path path) {

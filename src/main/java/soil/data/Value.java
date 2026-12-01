@@ -1,8 +1,10 @@
 package soil.data;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -428,13 +430,29 @@ public sealed interface Value
      * @param raw The value to box
      * @return The wrapped value. NullValue for any unsupported types
      */
-    static @NotNull Value ofRaw(Object raw) {
+    static @NotNull Value ofRaw(@Nullable Object raw) {
         return switch (raw) {
+            case null -> Value.nullValue();
             case Long v -> Value.of(v);
             case Double v -> Value.of(v);
             case String v -> Value.of(v);
             case byte[] v -> Value.of(v);
             case Path v -> Value.of(v);
+            case List<?> v when v.stream().allMatch(e -> e instanceof Value) -> {
+                List<Value> list = new ArrayList<>(v.size());
+                for (Object element : v) {
+                    list.add((Value) element);
+                }
+                yield Value.of(list);
+            }
+            case Map<?, ?> v when v.entrySet().stream()
+                    .allMatch(e -> e.getKey() instanceof String && e.getValue() instanceof Value) -> {
+                Map<String, Value> map = new LinkedHashMap<>();
+                for (Map.Entry<?, ?> e : v.entrySet()) {
+                    map.put((String) e.getKey(), (Value) e.getValue());
+                }
+                yield Value.of(map);
+            }
             default -> Value.nullValue();
         };
     }
