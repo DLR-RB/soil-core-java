@@ -292,11 +292,11 @@ class JsonSpecTests {
 
     @Test
     void samplesWithoutTimestampRoundTrip() {
-        SampleTree tree = new SampleTree(List.of(new Sample(Value.of(1)), new Sample(Value.of(2))));
+        SampleTree tree = new SampleTree(List.of(new Sample(Value.of(1))),
+                Map.of("b", new SampleTree(Value.of(2))));
         Message decoded = roundTrip(Message.tree(tree, Path.of("a")));
-        assertEquals(2, decoded.samples().size());
-        assertNull(decoded.samples().get(0).timestamp());
-        assertNull(decoded.samples().get(1).timestamp());
+        assertNull(decoded.sample().timestamp());
+        assertNull(decoded.children().get("b").samples().getFirst().timestamp());
     }
 
     @Test
@@ -310,7 +310,7 @@ class JsonSpecTests {
 
     @Test
     void samplesWithoutValueOrTypeAreIgnored() {
-        Message m = decode("{\"samples\":[{\"time\":5},{\"type\":\"null\"},{\"value\":3,\"other\":1}]}");
+        Message m = decode("{\"samples\":[{\"time\":5},{\"type\":\"null\",\"time\":6},{\"value\":3,\"other\":1}]}");
         assertEquals(2, m.samples().size());
         assertEquals(Value.nullValue(), m.samples().get(0).value());
         assertEquals(Value.of(3.0), m.samples().get(1).value());
@@ -345,7 +345,7 @@ class JsonSpecTests {
 
     @Test
     void valueAndSamplesAreCombined() {
-        Message m = decode("{\"value\":1,\"samples\":[{\"value\":2}]}");
+        Message m = decode("{\"value\":1,\"samples\":[{\"value\":2,\"time\":5}]}");
         assertEquals(2, m.samples().size());
     }
 

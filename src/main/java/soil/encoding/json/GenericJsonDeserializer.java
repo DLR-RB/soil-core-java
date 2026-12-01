@@ -79,6 +79,8 @@ final class GenericJsonDeserializer {
         if (messageType == MessageType.DATA) {
             NodeContent content = readNode(object);
             tree = content.tree;
+            // The last sample for each timestamp wins, and the value is read first
+            tree.removeDuplicateSamples();
             if (content.hasValue) {
                 // The time belongs to the value
                 time = null;

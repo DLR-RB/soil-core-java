@@ -70,6 +70,8 @@ public final class IncompleteReceivedTree {
      */
     public void finish() {
         timeout.cancel(true);
+        // Samples received later replace earlier ones with the same timestamp
+        tree.removeDuplicateSamples();
 
         // Get the tree for the correct path, not just the root
         SubTree<SampleTree> result = tree.containedTree();

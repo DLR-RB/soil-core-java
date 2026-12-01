@@ -58,6 +58,8 @@ final class BinaryReader {
         Path path = readPath();
         SampleTree tree = type == MessageType.DATA ? readTree() : SampleTree.empty();
         expectEnd();
+        // The last sample for each timestamp wins
+        tree.removeDuplicateSamples();
         return new Message(type, path, tree, time, count, depth, end, id);
     }
 

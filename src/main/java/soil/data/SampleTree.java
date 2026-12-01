@@ -193,7 +193,9 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
     }
 
     /**
-     * Insert a list of samples into the existing samples, so that the samples remain sorted by timestamp.
+     * Insert a sample into the existing samples, so that the samples remain sorted by timestamp.
+     * An existing sample with the same timestamp is replaced.
+     * A sample without a timestamp is set to the current time.
      * Requires the existing samples to be sorted, otherwise the result will not be sorted.
      * @param sample The sample to insert
      */
@@ -204,25 +206,29 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
             value.add(insertable);
             return;
         }
-        if (value.isEmpty() || value.getLast().compareTo(insertable) <= 0) {
+        if (value.isEmpty() || value.getLast().compareTo(insertable) < 0) {
             value.add(insertable);
             return;
         }
         // binary insert to keep samples sorted
         int index = Collections.binarySearch(value, insertable);
-        if (index < 0) {
-            index = -index - 1;
+        if (index >= 0) {
+            // A node holds only one sample for each timestamp
+            value.set(index, insertable);
+        } else {
+            value.add(-index - 1, insertable);
         }
-        value.add(index, insertable);
     }
 
     /**
      * Insert a list of samples into the existing samples, so that the samples remain sorted by timestamp.
+     * Existing samples with the same timestamps are replaced.
+     * If several of the new samples have the same timestamp (or none), then only the last one is inserted.
      * Requires the existing samples to be sorted, otherwise the result will not be sorted.
      * @param samples The samples to insert
      */
     public void insertIntoSortedSamples(@NotNull List<Sample> samples) {
-        for (Sample sample : samples) {
+        for (Sample sample : latestPerTimestamp(samples)) {
             insertIntoSortedSamples(sample);
         }
     }
@@ -280,6 +286,45 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
     public void addChild(@NotNull String name, @NotNull Sample sample) {
         SampleTree child = getOrCreateChild(name);
         child.append(sample);
+    }
+
+    /**
+     * Keep only the last sample for each timestamp, at this node and in all child nodes.
+     * <br>
+     * All samples without a timestamp are considered to have the same timestamp.
+     * The order of the remaining samples is preserved.
+     */
+    public void removeDuplicateSamples() {
+        if (value != null) {
+            value = latestPerTimestamp(value);
+        }
+        for (SampleTree child : children.values()) {
+            child.removeDuplicateSamples();
+        }
+    }
+
+    /**
+     * Select the last sample for each timestamp.
+     * @param samples The samples to filter
+     * @return The remaining samples in their original order, or the original list, if there are no duplicates
+     */
+    private static @NotNull List<Sample> latestPerTimestamp(@NotNull List<Sample> samples) {
+        if (samples.size() < 2) {
+            return samples;
+        }
+        Set<Instant> timestamps = new HashSet<>();
+        List<Sample> result = new ArrayList<>(samples.size());
+        for (int i = samples.size() - 1; i >= 0; i--) {
+            Sample sample = samples.get(i);
+            if (timestamps.add(sample.timestamp())) {
+                result.add(sample);
+            }
+        }
+        if (result.size() == samples.size()) {
+            return samples;
+        }
+        Collections.reverse(result);
+        return result;
     }
 
     // MARK: Accessors

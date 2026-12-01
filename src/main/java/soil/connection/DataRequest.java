@@ -70,6 +70,8 @@ public final class DataRequest {
      */
     public synchronized void finish() {
         timeout.cancel(true);
+        // Samples received later replace earlier ones with the same timestamp
+        tree.removeDuplicateSamples();
         continuation.complete(tree);
     }
 
