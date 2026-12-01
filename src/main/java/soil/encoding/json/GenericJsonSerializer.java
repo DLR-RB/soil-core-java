@@ -37,7 +37,10 @@ class GenericJsonSerializer {
         json.writeInstantProperty(message.end(), keys.END());
         json.writeIntegerProperty(message.id(), keys.ID());
         Instant time = message.time();
-        writeTreeContent(message.tree(), time == null);
+        if (message.type() == MessageType.DATA) {
+            // Data fields are only sent for data messages
+            writeTreeContent(message.tree(), time == null);
+        }
         json.writeInstantProperty(time, keys.TIME());
 
         // End the top-level message
@@ -110,12 +113,18 @@ class GenericJsonSerializer {
         // to distinguish them from doubles and strings
         // All other types can be identified from the JSON representation without an explicit type.
         ValueType type = value.getValueType();
-        switch (type) {
-            case INTEGER, DATA, MAP, LIST:
-                json.writePropertyForValue(keys.VALUE_TYPE());
-                converter.encodeValueType(type, json);
-            default:
-                break;
+        boolean needsType = switch (value) {
+            case Value.IntegerValue ignored -> true;
+            case Value.DataValue ignored -> true;
+            case Value.ListValue ignored -> true;
+            case Value.MapValue ignored -> true;
+            // Non-finite doubles are encoded as text, which requires the type
+            case Value.DoubleValue d -> !Double.isFinite(d.value());
+            default -> false;
+        };
+        if (needsType) {
+            json.writePropertyForValue(keys.VALUE_TYPE());
+            converter.encodeValueType(type, json);
         }
         json.writePropertyForValue(keys.VALUE());
         writePlainValue(value);
@@ -130,7 +139,7 @@ class GenericJsonSerializer {
         switch (value) {
             case Value.NullValue ignored -> json.writeNull();
             case Value.IntegerValue i -> json.writeNumber(i.value());
-            case Value.DoubleValue d -> json.writeNumber(d.value());
+            case Value.DoubleValue d -> writeDouble(d.value());
             case Value.StringValue s -> json.writeString(s.value());
             case Value.DataValue data -> json.writeBinary(data.value());
             case Value.PathValue path -> json.writeStringArray(path.value().getComponents());
@@ -153,6 +162,42 @@ class GenericJsonSerializer {
                 json.writeEndArray();
             }
         }
+    }
+
+    private void writeDouble(double value) {
+        if (Double.isNaN(value)) {
+            json.writeString("nan");
+        } else if (value == Double.POSITIVE_INFINITY) {
+            json.writeString("inf");
+        } else if (value == Double.NEGATIVE_INFINITY) {
+            json.writeString("-inf");
+        } else {
+            json.writeNumber(value);
+        }
+    }
+
+    // MARK: Value encoding
+
+    /**
+     * Encode a value with its type, as a JSON array of type and value.
+     * @param value The value to encode
+     * @return The encoded value
+     */
+    public byte[] serializeTaggedValue(@NotNull Value value) {
+        json.writeStartArray();
+        writeValueWithTypeInArray(value);
+        json.writeEndArray();
+        return json.getBytes();
+    }
+
+    /**
+     * Encode only the content of a value.
+     * @param value The value to encode
+     * @return The encoded value content
+     */
+    public byte[] serializeValueContent(@NotNull Value value) {
+        writePlainValue(value);
+        return json.getBytes();
     }
 
     private void writeSamples(List<Sample> samples) {

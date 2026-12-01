@@ -50,7 +50,8 @@ class JsonEncodingTest {
         assertEquals(expected.path(), actual.path());
         assertTreesAlmostEqual(expected.tree(), actual.tree(), tolerance);
 
-        // Compare end
+        // Compare time and end
+        assertInstantsAlmostEqual(expected.time(), actual.time(), tolerance);
         assertInstantsAlmostEqual(expected.end(), actual.end(), tolerance);
 
         // Compare count and depth
@@ -351,7 +352,7 @@ class JsonEncodingTest {
     @Test
     void testDecodeInvalidDataThrowsIOException() {
         byte[] invalid = "invalid".getBytes();
-        assertThrows(IllegalStateException.class, () -> jsonEncoding.decode(invalid));
+        assertThrows(DecodingException.class, () -> jsonEncoding.decode(invalid));
     }
 
     @Test
@@ -363,7 +364,7 @@ class JsonEncodingTest {
     void testEncodeChildren() throws IOException {
         SampleTree childTree = new SampleTree(Value.of(3.14), Instant.now());
         Message original = new Message(
-                MessageType.REQUEST,
+                MessageType.DATA,
                 Path.of("some"),
                 new SampleTree(
                     List.of(new Sample(Value.of(123), Instant.now())),
@@ -385,7 +386,7 @@ class JsonEncodingTest {
     void testEncodeChildPathWithSpecialCharacters() throws IOException {
         SampleTree childTree = new SampleTree(Value.of(3.14), Instant.now());
         Message original = new Message(
-                MessageType.REQUEST,
+                MessageType.DATA,
                 Path.of("some"),
                 new SampleTree(
                     List.of(new Sample(Value.of(123), Instant.now())),
@@ -406,7 +407,7 @@ class JsonEncodingTest {
     @Test
     void testEncodeEmptyChild() throws IOException {
         Message original = new Message(
-                MessageType.REQUEST,
+                MessageType.DATA,
                 Path.of("some"),
                 new SampleTree(
                     List.of(new Sample(Value.of(123), Instant.now())),
@@ -503,9 +504,6 @@ class JsonEncodingTest {
         assertMessagesAlmostEqual(original, decodedOriginal);
     }
 
-    void testDecodeInteger() throws IOException {
-
-    }
 
     @Test
     void testJsonCharactersInStrings() throws IOException {

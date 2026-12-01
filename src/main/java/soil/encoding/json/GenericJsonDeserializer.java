@@ -1,16 +1,15 @@
 package soil.encoding.json;
 
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-import soil.messaging.Message;
-import soil.messaging.MessageType;
-
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import soil.data.Path;
 import soil.data.Sample;
@@ -18,317 +17,356 @@ import soil.data.SampleTree;
 import soil.data.Timestamp;
 import soil.data.Value;
 import soil.data.ValueType;
+import soil.encoding.DecodingException;
+import soil.messaging.Message;
+import soil.messaging.MessageType;
 
-
-class GenericJsonDeserializer {
-
-    private final JsonDecoder json;
-
-    private final JsonDecoder valueDecoder;
+/**
+ * Decodes messages and values from JSON, according to the rules of the JSON encoding specification.
+ * The field names and type representations are provided by a {@link JsonKeyConverter}.
+ */
+final class GenericJsonDeserializer {
 
     private final @NotNull JsonKeyConverter converter;
 
     private final @NotNull Map<String, JsonKey> keys;
 
-    GenericJsonDeserializer(byte @NotNull [] data, @NotNull JsonKeyConverter converter) {
-        // Set th json reference for the other functions
-        json = new JsonDecoder(data);
+    GenericJsonDeserializer(@NotNull JsonKeyConverter converter) {
         this.converter = converter;
         this.keys = converter.keys().map();
-        this.valueDecoder = new JsonDecoder();
     }
 
-    public Message deserialize() throws IllegalStateException {
+    // MARK: Messages
+
+    /**
+     * Decode a message.
+     * @param data The JSON data
+     * @return The decoded message
+     * @throws DecodingException if the data is not a valid message
+     */
+    @NotNull Message deserialize(byte @NotNull [] data) throws DecodingException {
+        JsonNode root = JsonParser.parse(data);
+        if (!(root instanceof JsonNode.JsonObject object)) {
+            throw new DecodingException("Message must be a JSON object, found " + root.typeName());
+        }
+
         MessageType messageType = MessageType.DATA;
         Path path = new Path();
-        ValueType valueType = null;
-        RawJsonValue rawValue = null;
-        Instant time = null;
-        List<Sample> samples = new ArrayList<>();
         Long count = null;
         Long depth = null;
         Instant end = null;
         Long id = null;
-        Map<String, SampleTree> children = Map.of();
 
-        json.beginObject();
-        while (json.hasNextField()) {
-            String fieldName = json.nextFieldName();
-            JsonKey key = keys.get(fieldName);
-            // Note: if fields are present multiple times, then the last value wins
+        for (Map.Entry<String, JsonNode> field : object.fields().entrySet()) {
+            JsonKey key = keys.get(field.getKey());
+            if (key == null) {
+                continue; // Unknown fields are ignored
+            }
+            JsonNode node = field.getValue();
             switch (key) {
-                case JsonKey.MESSAGE_TYPE -> messageType = converter.decodeMessageType(json);
-                case JsonKey.PATH -> path = readPath(json);
-                case JsonKey.VALUE -> rawValue = json.readRawValue();
-                case JsonKey.VALUE_TYPE -> valueType = readValueType();
-                case JsonKey.TIME -> time = readInstant();
-                case JsonKey.SAMPLES -> readSamples(samples);
-                case JsonKey.COUNT -> count = readNonNegativeInteger();
-                case JsonKey.DEPTH -> depth = readNonNegativeInteger();
-                case JsonKey.END -> end = readInstant();
-                case JsonKey.ID -> id = readNonNegativeInteger();
-                case JsonKey.CHILDREN -> children = readChildren();
-                // Ignore unknown fields
-                default -> json.skipValue();
+                case MESSAGE_TYPE -> messageType = converter.decodeMessageType(node);
+                case PATH -> path = readPath(node);
+                case COUNT -> count = readNonNegativeInteger(node, "count");
+                case DEPTH -> depth = readNonNegativeInteger(node, "depth");
+                case END -> end = readInstant(node, "end");
+                case ID -> id = readInteger(node, "id");
+                default -> { } // Data fields and time are handled below
             }
         }
 
-        // Convert value based on value type, and ensure that it matches the provided type
-        Value value = decodeValueWithType(rawValue, valueType);
-        if (value != null) {
-            samples.add(new Sample(value, time));
+        Instant time = readInstant(object.fields().get(keyName(JsonKey.TIME)), "time");
+        SampleTree tree = SampleTree.empty();
+        if (messageType == MessageType.DATA) {
+            NodeContent content = readNode(object);
+            tree = content.tree;
+            if (content.hasValue) {
+                // The time belongs to the value
+                time = null;
+            }
         }
-
-        return new Message(
-                messageType,
-                path,
-                new SampleTree(samples, children),
-                (value == null) ? time : null,
-                count,
-                depth,
-                end,
-                id);
+        return new Message(messageType, path, tree, time, count, depth, end, id);
     }
 
-    private Map<String, SampleTree> readChildren() throws IllegalStateException {
-        Map<String, SampleTree> children = new HashMap<>();
+    private record NodeContent(SampleTree tree, boolean hasValue) { }
 
-        json.beginObject();
-        while (json.hasNextField()) {
-            String name = json.nextFieldName();
-            SampleTree tree = readTree();
-            children.put(name, tree);
-        }
-        if (children.isEmpty()) {
-            return Map.of();
-        }
-        return children;
-    }
-
-    private SampleTree readTree() throws IllegalStateException {
-        @Nullable ValueType valueType = null;
-        @Nullable RawJsonValue rawValue = null;
-        @Nullable Instant time = null;
+    /**
+     * Read the data fields of a node (top level or child).
+     */
+    private NodeContent readNode(JsonNode.JsonObject object) {
+        Map<String, JsonNode> fields = object.fields();
         List<Sample> samples = new ArrayList<>();
-        Map<String, SampleTree> children = Map.of();
 
-        json.beginObject();
-        while (json.hasNextField()) {
-            String fieldName = json.nextFieldName();
-            JsonKey key = keys.get(fieldName);
-            // Note: if fields are present multiple times, then the last value wins
-            switch (key) {
-                case JsonKey.VALUE -> rawValue = json.readRawValue();
-                case JsonKey.VALUE_TYPE -> valueType = readValueType();
-                case JsonKey.TIME -> time = readInstant();
-                case JsonKey.SAMPLES -> readSamples(samples);
-                case JsonKey.CHILDREN -> children = readChildren();
-                // Ignore unknown fields
-                default -> json.skipValue();
+        Sample sample = readSample(fields);
+        if (sample != null) {
+            samples.add(sample);
+        }
+
+        JsonNode samplesNode = fields.get(keyName(JsonKey.SAMPLES));
+        if (samplesNode != null && !(samplesNode instanceof JsonNode.JsonNull)) {
+            if (!(samplesNode instanceof JsonNode.JsonArray(List<JsonNode> elements))) {
+                throw new DecodingException("Samples must be an array, found " + samplesNode.typeName());
+            }
+            for (JsonNode element : elements) {
+                if (!(element instanceof JsonNode.JsonObject sampleObject)) {
+                    throw new DecodingException("Samples must be objects, found " + element.typeName());
+                }
+                Sample s = readSample(sampleObject.fields());
+                if (s != null) {
+                    samples.add(s);
+                }
             }
         }
-        // Convert value based on value type, and ensure that it matches the provided type
-        Value value = decodeValueWithType(rawValue, valueType);
-        if (value != null) {
-            samples.add(new Sample(value, time));
+
+        Map<String, SampleTree> children = Map.of();
+        JsonNode childrenNode = fields.get(keyName(JsonKey.CHILDREN));
+        if (childrenNode != null && !(childrenNode instanceof JsonNode.JsonNull)) {
+            if (!(childrenNode instanceof JsonNode.JsonObject(Map<String, JsonNode> childFields))) {
+                throw new DecodingException("Children must be an object, found " + childrenNode.typeName());
+            }
+            if (!childFields.isEmpty()) {
+                children = new HashMap<>();
+                for (Map.Entry<String, JsonNode> child : childFields.entrySet()) {
+                    if (!(child.getValue() instanceof JsonNode.JsonObject childObject)) {
+                        throw new DecodingException("Child '" + child.getKey() + "' must be an object");
+                    }
+                    children.put(child.getKey(), readNode(childObject).tree);
+                }
+            }
         }
-        return new SampleTree(samples, children);
+        return new NodeContent(new SampleTree(samples, children), sample != null);
     }
 
-    private Path readPath(JsonDecoder decoder) throws IllegalStateException {
-        if (decoder.isNull()) {
-            return new Path();
-        }
-        decoder.beginArray();
+    /**
+     * Read a sample from the value, type and time fields of an object.
+     * @return The sample, or null, if neither a value nor the type null is present
+     */
+    private @Nullable Sample readSample(Map<String, JsonNode> fields) {
+        JsonNode valueNode = fields.get(keyName(JsonKey.VALUE));
+        JsonNode typeNode = fields.get(keyName(JsonKey.VALUE_TYPE));
+        ValueType type = typeNode == null ? null : converter.decodeValueType(typeNode);
 
-        List<String> components = new ArrayList<>();
-        while (decoder.hasNextArrayElement()) {
-            String component = decoder.readString();
-            components.add(component);
+        Value value;
+        if (valueNode == null) {
+            if (type == null) {
+                return null; // No sample at this node
+            }
+            if (type != ValueType.NULL) {
+                throw new DecodingException("Missing value for type " + type);
+            }
+            value = Value.nullValue();
+        } else if (type == null) {
+            value = decodeUntypedValue(valueNode);
+        } else {
+            value = decodeValue(valueNode, type);
+        }
+        Instant time = readInstant(fields.get(keyName(JsonKey.TIME)), "time");
+        return new Sample(value, time);
+    }
+
+    // MARK: Values
+
+    /**
+     * Decode a tagged value, i.e. a JSON array with the type and the value.
+     * @param data The JSON data
+     * @return The decoded value
+     */
+    @NotNull Value deserializeTaggedValue(byte @NotNull [] data) throws DecodingException {
+        JsonNode root = JsonParser.parse(data);
+        if (!(root instanceof JsonNode.JsonArray(List<JsonNode> elements)) || elements.size() != 2) {
+            throw new DecodingException("Tagged value must be an array with two elements");
+        }
+        ValueType type = converter.decodeValueType(elements.get(0));
+        return decodeValue(elements.get(1), type);
+    }
+
+    /**
+     * Decode the content of a value with a known type.
+     * @param data The JSON data
+     * @param type The type of the value
+     * @return The decoded value
+     */
+    @NotNull Value deserializeValueContent(byte @NotNull [] data, @NotNull ValueType type) throws DecodingException {
+        return decodeValue(JsonParser.parse(data), type);
+    }
+
+    private @NotNull Value decodeUntypedValue(@NotNull JsonNode node) throws DecodingException {
+        return switch (node) {
+            case JsonNode.JsonNull ignored -> Value.nullValue();
+            case JsonNode.JsonBoolean(boolean b) -> Value.of(b ? 1 : 0);
+            case JsonNode.JsonNumber number -> Value.of(JsonNumbers.toDouble(number));
+            case JsonNode.JsonString(String s) -> Value.of(s);
+            case JsonNode.JsonArray array -> Value.of(readPathComponents(array));
+            case JsonNode.JsonObject ignored -> throw new DecodingException("Objects are not valid values");
+        };
+    }
+
+    private @NotNull Value decodeValue(@NotNull JsonNode node, @NotNull ValueType type) throws DecodingException {
+        return switch (type) {
+            case NULL -> {
+                if (node instanceof JsonNode.JsonNull) {
+                    yield Value.nullValue();
+                }
+                throw mismatch(node, type);
+            }
+            case INTEGER -> switch (node) {
+                case JsonNode.JsonNumber number -> Value.of(JsonNumbers.toLong(number));
+                case JsonNode.JsonBoolean(boolean b) -> Value.of(b ? 1 : 0);
+                default -> throw mismatch(node, type);
+            };
+            case DOUBLE -> switch (node) {
+                case JsonNode.JsonNumber number -> Value.of(JsonNumbers.toDouble(number));
+                case JsonNode.JsonString(String s) -> Value.of(decodeNonFiniteDouble(s));
+                default -> throw mismatch(node, type);
+            };
+            case STRING -> {
+                if (node instanceof JsonNode.JsonString(String s)) {
+                    yield Value.of(s);
+                }
+                throw mismatch(node, type);
+            }
+            case DATA -> {
+                if (node instanceof JsonNode.JsonString(String s)) {
+                    yield Value.of(decodeBase64(s));
+                }
+                throw mismatch(node, type);
+            }
+            case PATH -> Value.of(readPath(node));
+            case LIST -> Value.of(decodeList(node));
+            case MAP -> Value.of(decodeMap(node));
+        };
+    }
+
+    private static double decodeNonFiniteDouble(String s) throws DecodingException {
+        return switch (s) {
+            case "nan" -> Double.NaN;
+            case "inf" -> Double.POSITIVE_INFINITY;
+            case "-inf" -> Double.NEGATIVE_INFINITY;
+            default -> throw new DecodingException("Invalid text for double: '" + s + "'");
+        };
+    }
+
+    private static byte[] decodeBase64(String s) throws DecodingException {
+        // The standard decoder rejects whitespace and the URL-safe alphabet, but not missing padding
+        if (s.length() % 4 != 0) {
+            throw new DecodingException("Base64 data must be padded");
+        }
+        try {
+            return Base64.getDecoder().decode(s);
+        } catch (IllegalArgumentException e) {
+            throw new DecodingException("Invalid base64 data", e);
+        }
+    }
+
+    private List<Value> decodeList(JsonNode node) throws DecodingException {
+        if (!(node instanceof JsonNode.JsonArray(List<JsonNode> elements))) {
+            throw mismatch(node, ValueType.LIST);
+        }
+        if (elements.size() % 2 != 0) {
+            throw new DecodingException("List must contain pairs of type and value");
+        }
+        List<Value> result = new ArrayList<>(elements.size() / 2);
+        for (int i = 0; i < elements.size(); i += 2) {
+            ValueType type = converter.decodeValueType(elements.get(i));
+            result.add(decodeValue(elements.get(i + 1), type));
+        }
+        return result;
+    }
+
+    private Map<String, Value> decodeMap(JsonNode node) throws DecodingException {
+        if (!(node instanceof JsonNode.JsonArray(List<JsonNode> elements))) {
+            throw mismatch(node, ValueType.MAP);
+        }
+        if (elements.size() % 3 != 0) {
+            throw new DecodingException("Map must contain triplets of key, type and value");
+        }
+        Map<String, Value> result = new LinkedHashMap<>();
+        for (int i = 0; i < elements.size(); i += 3) {
+            if (!(elements.get(i) instanceof JsonNode.JsonString(String key))) {
+                throw new DecodingException("Map keys must be strings");
+            }
+            ValueType type = converter.decodeValueType(elements.get(i + 1));
+            // The last entry for a key is used
+            result.put(key, decodeValue(elements.get(i + 2), type));
+        }
+        return result;
+    }
+
+    private static DecodingException mismatch(JsonNode node, ValueType type) {
+        return new DecodingException("Invalid JSON " + node.typeName() + " for value type " + type);
+    }
+
+    // MARK: Fields
+
+    private String keyName(JsonKey key) {
+        JsonKeys k = converter.keys();
+        return switch (key) {
+            case MESSAGE_TYPE -> k.MESSAGE_TYPE();
+            case PATH -> k.PATH();
+            case VALUE -> k.VALUE();
+            case VALUE_TYPE -> k.VALUE_TYPE();
+            case TIME -> k.TIME();
+            case SAMPLES -> k.SAMPLES();
+            case COUNT -> k.COUNT();
+            case DEPTH -> k.DEPTH();
+            case END -> k.END();
+            case ID -> k.ID();
+            case CHILDREN -> k.CHILDREN();
+        };
+    }
+
+    private static Path readPath(JsonNode node) throws DecodingException {
+        return switch (node) {
+            case JsonNode.JsonNull ignored -> new Path();
+            case JsonNode.JsonString(String s) -> Path.of(s);
+            case JsonNode.JsonArray array -> readPathComponents(array);
+            default -> throw new DecodingException("Path must be an array of strings, found " + node.typeName());
+        };
+    }
+
+    private static Path readPathComponents(JsonNode.JsonArray array) throws DecodingException {
+        List<String> components = new ArrayList<>(array.elements().size());
+        for (JsonNode element : array.elements()) {
+            if (!(element instanceof JsonNode.JsonString(String s))) {
+                throw new DecodingException("Path components must be strings, found " + element.typeName());
+            }
+            components.add(s);
         }
         return new Path(components);
     }
 
-    private @NotNull Value readValueWithoutType(JsonDecoder decoder) throws IllegalStateException {
-        if (decoder.isNull()) {
-            return new Value.NullValue();
-        }
-        if (decoder.isString()) {
-            String value = decoder.readString();
-            return new Value.StringValue(value); // Might be converted to data
-        }
-        if (decoder.isArrayStart()) {
-            Path path = readPath(decoder);
-            return new Value.PathValue(path);
-        }
-        if (decoder.isObjectStart()) {
-            throw new IllegalStateException("Found object for field 'value'");
-        }
-        double value = decoder.readDouble();
-        return new Value.DoubleValue(value); // Might be converted to integer
-    }
-
-    private @Nullable Value decodeValueWithType(@Nullable RawJsonValue rawValue, @Nullable ValueType type) throws IllegalStateException {
-        if (type == null) {
-            if (rawValue == null) {
-                return null;
-            }
-            // No type specified, so use the (potentially null) value
-            valueDecoder.load(rawValue);
-            return readValueWithoutType(valueDecoder);
-        }
-        if (rawValue == null) {
-            if (type == ValueType.NULL) {
-                return Value.nullValue();
-            }
-            throw new IllegalStateException("No value for specified type " + type);
-        }
-
-        valueDecoder.load(rawValue);
-        return decodeValueWithType(valueDecoder, type);
-    }
-
-    private @NotNull Value decodeValueWithType(@NotNull JsonDecoder decoder, @NotNull ValueType type) throws IllegalStateException {
-        return switch (type) {
-            case NULL: {
-                if (decoder.isNull()) {
-                    yield new Value.NullValue();
-                }
-                throw new IllegalStateException("Found 'valueType' = NULL" + ", but 'value' is not null");
-            }
-            case INTEGER: {
-                long value = decoder.readLong();
-                yield new Value.IntegerValue(value);
-            }
-
-            case DOUBLE: {
-                double value = decoder.readDouble();
-                yield new Value.DoubleValue(value);
-            }
-
-            case STRING: {
-                String value = decoder.readString();
-                yield new Value.StringValue(value);
-            }
-
-            case DATA: {
-                String value = decoder.readString();
-                try {
-                    byte[] data = Base64.getDecoder().decode(value);
-                    yield new Value.DataValue(data);
-                } catch (IllegalArgumentException e) {
-                    throw new IllegalStateException("Found 'valueType' = DATA, but 'value' is not base64: " + value);
-                }
-            }
-
-            case PATH: {
-                Path value = readPath(decoder);
-                yield new Value.PathValue(value);
-            }
-
-            case LIST: {
-                List<Value> value = decodeList(decoder);
-                yield new Value.ListValue(value);
-            }
-
-            case MAP: {
-                Map<String, Value> value = decodeMap(decoder);
-                yield new Value.MapValue(value);
-            }
-        };
-    }
-
-    private List<Value> decodeList(JsonDecoder decoder) {
-        decoder.beginArray();
-        List<Value> result = new ArrayList<>();
-        while (decoder.hasNextArrayElement()) {
-            ValueType valueType = converter.decodeValueType(decoder);
-            if (!decoder.hasNextArrayElement()) {
-                throw new IllegalStateException("Found 'valueType' = LIST, but no value to decode after type");
-            }
-            Value value = decodeValueWithType(decoder, valueType);
-            result.add(value);
-        }
-        return result;
-    }
-
-    private Map<String, Value> decodeMap(JsonDecoder decoder) {
-        decoder.beginArray();
-        Map<String, Value> result = new HashMap<>();
-        while (decoder.hasNextArrayElement()) {
-            String key = decoder.readString();
-            if (!decoder.hasNextArrayElement()) {
-                throw new IllegalStateException("Found 'valueType' = MAP, but no type to decode after key");
-            }
-            ValueType valueType = converter.decodeValueType(decoder);
-            if (!decoder.hasNextArrayElement()) {
-                throw new IllegalStateException("Found 'valueType' = LIST, but no value to decode after type");
-            }
-            Value value = decodeValueWithType(decoder, valueType);
-            result.put(key, value);
-        }
-        return result;
-    }
-
-    private ValueType readValueType() {
-        return converter.decodeValueType(json);
-    }
-
-    private Instant readInstant() throws IllegalStateException {
-        if (json.isNull()) {
+    private static @Nullable Instant readInstant(@Nullable JsonNode node, String name) throws DecodingException {
+        if (node == null || node instanceof JsonNode.JsonNull) {
             return null;
         }
-        double rawTimestamp = json.readDouble();
-        return Timestamp.fromUnix(rawTimestamp);
+        if (!(node instanceof JsonNode.JsonNumber number)) {
+            throw new DecodingException("Field '" + name + "' must be a number, found " + node.typeName());
+        }
+        double seconds = JsonNumbers.toDouble(number);
+        if (!Double.isFinite(seconds)) {
+            throw new DecodingException("Field '" + name + "' must be a finite timestamp");
+        }
+        try {
+            return Timestamp.fromUnix(seconds);
+        } catch (java.time.DateTimeException e) {
+            throw new DecodingException("Timestamp out of range: " + number.text(), e);
+        }
     }
 
-    private Long readNonNegativeInteger() throws IllegalStateException {
-        if (json.isNull()) {
+    private static @Nullable Long readInteger(@NotNull JsonNode node, String name) throws DecodingException {
+        if (node instanceof JsonNode.JsonNull) {
             return null;
         }
-        long value = json.readLong();
-        if (value < 0) {
+        if (!(node instanceof JsonNode.JsonNumber number)) {
+            throw new DecodingException("Field '" + name + "' must be a number, found " + node.typeName());
+        }
+        return JsonNumbers.toLong(number);
+    }
+
+    private static @Nullable Long readNonNegativeInteger(@NotNull JsonNode node, String name) throws DecodingException {
+        Long value = readInteger(node, name);
+        if (value != null && value < 0) {
             return 0L;
         }
         return value;
-    }
-
-    private void readSamples(List<Sample> samples) throws IllegalStateException {
-        json.beginArray();
-        while (json.hasNextArrayElement()) {
-            Sample sample = readSample();
-            samples.add(sample);
-        }
-    }
-
-    private Sample readSample() throws IllegalStateException {
-        json.beginObject();
-        ValueType valueType = null;
-        RawJsonValue rawValue = null;
-        Instant time = null;
-
-        while (json.hasNextField()) {
-            String fieldName = json.nextFieldName();
-            JsonKey key = keys.get(fieldName);
-            // Note: if fields are present multiple times, then the last value wins
-            switch (key) {
-                case JsonKey.VALUE -> rawValue = json.readRawValue();
-                case JsonKey.VALUE_TYPE -> valueType = readValueType();
-                case JsonKey.TIME -> time = readInstant();
-                // Ignore unknown fields
-                default -> json.skipValue();
-            }
-        }
-
-        // Convert value based on value type, and ensure that it matches the provided type
-        Value value = decodeValueWithType(rawValue, valueType);
-
-        if (value == null) {
-            throw new IllegalStateException("Missing 'value' for element in 'samples'");
-        }
-        if (time == null) {
-            throw new IllegalStateException("Missing 'time' for element in 'samples'");
-        }
-        return new Sample(value, time);
     }
 }

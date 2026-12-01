@@ -2,9 +2,12 @@ package soil.encoding.json;
 
 import org.jetbrains.annotations.NotNull;
 import soil.data.ValueType;
+import soil.encoding.DecodingException;
 import soil.messaging.MessageType;
 
-
+/**
+ * Defines the field names and the representation of message and value types of a JSON variant.
+ */
 interface JsonKeyConverter {
 
     /**
@@ -13,25 +16,33 @@ interface JsonKeyConverter {
      */
     JsonKeys keys();
 
+    /**
+     * Write a message type
+     * @param type The type to write
+     * @param encoder The encoder to write to
+     */
     void encodeMessageType(MessageType type, JsonEncoder encoder);
 
     /**
-     * Decode a message type from the decoders current position.
-     * Assumes that a type is present in the representation of the converter
-     * @param decoder The decoder to use to get the message type
+     * Decode a message type.
+     * @param node The JSON value of the message type field
      * @return The decoded message type
-     * @throws IllegalArgumentException An error, if the raw type is not known, or if the JSON is invalid
+     * @throws DecodingException if the type is not known, or not represented correctly
      */
-    @NotNull MessageType decodeMessageType(JsonDecoder decoder) throws IllegalArgumentException;
+    @NotNull MessageType decodeMessageType(@NotNull JsonNode node) throws DecodingException;
 
+    /**
+     * Write a value type
+     * @param type The type to write
+     * @param encoder The encoder to write to
+     */
     void encodeValueType(ValueType type, JsonEncoder encoder);
 
     /**
-     * Decode a value type from the decoders current position.
-     * Assumes that a value is present in the representation of the converter
-     * @param decoder The decoder to use to get the value type
+     * Decode a value type.
+     * @param node The JSON value of the value type
      * @return The decoded value type
-     * @throws IllegalArgumentException An error, if the raw value is not known, or if the JSON is invalid
+     * @throws DecodingException if the type is not known, or not represented correctly
      */
-    @NotNull ValueType decodeValueType(JsonDecoder decoder) throws IllegalArgumentException;
+    @NotNull ValueType decodeValueType(@NotNull JsonNode node) throws DecodingException;
 }

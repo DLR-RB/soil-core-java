@@ -1,6 +1,7 @@
 package soil.encoding.json;
 
 import org.jetbrains.annotations.NotNull;
+import soil.encoding.DecodingException;
 import soil.data.ValueType;
 import soil.messaging.MessageType;
 
@@ -35,13 +36,17 @@ class StandardJsonKeyConverter implements JsonKeyConverter {
         encoder.writeString(converted);
     }
 
-    public @NotNull ValueType decodeValueType(JsonDecoder decoder) throws IllegalArgumentException {
-        String rawType = decoder.readString();
+    public @NotNull ValueType decodeValueType(@NotNull JsonNode node) throws DecodingException {
+        if (!(node instanceof JsonNode.JsonString(String rawType))) {
+            throw new DecodingException("Value type must be a string, found " + node.typeName());
+        }
         return decodeValueType(rawType);
     }
 
-    public @NotNull MessageType decodeMessageType(JsonDecoder decoder) throws IllegalArgumentException {
-        String rawType = decoder.readString();
+    public @NotNull MessageType decodeMessageType(@NotNull JsonNode node) throws DecodingException {
+        if (!(node instanceof JsonNode.JsonString(String rawType))) {
+            throw new DecodingException("Message type must be a string, found " + node.typeName());
+        }
         return decodeMessageType(rawType);
     }
 
@@ -53,7 +58,6 @@ class StandardJsonKeyConverter implements JsonKeyConverter {
             case SUBSCRIPTION_DELETION -> "clear";
             case SUBSCRIPTION_EXCLUSION -> "exclude";
             case SUBSCRIPTION_INCLUSION -> "include";
-            default -> throw new IllegalArgumentException("Unknown message type: " + type);
         };
     }
 
@@ -80,7 +84,7 @@ class StandardJsonKeyConverter implements JsonKeyConverter {
             case "path" -> ValueType.PATH;
             case "list" -> ValueType.LIST;
             case "map" -> ValueType.MAP;
-            default -> throw new IllegalArgumentException("Unknown message type: '" + rawType + "'");
+            default -> throw new DecodingException("Unknown value type: '" + rawType + "'");
         };
     }
 
@@ -92,7 +96,7 @@ class StandardJsonKeyConverter implements JsonKeyConverter {
             case "include" -> MessageType.SUBSCRIPTION_INCLUSION;
             case "exclude" -> MessageType.SUBSCRIPTION_EXCLUSION;
             case "clear" -> MessageType.SUBSCRIPTION_DELETION;
-            default -> throw new IllegalArgumentException("Unknown message type: " + rawType);
+            default -> throw new DecodingException("Unknown message type: '" + rawType + "'");
         };
     }
 }

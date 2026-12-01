@@ -49,7 +49,8 @@ class CompactJsonTest {
         assertEquals(expected.path(), actual.path());
         assertTreesAlmostEqual(expected.tree(), actual.tree(), tolerance);
 
-        // Compare end
+        // Compare time and end
+        assertInstantsAlmostEqual(expected.time(), actual.time(), tolerance);
         assertInstantsAlmostEqual(expected.end(), actual.end(), tolerance);
 
         // Compare count and depth
@@ -350,7 +351,7 @@ class CompactJsonTest {
     @Test
     void testDecodeInvalidDataThrowsIOException() {
         byte[] invalid = "invalid".getBytes();
-        assertThrows(IllegalStateException.class, () -> jsonEncoding.decode(invalid));
+        assertThrows(DecodingException.class, () -> jsonEncoding.decode(invalid));
     }
 
     @Test
@@ -362,7 +363,7 @@ class CompactJsonTest {
     void testEncodeChildren() throws IOException {
         SampleTree childTree = new SampleTree(Value.of(3.14), Instant.now());
         Message original = new Message(
-                MessageType.REQUEST,
+                MessageType.DATA,
                 Path.of("some"),
                 new SampleTree(
                         List.of(new Sample(Value.of(123), Instant.now())),
@@ -384,7 +385,7 @@ class CompactJsonTest {
     void testEncodeChildPathWithSpecialCharacters() throws IOException {
         SampleTree childTree = new SampleTree(Value.of(3.14), Instant.now());
         Message original = new Message(
-                MessageType.REQUEST,
+                MessageType.DATA,
                 Path.of("some"),
                 new SampleTree(
                         List.of(new Sample(Value.of(123), Instant.now())),
@@ -405,7 +406,7 @@ class CompactJsonTest {
     @Test
     void testEncodeEmptyChild() throws IOException {
         Message original = new Message(
-                MessageType.REQUEST,
+                MessageType.DATA,
                 Path.of("some"),
                 new SampleTree(
                         List.of(new Sample(Value.of(123), Instant.now())),
@@ -502,9 +503,6 @@ class CompactJsonTest {
         assertMessagesAlmostEqual(original, decodedOriginal);
     }
 
-    void testDecodeInteger() throws IOException {
-
-    }
 
     @Test
     void testJsonCharactersInStrings() throws IOException {

@@ -1,6 +1,7 @@
 package soil.encoding.json;
 
 import org.jetbrains.annotations.NotNull;
+import soil.encoding.DecodingException;
 import soil.data.ValueType;
 import soil.messaging.MessageType;
 
@@ -33,15 +34,8 @@ class CompactJsonKeyConverter implements JsonKeyConverter {
     }
 
     @Override
-    public @NotNull MessageType decodeMessageType(JsonDecoder decoder) throws IllegalArgumentException {
-        long rawLong = decoder.readLong();
-        int rawType;
-        try {
-            rawType = Math.toIntExact(rawLong);
-        } catch  (ArithmeticException e) {
-            throw new IllegalArgumentException("Unknown message type: " + rawLong);
-        }
-        return decodeMessageType(rawType);
+    public @NotNull MessageType decodeMessageType(@NotNull JsonNode node) throws DecodingException {
+        return decodeMessageType(readTypeCode(node, "Message"));
     }
 
     @Override
@@ -51,15 +45,15 @@ class CompactJsonKeyConverter implements JsonKeyConverter {
     }
 
     @Override
-    public @NotNull ValueType decodeValueType(JsonDecoder decoder) throws IllegalArgumentException {
-        long  rawLong = decoder.readLong();
-        int rawType;
-        try {
-            rawType = Math.toIntExact(rawLong);
-        } catch (ArithmeticException e) {
-            throw new IllegalArgumentException("Unknown value type: " + rawLong);
+    public @NotNull ValueType decodeValueType(@NotNull JsonNode node) throws DecodingException {
+        return decodeValueType(readTypeCode(node, "Value"));
+    }
+
+    private static long readTypeCode(@NotNull JsonNode node, String kind) throws DecodingException {
+        if (!(node instanceof JsonNode.JsonNumber number)) {
+            throw new DecodingException(kind + " type must be an integer, found " + node.typeName());
         }
-        return decodeValueType(rawType);
+        return JsonNumbers.toLong(number);
     }
 
     private static int encodeMessageType(MessageType type) {
@@ -73,15 +67,18 @@ class CompactJsonKeyConverter implements JsonKeyConverter {
         };
     }
 
-    private static @NotNull MessageType decodeMessageType(int rawType) {
-        return switch (rawType) {
+    private static @NotNull MessageType decodeMessageType(long rawType) {
+        if (rawType < 0 || rawType > 5) {
+            throw new DecodingException("Unknown message type: " + rawType);
+        }
+        return switch ((int) rawType) {
             case 0 -> MessageType.DATA;
             case 1 -> MessageType.REQUEST;
             case 2 -> MessageType.DELETION_REQUEST;
             case 3 -> MessageType.SUBSCRIPTION_INCLUSION;
             case 4 -> MessageType.SUBSCRIPTION_EXCLUSION;
             case 5 -> MessageType.SUBSCRIPTION_DELETION;
-            default -> throw new IllegalArgumentException("Unknown message type: " + rawType);
+            default -> throw new DecodingException("Unknown message type: " + rawType);
         };
     }
 
@@ -98,8 +95,11 @@ class CompactJsonKeyConverter implements JsonKeyConverter {
         };
     }
 
-    private static @NotNull ValueType decodeValueType(int rawType) {
-        return switch (rawType) {
+    private static @NotNull ValueType decodeValueType(long rawType) {
+        if (rawType < 0 || rawType > 7) {
+            throw new DecodingException("Unknown value type: " + rawType);
+        }
+        return switch ((int) rawType) {
             case 0 -> ValueType.NULL;
             case 1 -> ValueType.INTEGER;
             case 2 -> ValueType.DOUBLE;
@@ -108,7 +108,7 @@ class CompactJsonKeyConverter implements JsonKeyConverter {
             case 5 -> ValueType.PATH;
             case 6 -> ValueType.LIST;
             case 7 -> ValueType.MAP;
-            default -> throw new IllegalArgumentException("Unknown value type: '" + rawType + "'");
+            default -> throw new DecodingException("Unknown value type: " + rawType);
         };
     }
 }

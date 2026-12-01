@@ -1,24 +1,27 @@
 package soil.encoding.json;
 
-import soil.encoding.MessageEncoding;
-import soil.messaging.Message;
-
 import org.jetbrains.annotations.NotNull;
 
-/**
- * JSON implementation of the MessageEncoding interface.
- * <br>
- * Converts Message objects to and from JSON, in a compact format.
- * The JSON layout is largely the same as for the "standard" JsonEncoding,
- * but with field names of only one character.
- * Additionally, message and value types are encoded as integers instead of strings.
- */
-public class CompactJsonEncoding implements MessageEncoding {
+import soil.data.Value;
+import soil.data.ValueType;
+import soil.encoding.DecodingException;
+import soil.encoding.MessageEncoding;
+import soil.encoding.ValueEncoding;
+import soil.messaging.Message;
 
-    private final CompactJsonKeyConverter converter;
+/**
+ * The compact JSON encoding of SOIL messages and values (see Docs/Encodings/Compact JSON.md).
+ * <br>
+ * The JSON layout is the same as for the standard {@link JsonEncoding},
+ * but with field names of only one character, and integer codes for message and value types.
+ * Decoding errors are reported as {@link DecodingException}.
+ */
+public class CompactJsonEncoding implements MessageEncoding, ValueEncoding {
+
+    private final @NotNull CompactJsonKeyConverter converter;
 
     /**
-     * Create an object that can perform json encoding.
+     * Create a new encoding instance
      */
     public CompactJsonEncoding() {
         converter = new CompactJsonKeyConverter();
@@ -33,10 +36,32 @@ public class CompactJsonEncoding implements MessageEncoding {
     }
 
     @Override
-    public @NotNull Message decode(byte @NotNull [] data) throws IllegalArgumentException {
+    public @NotNull Message decode(byte @NotNull [] data) throws DecodingException {
         if (data == null) {
-            throw new IllegalArgumentException("No data provided to JSON decoding");
+            throw new DecodingException("No data provided to JSON decoding");
         }
-        return new GenericJsonDeserializer(data, converter).deserialize();
+        return new GenericJsonDeserializer(converter).deserialize(data);
+    }
+
+    // MARK: ValueEncoding
+
+    @Override
+    public byte @NotNull [] encodeValue(@NotNull Value value) {
+        return new GenericJsonSerializer(converter).serializeTaggedValue(value);
+    }
+
+    @Override
+    public @NotNull Value decodeValue(byte @NotNull [] data) throws DecodingException {
+        return new GenericJsonDeserializer(converter).deserializeTaggedValue(data);
+    }
+
+    @Override
+    public byte @NotNull [] encodeValueContent(@NotNull Value value) {
+        return new GenericJsonSerializer(converter).serializeValueContent(value);
+    }
+
+    @Override
+    public @NotNull Value decodeValueContent(byte @NotNull [] data, @NotNull ValueType type) throws DecodingException {
+        return new GenericJsonDeserializer(converter).deserializeValueContent(data, type);
     }
 }

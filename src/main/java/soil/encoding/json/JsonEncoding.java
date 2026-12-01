@@ -1,21 +1,26 @@
 package soil.encoding.json;
 
-import soil.encoding.MessageEncoding;
-import soil.messaging.Message;
-
 import org.jetbrains.annotations.NotNull;
 
+import soil.data.Value;
+import soil.data.ValueType;
+import soil.encoding.DecodingException;
+import soil.encoding.MessageEncoding;
+import soil.encoding.ValueEncoding;
+import soil.messaging.Message;
+
 /**
- * JSON implementation of the MessageEncoding interface.
+ * The JSON encoding of SOIL messages and values (see Docs/Encodings/JSON.md).
  * <br>
- * Converts Message objects to and from JSON.
+ * Converts Message objects and single values to and from JSON.
+ * Decoding errors are reported as {@link DecodingException}.
  */
-public class JsonEncoding implements MessageEncoding {
+public class JsonEncoding implements MessageEncoding, ValueEncoding {
 
     private final @NotNull StandardJsonKeyConverter converter;
 
     /**
-     * Create an object that can perform json encoding.
+     * Create a new encoding instance
      */
     public JsonEncoding() {
         converter = new StandardJsonKeyConverter();
@@ -30,10 +35,32 @@ public class JsonEncoding implements MessageEncoding {
     }
 
     @Override
-    public @NotNull Message decode(byte @NotNull [] data) throws IllegalArgumentException {
+    public @NotNull Message decode(byte @NotNull [] data) throws DecodingException {
         if (data == null) {
-            throw new IllegalArgumentException("No data provided to JSON decoding");
+            throw new DecodingException("No data provided to JSON decoding");
         }
-        return new GenericJsonDeserializer(data, converter).deserialize();
+        return new GenericJsonDeserializer(converter).deserialize(data);
+    }
+
+    // MARK: ValueEncoding
+
+    @Override
+    public byte @NotNull [] encodeValue(@NotNull Value value) {
+        return new GenericJsonSerializer(converter).serializeTaggedValue(value);
+    }
+
+    @Override
+    public @NotNull Value decodeValue(byte @NotNull [] data) throws DecodingException {
+        return new GenericJsonDeserializer(converter).deserializeTaggedValue(data);
+    }
+
+    @Override
+    public byte @NotNull [] encodeValueContent(@NotNull Value value) {
+        return new GenericJsonSerializer(converter).serializeValueContent(value);
+    }
+
+    @Override
+    public @NotNull Value decodeValueContent(byte @NotNull [] data, @NotNull ValueType type) throws DecodingException {
+        return new GenericJsonDeserializer(converter).deserializeValueContent(data, type);
     }
 }

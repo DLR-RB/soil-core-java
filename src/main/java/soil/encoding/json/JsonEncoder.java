@@ -55,7 +55,7 @@ final class JsonEncoder {
             return;
         }
         writePropertyForValue(property);
-        writeNumber(value.intValue());
+        writeNumber(value.longValue());
     }
 
     public void writeInstantProperty(@Nullable Instant time, String property) {
@@ -70,20 +70,7 @@ final class JsonEncoder {
     // MARK: Generic JSON functions
 
     private String quote(String s) {
-        StringBuilder b = new StringBuilder(s.length() + 2);
-        b.append('"');
-        for (char c : s.toCharArray()) {
-            switch (c) {
-                case '"' -> b.append("\\\"");
-                case '\\' -> b.append("\\\\");
-                case '\n' -> b.append("\\n");
-                case '\r' -> b.append("\\r");
-                case '\t' -> b.append("\\t");
-                default -> b.append(c);
-            }
-        }
-        b.append('"');
-        return b.toString();
+        return escapeJsonString(s);
     }
 
     /**
@@ -109,6 +96,7 @@ final class JsonEncoder {
     }
 
     public void writeStartArray() {
+        addSeparatorIfNeeded();
         json.append('[');
         needsSeparator = false;
     }
@@ -131,6 +119,9 @@ final class JsonEncoder {
     }
 
     public void writeNumber(double value) {
+        if (!Double.isFinite(value)) {
+            throw new IllegalArgumentException("Non-finite numbers can't be encoded as JSON numbers: " + value);
+        }
         addSeparatorIfNeeded();
         String s = BigDecimal.valueOf(value).toPlainString();
         json.append(s);
@@ -164,7 +155,7 @@ final class JsonEncoder {
 
     public void writePropertyForValue(String property) {
         addSeparatorIfNeeded();
-        json.append('"').append(property).append('"').append(':');
+        json.append(escapeJsonString(property)).append(':');
         // Separator already set to false
     }
 
@@ -188,7 +179,9 @@ final class JsonEncoder {
                 case '\t': sb.append("\\t"); break;
                 default:
                     if (c < 0x20) {
-                        sb.append(String.format("\\u%04x", (int)c));
+                        sb.append("\\u00");
+                        sb.append(Character.forDigit(c >> 4, 16));
+                        sb.append(Character.forDigit(c & 0xF, 16));
                     } else {
                         sb.append(c);
                     }
