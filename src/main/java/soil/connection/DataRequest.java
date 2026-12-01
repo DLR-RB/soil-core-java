@@ -67,7 +67,7 @@ public final class DataRequest {
      * Complete the request.
      * Cancels the timeout and completes the continuation with the collected tree.
      */
-    public void finish() {
+    public synchronized void finish() {
         timeout.cancel(true);
         continuation.complete(tree);
     }
@@ -93,14 +93,15 @@ public final class DataRequest {
      * @param response The message to process
      * @return true if the message matched and was processed
      */
-    public boolean update(Message response) {
-        if (!matches(response.path())) {
-            System.out.println("Message path does not match request");
-            return false;
-        }
-
+    public synchronized boolean update(Message response) {
+        // All responses with the request id count towards the total number of messages,
+        // even if their content doesn't match the request
         updateExpectedMessageCount(response.count());
         receivedMessages.incrementAndGet();
+
+        if (!matches(response.path())) {
+            return false;
+        }
 
         insert(response.tree(), response.path());
         return true;
@@ -169,7 +170,7 @@ public final class DataRequest {
      * Indicates if the request has received all expected messages
      * @return true, if all messages were received
      * */
-    public boolean hasReceivedAllExpectedMessages() {
-        return expectedMessages != null && receivedMessages.get() == expectedMessages;
+    public synchronized boolean hasReceivedAllExpectedMessages() {
+        return expectedMessages != null && receivedMessages.get() >= expectedMessages;
     }
 }

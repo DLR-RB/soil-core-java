@@ -157,9 +157,19 @@ public class HostedStorage implements MessageReceiver, Receiver {
 
     private void handleRequest(@NotNull Message message) {
         Path path = message.path();
+        Long id = message.id();
         storage.tree(path, message.time(), message.end(), message.depth(), message.count())
-            .thenAccept(tree -> {
-                Long id = message.id();
+            .whenComplete((tree, error) -> {
+                if (error != null) {
+                    if (log != null) {
+                        log.error("Failed to get tree (path " + path + "): " + error);
+                    }
+                    if (id != null) {
+                        // Requests with an id must receive at least one response
+                        sendTree(SampleTree.empty(), path, id, 1L);
+                    }
+                    return;
+                }
                 if (id == null) {
                     // If no request id is given, then we just send the tree without counting the samples
                     sendTree(tree, path, null, null);
@@ -190,12 +200,13 @@ public class HostedStorage implements MessageReceiver, Receiver {
         CompletableFuture.runAsync(() -> {
             try {
                 request.get();
+                send(Message.acknowledge(id, path));
             } catch (Exception e) {
                 if (log != null) {
-                    log.error("Wrapped storage failed to delete at path " + path);
+                    log.error("Wrapped storage failed to delete at path " + path + ": " + e);
                 }
+                // Like for data, failed operations are not acknowledged
             }
-            send(Message.acknowledge(id, path));
         });
     }
 

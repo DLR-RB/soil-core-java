@@ -82,7 +82,8 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver,
      * Create a task that times out after a while.
      */
     private ScheduledFuture<?> startBatchTimeout(long id) {
-        return scheduler.schedule(() -> cancelBatch(id), batchTimeoutMillis, TimeUnit.MILLISECONDS);
+        // Handle the timeout on the actor, to prevent concurrent modifications of the batch
+        return scheduler.schedule(() -> run(() -> cancelBatch(id)), batchTimeoutMillis, TimeUnit.MILLISECONDS);
     }
 
     /**
@@ -112,6 +113,16 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver,
     /**
      * Number of currently active batches
      * @return The number of active batches
+     */
+    @Override
+    public void shutdown() {
+        scheduler.shutdownNow();
+        super.shutdown();
+    }
+
+    /**
+     * The number of batches waiting for more messages
+     * @return The number of incomplete batches
      */
     public int getNumberOfIncompleteBatches() {
         return activeBatches.size();
@@ -146,7 +157,9 @@ public final class RemoteDataCollector extends Actor implements MessageReceiver,
         Long id = message.id();
 
         // No batch id → forward directly
-        if (id == null) {
+        // Also forward messages with an id but without count, if they don't belong to a known batch
+        // (e.g. data with a request for an acknowledgement)
+        if (id == null || (message.count() == null && !activeBatches.containsKey(id))) {
             receiver.accept(message.tree(), message.path());
             return;
         }

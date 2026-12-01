@@ -85,6 +85,15 @@ public class RemoteStorage implements MessageReceiver, Storage, Distributor {
         return connection;
     }
 
+    /**
+     * Check if a request with the given id is waiting for responses
+     * @param id The id of the request
+     * @return true, if responses for the request are expected
+     */
+    public boolean hasPendingRequest(long id) {
+        return requests.hasRequest(id);
+    }
+
     private long nextRequestId() {
         return lastRequestId.incrementAndGet();
     }

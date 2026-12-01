@@ -125,6 +125,6 @@ public final class IncompleteReceivedTree {
      * @return true, if all messages have been received
      */
     public boolean hasReceivedAllExpectedMessages() {
-        return expectedMessages != null && receivedMessages == expectedMessages;
+        return expectedMessages != null && receivedMessages >= expectedMessages;
     }
 }

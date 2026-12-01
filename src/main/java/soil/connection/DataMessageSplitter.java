@@ -26,6 +26,9 @@ final class MessageSequence {
     /// The id of the original message
     private final Long request;
 
+    /// The first message added to the sequence, used if the sequence contains no samples
+    private Message first;
+
     /// The list of messages to send in this batch
     private final List<MessageEntry> messages = new ArrayList<>();
 
@@ -65,6 +68,9 @@ final class MessageSequence {
      * Add the contents of a batch message.
      */
     void add(Message message) {
+        if (first == null) {
+            first = message;
+        }
         update(message.count());
         add(message.tree(), message.path());
         didReceiveMessage();
@@ -111,6 +117,15 @@ final class MessageSequence {
 
         int id = new Random().nextInt(0x10000);
         return new CountAndId(size, (long) id);
+    }
+
+    /**
+     * The message to send, if the sequence doesn't contain any samples,
+     * e.g. for empty responses or acknowledgements.
+     */
+    Message emptyMessage() {
+        Long count = first.count() == null ? null : 1L;
+        return new Message(MessageType.DATA, first.path(), SampleTree.empty(), first.time(), count, null, null, request);
     }
 
     Long getRequest() {
@@ -191,6 +206,11 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
      * Send a complete message batch after all parts of the original batch have been received.
      */
     private CompletableFuture<Void> sendSequence(MessageSequence sequence) {
+        if (sequence.getMessages().isEmpty()) {
+            // Empty responses and acknowledgements must still be sent
+            return connection.send(sequence.emptyMessage());
+        }
+
         MessageSequence.CountAndId info = sequence.countAndId();
 
         CompletableFuture<Void> result = CompletableFuture.completedFuture(null);

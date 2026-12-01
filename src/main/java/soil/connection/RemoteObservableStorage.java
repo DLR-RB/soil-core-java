@@ -82,8 +82,14 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
         return CompletableFuture.runAsync(() -> {
             switch (message.type()) {
                 case DATA -> {
-                    storage.accept(message);
-                    observable.accept(message);
+                    Long id = message.id();
+                    if (id != null && storage.hasPendingRequest(id)) {
+                        // Responses to own requests are not subscription data
+                        storage.accept(message);
+                    } else {
+                        storage.accept(message);
+                        observable.accept(message);
+                    }
                 }
                 case REQUEST, DELETION_REQUEST ->
                     storage.accept(message);
