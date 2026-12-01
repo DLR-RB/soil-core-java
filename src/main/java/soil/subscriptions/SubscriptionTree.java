@@ -161,7 +161,7 @@ public final class SubscriptionTree extends BaseTree<SubscriptionRules, Subscrip
         if (value != null) {
             value.deleteAllRules();
         }
-        if (depth != null && depth == 0) {
+        if (depth != null && depth <= 0) {
             return;
         }
 
