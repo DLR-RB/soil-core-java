@@ -10,6 +10,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -56,7 +57,7 @@ public class TcpSocketConnection extends Actor implements StreamConnection {
     private final AtomicLong transmittedByteCount = new AtomicLong(0);
 
     /** The callback to execute when the connection is closed */
-    private volatile @Nullable Runnable _onClose;
+    private final AtomicReference<Runnable> onCloseCallback = new AtomicReference<>();
 
     /** The logger to use for internal errors */
     private volatile @NotNull Logger log;
@@ -243,11 +244,10 @@ public class TcpSocketConnection extends Actor implements StreamConnection {
 
     @Override
     public void onClose(@Nullable Runnable callback) {
-        _onClose = callback;
+        onCloseCallback.set(callback);
         if (callback != null && closed.get()) {
             // Already closed, so notify immediately (only once)
-            Runnable pending = _onClose;
-            _onClose = null;
+            Runnable pending = onCloseCallback.getAndSet(null);
             if (pending != null) {
                 pending.run();
             }
@@ -272,8 +272,7 @@ public class TcpSocketConnection extends Actor implements StreamConnection {
                 log.warn("Failed to close socket: " + e);
             }
         }
-        Runnable callback = _onClose;
-        _onClose = null;
+        Runnable callback = onCloseCallback.getAndSet(null);
         if (callback != null) {
             callback.run();
         }

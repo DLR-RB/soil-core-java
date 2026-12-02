@@ -328,7 +328,11 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
      * @param block The closure to execute.
      */
     @Override
-    public void onClose(Runnable block) {
+    public void onClose(@Nullable Runnable block) {
+        if (block == null) {
+            connection.onClose(null);
+            return;
+        }
         connection.onClose(() -> {
             removeAll();
             block.run();

@@ -118,8 +118,15 @@ public final class UdpConnection implements FrameConnection {
     }
 
     @Override
-    public void onClose(Runnable callback) {
+    public void onClose(@Nullable Runnable callback) {
         closeCallback.set(callback);
+        if (callback != null && !open.get()) {
+            // Already closed, so notify immediately (only once)
+            Runnable pending = closeCallback.getAndSet(null);
+            if (pending != null) {
+                pending.run();
+            }
+        }
     }
 
     /**
