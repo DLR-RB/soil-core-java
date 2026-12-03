@@ -19,7 +19,7 @@ import soil.messaging.MessageType;
 import soil.utils.Actor;
 
 /**
- * A sequence of messages to transmit that belong to a batch.
+ * A sequence of messages to transmit that belong to the same response.
  */
 final class MessageSequence {
 
@@ -29,24 +29,24 @@ final class MessageSequence {
     /// The first message added to the sequence, used if the sequence contains no samples
     private Message first;
 
-    /// The list of messages to send in this batch
+    /// The list of messages to send for this response
     private final List<MessageEntry> messages = new ArrayList<>();
 
     // The number of messages received for transmission
     private long received = 0;
 
-    // The total number of messages expected for this batch
+    // The total number of messages expected for this response
     private long total = 0;
 
     /**
-     * Create a batch until all messages to transmit are received.
+     * Create a sequence that collects the messages of a response until all are received.
      */
     MessageSequence(Long request) {
         this.request = request;
     }
 
     /**
-     * Update the expected message count from a batch message.
+     * Update the expected message count from a message of the response.
      */
     private void update(Long count) {
         if (count != null && count > total) {
@@ -65,7 +65,7 @@ final class MessageSequence {
     }
 
     /**
-     * Add the contents of a batch message.
+     * Add the contents of a message of the response.
      */
     void add(Message message) {
         if (first == null) {
@@ -102,13 +102,13 @@ final class MessageSequence {
         }
     }
 
-    /// Indicate if all messages of a batch have are available for transmission
+    /// The messages to transmit for the response
     boolean isComplete() {
         return received == total;
     }
 
     /**
-     * Compute the total count and the batch id to use for the outgoing messages.
+     * Compute the total count and the id (of the request) to use for the outgoing messages.
      */
     CountAndId countAndId() {
         long size = messages.size();
@@ -169,7 +169,7 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
     /// The logger for internal errors
     private Logger log;
 
-    /// The cached outgoing message batches,
+    /// The cached outgoing responses,
     /// so that the total number of messages can be calculated
     private final Map<Long, MessageSequence> outgoingMessages = new HashMap<>();
 
@@ -177,7 +177,7 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
     private boolean shouldWarnAboutMissingReceiver = true;
 
     /**
-     * Wrap a connection to only transmit simple data messages in batches.
+     * Wrap a connection to only transmit simple data messages.
      *
      * @param connection The connection for which to split outgoing messages
      */
@@ -210,7 +210,7 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
     }
 
     /**
-     * Send a complete message batch after all parts of the original batch have been received.
+     * Send the messages of a response after all parts of the original response have been received.
      */
     private CompletableFuture<Void> sendSequence(MessageSequence sequence) {
         if (sequence.getMessages().isEmpty()) {
@@ -262,7 +262,7 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
     }
 
     /**
-     * Remove a tracked batch from the cache after completion.
+     * Remove a tracked response from the cache after completion.
      */
     private void remove(MessageSequence sequence) {
         Long request = sequence.getRequest();
@@ -272,7 +272,7 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
     }
 
     /**
-     * Remove all incomplete message batches due to connection closure.
+     * Remove all incomplete responses due to connection closure.
      */
     private void removeAll() {
         outgoingMessages.clear();
@@ -286,7 +286,7 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
      * @param message The message to send
      * @return A request to await completion of the request, which may not include transmission.
      * <br>
-     * Note: The message may not be immediately forwarded if it is part of a batch.
+     * Note: The message may not be immediately forwarded if it is part of a response with several messages.
      * If the message consists of a complex tree, then it is separated into multiple
      * value messages.
      */
