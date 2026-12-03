@@ -32,11 +32,23 @@ public class HostedObservable implements MessageReceiver, Receiver {
      * @param connection The transport connection to use
      */
     public HostedObservable(@NotNull Observable observable, @NotNull MessageConnection connection) {
+        this(observable, connection, true);
+    }
+
+    /**
+     * Create a hosted observable, optionally without becoming the receiver of the connection.
+     * <br>
+     * A component that dispatches messages to several hosted components must be the only receiver
+     * that is ever set, since messages received before are delivered to the first receiver.
+     */
+    HostedObservable(@NotNull Observable observable, @NotNull MessageConnection connection, boolean registerAsReceiver) {
         this.observable = observable;
         this.connection = connection;
 
-        // Register to receive messages from the connection
-        connection.setReceiver(this).join();
+        if (registerAsReceiver) {
+            // Register to receive messages from the connection
+            connection.setReceiver(this).join();
+        }
         // Forward data matching the subscriptions to the connection
         observable.setReceiver(connection).join();
     }

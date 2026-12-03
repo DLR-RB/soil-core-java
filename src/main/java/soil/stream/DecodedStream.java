@@ -13,6 +13,7 @@ import soil.framing.StreamFraming;
 import soil.log.Logger;
 import soil.log.NoLogger;
 import soil.utils.Actor;
+import soil.utils.PendingBuffer;
 
 /**
  * Apply framing to a binary stream connection to create a frame connection.
@@ -29,6 +30,9 @@ public class DecodedStream extends Actor implements StreamReceiver, FrameConnect
 
     // Receiver can be null; volatile for thread safety
     private volatile FrameReceiver receiver;
+
+    /** Frames received before a receiver was set, only accessed on the actor */
+    private final PendingBuffer pendingFrames = new PendingBuffer();
 
     /**
      * Wrap a binary stream with framing.
@@ -96,17 +100,24 @@ public class DecodedStream extends Actor implements StreamReceiver, FrameConnect
             }
 
             FrameReceiver localReceiver = receiver;
-            if (localReceiver == null) {
-                return;
-            }
-
-            // Forward each decoded message to the receiver
             for (byte[] msg : messages) {
-                localReceiver.accept(msg).whenComplete((ignored, error) -> {
-                    if (error != null) {
-                        log.error("Failed to process received frame: " + error);
+                if (localReceiver == null) {
+                    // Keep the frames until a receiver is set, they may be sent while the connection is set up
+                    if (!pendingFrames.add(msg)) {
+                        log.warn("No receiver set, discarding frame of " + msg.length + " bytes");
                     }
-                });
+                    continue;
+                }
+                forward(localReceiver, msg);
+            }
+        });
+    }
+
+    /** Forward a decoded frame to the receiver */
+    private void forward(@NotNull FrameReceiver localReceiver, byte @NotNull [] frame) {
+        localReceiver.accept(frame).whenComplete((ignored, error) -> {
+            if (error != null) {
+                log.error("Failed to process received frame: " + error);
             }
         });
     }
@@ -128,7 +139,13 @@ public class DecodedStream extends Actor implements StreamReceiver, FrameConnect
      */
     @Override
     public @NotNull CompletableFuture<Void> setReceiver(FrameReceiver receiver) {
-        return run(() -> { this.receiver = receiver; });
+        return run(() -> {
+            this.receiver = receiver;
+            if (receiver != null) {
+                // Deliver the frames that were received before the receiver was set, in order of reception
+                pendingFrames.drain(frame -> forward(receiver, frame));
+            }
+        });
     }
 
     /**

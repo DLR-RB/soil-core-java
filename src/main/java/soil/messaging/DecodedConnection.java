@@ -14,6 +14,7 @@ import soil.framing.FrameReceiver;
 import soil.log.Logger;
 import soil.log.NoLogger;
 import soil.utils.Actor;
+import soil.utils.PendingBuffer;
 
 /**
  * Apply an encoding to a binary connection to create a message-based connection.
@@ -29,6 +30,9 @@ public class DecodedConnection extends Actor implements FrameReceiver, MessageCo
     private volatile @Nullable MessageReceiver receiver;
 
     private volatile boolean didWarnAboutMissingReceiver = false;
+
+    /** Frames received before a receiver was set, only accessed on the actor */
+    private final PendingBuffer pendingFrames = new PendingBuffer();
 
     private @NotNull Logger log;
 
@@ -86,13 +90,18 @@ public class DecodedConnection extends Actor implements FrameReceiver, MessageCo
     private @NotNull CompletableFuture<Void> decodeAndForward(byte @NotNull [] data) {
         MessageReceiver localReceiver = receiver; // read once to avoid race
         if (localReceiver == null) {
-            if (!didWarnAboutMissingReceiver) {
-                log.warn("No receiver for received messages");
+            // Keep the frames until a receiver is set, they may be sent while the connection is set up
+            if (!pendingFrames.add(data) && !didWarnAboutMissingReceiver) {
+                log.warn("No receiver for received messages, discarding data");
                 didWarnAboutMissingReceiver = true;
             }
             return CompletableFuture.completedFuture(null);
         }
         didWarnAboutMissingReceiver = false;
+        return decodeAndForward(data, localReceiver);
+    }
+
+    private @NotNull CompletableFuture<Void> decodeAndForward(byte @NotNull [] data, @NotNull MessageReceiver localReceiver) {
         Message message;
         try {
             message = encoding.decode(data);
@@ -142,7 +151,16 @@ public class DecodedConnection extends Actor implements FrameReceiver, MessageCo
      * @return A future that completes when the receiver has been set
      */
     public @NotNull CompletableFuture<Void> setReceiver(@Nullable MessageReceiver receiver) {
-        return run(() -> { this.receiver = receiver; });
+        return run(() -> {
+            this.receiver = receiver;
+            if (receiver != null) {
+                // Deliver the messages that were received before the receiver was set, in order of reception
+                pendingFrames.drain(data -> decodeAndForward(data, receiver).exceptionally(error -> {
+                    log.error("Failed to process received message: " + error);
+                    return null;
+                }));
+            }
+        });
     }
 
     /**

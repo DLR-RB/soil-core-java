@@ -45,10 +45,27 @@ public class HostedStorage implements MessageReceiver, Receiver {
         @NotNull MessageConnection connection,
         @Nullable Logger logger
     ) {
+        this(storage, connection, logger, true);
+    }
+
+    /**
+     * Create a hosted storage, optionally without becoming the receiver of the connection.
+     * <br>
+     * A component that dispatches messages to several hosted components must be the only receiver
+     * that is ever set, since messages received before are delivered to the first receiver.
+     */
+    HostedStorage(
+        @NotNull Storage storage,
+        @NotNull MessageConnection connection,
+        @Nullable Logger logger,
+        boolean registerAsReceiver
+    ) {
         this.storage = storage;
         this.connection = connection;
         this.log = logger;
-        connection.setReceiver(this).join();
+        if (registerAsReceiver) {
+            connection.setReceiver(this).join();
+        }
     }
 
     /**

@@ -94,6 +94,40 @@ public class TcpSocketTest {
     }
 
     @Test
+    void messagesSentBeforeTheServerSetsUpTheConnectionAreDelivered() throws IOException, InterruptedException {
+        // The client may send messages right after connecting, while the server still sets up the connection
+        TcpSocketServer server = new TcpSocketServer(0);
+        TestServer serverHandler = new TestServer();
+        server.onConnection(connection -> {
+            try {
+                Thread.sleep(300);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            serverHandler.accept(connection);
+        });
+        assertTrue(server.start());
+        int port = server.waitForPort();
+        assertTrue(port >= 0);
+
+        Path path = new Path("a", "b", "c");
+        TcpSocketClient client = new TcpSocketClient("localhost", port);
+        TcpSocketConnection socket = client.connect();
+        MessageConnection conn = socket.apply(new SyncByteLengthFraming()).apply(new JsonEncoding());
+        RemoteObservableStorage remote = new RemoteObservableStorage(conn);
+        remote.accept(Value.of(123), path).join();
+
+        assertTrue(serverHandler.storage.waitForWrite(), "The message sent before the setup of the server was lost");
+        List<Sample> samples = serverHandler.storage.samples(path).join();
+        assertEquals(1, samples.size());
+        assertEquals(Value.of(123), samples.getFirst().value());
+
+        socket.close();
+        assertTrue(server.stop());
+        serverHandler.shutdown();
+    }
+
+    @Test
     void testMultipleMessagesInterleaving() throws IOException, InterruptedException {
         PrintReceiver printer = new PrintReceiver();
         Logger logger = printer.logger(LogLevel.DEBUG, Path.of());
