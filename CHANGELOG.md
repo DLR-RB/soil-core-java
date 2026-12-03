@@ -11,7 +11,16 @@
   encoding round trips
 - A node holds only one sample per timestamp: newer samples replace older ones, and the last sample
   in a message wins
-- Data messages without samples are no longer acknowledged, which caused endless acknowledgement loops
+- Samples without a start are returned newest first, so that a `count` of 1 requests the current value
+- Requests with a `count` of 0 return the nodes without samples
+- Deletions have a `count` (`Storage.delete` and `Message.delete` take a new parameter), which is applied
+  per node in the order of requests. Deletion messages have no `id`
+- Removed acknowledgements (`Message.acknowledge`): Only requests have responses, and every request
+  is answered with at least one message that has a `count`, also without an `id`
+- Data messages with an `id` that doesn't belong to an outstanding request (e.g. late responses) are dropped.
+  Data that is not a response is split into independent messages, so `RemoteDataCollector` and
+  `IncompleteReceivedTree` were replaced by `RemoteDataForwarder`, and `RemoteTransmitter` has no batch timeout
+- Path components, child names and map keys that are Unicode-equivalent are treated as equal
 - Fixed requests to a remote storage blocking a thread of the common pool until their timeout
 - Fixed deletion and request depth handling in storages and subscriptions
 - Fixed subscription rule evaluation with multiple depths
