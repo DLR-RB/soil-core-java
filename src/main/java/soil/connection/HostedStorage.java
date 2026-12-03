@@ -126,33 +126,10 @@ public class HostedStorage implements MessageReceiver, Receiver {
     // MARK: Data reception
 
     private void handleData(@NotNull Message message) {
-        // Collect all samples (from the value field and samples field)
-        SampleTree tree = message.tree();
-        Path path = message.path();
-        Long id = message.id();
-
-        // Data without samples is never acknowledged. This includes acknowledgements,
-        // which would otherwise be answered endlessly between two components
-        boolean hasSamples = message.hasSamples();
-
-        CompletableFuture<Void> request = storage.accept(tree, path);
-
-        // Check if the message contains an id,
-        // which means that an acknowledgement is expected
-        if (id == null || !hasSamples) {
-            return;
-        }
-
-        // Wait for the data to be stored, then acknowledge
-        CompletableFuture.runAsync(() -> {
-            try {
-                request.get();
-                send(Message.acknowledge(id, path));
-            } catch (Exception e) {
-                if (log != null) {
-                    log.error("Failed to receive tree (path " + message.path() + "): " + e);
-                }
-                // We don't acknowledge the message on error
+        // Data messages are not answered, see "No acknowledgements" in Messages.md
+        storage.accept(message.tree(), message.path()).whenComplete((unused, error) -> {
+            if (error != null && log != null) {
+                log.error("Failed to receive tree (path " + message.path() + "): " + error);
             }
         });
     }
@@ -168,50 +145,29 @@ public class HostedStorage implements MessageReceiver, Receiver {
                     if (log != null) {
                         log.error("Failed to get tree (path " + path + "): " + error);
                     }
-                    if (id != null) {
-                        // Requests with an id must receive at least one response
-                        sendTree(SampleTree.empty(), path, id, 1L);
-                    }
+                    // Every request is answered, so respond with an empty message if no data is available
+                    sendTree(SampleTree.empty(), path, id);
                     return;
                 }
-                if (id == null) {
-                    // If no request id is given, then we just send the tree without counting the samples
-                    sendTree(tree, path, null, null);
-                    return;
-                }
-
-                // Send the tree with the completed count
-                sendTree(tree, path, id, 1L);
+                sendTree(tree, path, id);
             });
     }
 
-    private void sendTree(@NotNull SampleTree tree, @NotNull Path path, @Nullable Long request, @Nullable Long count) {
-        send(Message.tree(tree, path, request, count));
+    private void sendTree(@NotNull SampleTree tree, @NotNull Path path, @Nullable Long request) {
+        // The response consists of a single message. This includes an empty response if no data is available
+        send(Message.tree(tree, path, request, 1L));
     }
 
     // MARK: Deletion
 
     private void handleDeletion(@NotNull Message message) {
-        Path path = message.path();
-
-        CompletableFuture<Void> request = storage.delete(path, message.time(), message.end(), message.depth(), message.count());
-
-        Long id = message.id();
-        if (id == null) {
-            return;
-        }
-
-        CompletableFuture.runAsync(() -> {
-            try {
-                request.get();
-                send(Message.acknowledge(id, path));
-            } catch (Exception e) {
-                if (log != null) {
-                    log.error("Wrapped storage failed to delete at path " + path + ": " + e);
+        // Deletions are not answered, see "No acknowledgements" in Messages.md
+        storage.delete(message.path(), message.time(), message.end(), message.depth(), message.count())
+            .whenComplete((unused, error) -> {
+                if (error != null && log != null) {
+                    log.error("Wrapped storage failed to delete at path " + message.path() + ": " + error);
                 }
-                // Like for data, failed operations are not acknowledged
-            }
-        });
+            });
     }
 
     // MARK: Receiver

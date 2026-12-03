@@ -24,8 +24,8 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Tests for request responses and acknowledgements,
- * as specified in Messages.md ("Responses", "Acknowledgements").
+ * Tests for request responses,
+ * as specified in Messages.md ("Responses", "No acknowledgements").
  */
 class RequestResponseTests {
 
@@ -86,53 +86,6 @@ class RequestResponseTests {
         storage.shutdown();
     }
 
-    @Test
-    void dataWithIdIsAcknowledged() {
-        RecordingConnection connection = new RecordingConnection();
-        InMemoryStorage storage = new InMemoryStorage();
-        HostedStorage hosted = new HostedStorage(storage, connection);
-
-        connection.receive(Message.tree(new SampleTree(Value.of(5), t(1)), PATH, 9L, null));
-        Message ack = connection.awaitSent(1).getFirst();
-        assertEquals(MessageType.DATA, ack.type());
-        assertEquals(9L, ack.id());
-        assertEquals(PATH, ack.path());
-        assertTrue(ack.tree().isEmpty());
-        // Acknowledgement is sent after the data is stored
-        assertEquals(Value.of(5), storage.tree(PATH, null, null, null, null).join().newestValue());
-        storage.shutdown();
-    }
-
-    @Test
-    void dataWithoutSamplesIsNotAcknowledged() throws InterruptedException {
-        // "A data message without any samples is never acknowledged, even if it has an id.
-        //  This also applies to trees that only consist of empty nodes."
-        RecordingConnection connection = new RecordingConnection();
-        InMemoryStorage storage = new InMemoryStorage();
-        HostedStorage hosted = new HostedStorage(storage, connection);
-
-        connection.receive(Message.tree(SampleTree.empty(), PATH, 9L, null));
-        connection.receive(Message.tree(new SampleTree(Map.of("c", SampleTree.empty())), PATH, 10L, null));
-        connection.receive(Message.acknowledge(11L, PATH, t(1)));
-        Thread.sleep(200);
-        assertEquals(List.of(), connection.sent());
-        storage.shutdown();
-    }
-
-    @Test
-    void dataWithSamplesOnlyInChildrenIsAcknowledged() {
-        RecordingConnection connection = new RecordingConnection();
-        InMemoryStorage storage = new InMemoryStorage();
-        HostedStorage hosted = new HostedStorage(storage, connection);
-
-        SampleTree tree = new SampleTree(Map.of("c", new SampleTree(Value.of(5), t(1))));
-        connection.receive(Message.tree(tree, PATH, 9L, null));
-        Message ack = connection.awaitSent(1).getFirst();
-        assertEquals(9L, ack.id());
-        assertEquals(PATH, ack.path());
-        storage.shutdown();
-    }
-
     // MARK: DataMessageSplitter
 
     @Test
@@ -146,21 +99,6 @@ class RequestResponseTests {
         assertEquals(4L, sent.getFirst().id());
         assertEquals(1L, sent.getFirst().count());
         assertEquals(PATH, sent.getFirst().path());
-        splitter.shutdown();
-    }
-
-    @Test
-    void splitterForwardsAcknowledgement() {
-        RecordingConnection connection = new RecordingConnection();
-        DataMessageSplitter splitter = new DataMessageSplitter(connection);
-
-        splitter.send(Message.acknowledge(8L, PATH, t(5))).join();
-        List<Message> sent = connection.awaitSent(1);
-        assertEquals(1, sent.size());
-        assertEquals(8L, sent.getFirst().id());
-        assertNull(sent.getFirst().count());
-        assertEquals(t(5), sent.getFirst().time());
-        assertTrue(sent.getFirst().tree().isEmpty());
         splitter.shutdown();
     }
 
@@ -266,42 +204,6 @@ class RequestResponseTests {
         connection.receive(Message.tree(new SampleTree(Value.of(2), t(2)), PATH));
         waitForCount(receiver, 1);
         assertEquals(Value.of(2), receiver.getLast().join().tree().newestValue());
-        receiver.shutdown();
-    }
-
-    @Test
-    void collectorForwardsDataWithIdButWithoutCount() {
-        TestReceiver receiver = new TestReceiver();
-        RemoteDataCollector collector = new RemoteDataCollector(receiver, 30);
-        collector.accept(Message.tree(new SampleTree(Value.of(1), t(1)), PATH, 77L, null)).join();
-        waitForCount(receiver, 1);
-        assertEquals(0, collector.getNumberOfIncompleteBatches());
-        collector.shutdown();
-        receiver.shutdown();
-    }
-
-    @Test
-    void collectorCombinesBatch() {
-        TestReceiver receiver = new TestReceiver();
-        RemoteDataCollector collector = new RemoteDataCollector(receiver, 30);
-        collector.accept(Message.tree(new SampleTree(Value.of(1), t(1)), PATH.appending("x"), 5L, 2L)).join();
-        assertEquals(1, collector.getNumberOfIncompleteBatches());
-        collector.accept(Message.tree(new SampleTree(Value.of(2), t(2)), PATH.appending("y"), 5L, 2L)).join();
-        waitForCount(receiver, 1);
-        assertEquals(PATH, receiver.getLast().join().path());
-        assertEquals(0, collector.getNumberOfIncompleteBatches());
-        collector.shutdown();
-        receiver.shutdown();
-    }
-
-    @Test
-    void collectorDeliversIncompleteBatchAfterTimeout() {
-        TestReceiver receiver = new TestReceiver();
-        RemoteDataCollector collector = new RemoteDataCollector(receiver, 0.1);
-        collector.accept(Message.tree(new SampleTree(Value.of(1), t(1)), PATH, 5L, 3L)).join();
-        waitForCount(receiver, 1);
-        assertEquals(0, collector.getNumberOfIncompleteBatches());
-        collector.shutdown();
         receiver.shutdown();
     }
 

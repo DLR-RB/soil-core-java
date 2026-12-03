@@ -72,27 +72,33 @@ final class MessageSequence {
             first = message;
         }
         update(message.count());
-        add(message.tree(), message.path());
+        add(message.tree(), message.path(), true);
         didReceiveMessage();
     }
 
     /**
      * Add a sample for a path to the message list.
      */
-    private void add(Path path, Value value, Instant time) {
+    private void add(Path path, @Nullable Value value, @Nullable Instant time) {
         messages.add(new MessageEntry(path, value, time));
     }
 
     /**
      * Add all samples of a tree to the message list.
      */
-    private void add(SampleTree tree, Path path) {
+    private void add(SampleTree tree, Path path, boolean isRoot) {
         for (Sample sample : tree.samples()) {
             add(path, sample.value(), sample.timestamp());
         }
 
+        // The nodes of a response that have no samples (e.g. for a count of 0) are only represented by their path.
+        // The root of a message is not added, since an empty message is handled separately.
+        if (request != null && !isRoot && tree.samples().isEmpty() && tree.children.isEmpty()) {
+            add(path, null, null);
+        }
+
         for (Map.Entry<String, SampleTree> entry : tree.children.entrySet()) {
-            add(entry.getValue(), path.appending(entry.getKey()));
+            add(entry.getValue(), path.appending(entry.getKey()), false);
         }
     }
 
@@ -110,18 +116,17 @@ final class MessageSequence {
             return new CountAndId(size, request);
         }
 
-        // No request means we only need an id if there is more than one message
-        if (size <= 1) {
-            return new CountAndId(null, null);
+        // Only responses have an id. The messages of other data are independent of each other,
+        // so they are sent without an id. The count is only kept for responses without an id.
+        if (first != null && first.count() != null) {
+            return new CountAndId(size, null);
         }
-
-        int id = new Random().nextInt(0x10000);
-        return new CountAndId(size, (long) id);
+        return new CountAndId(null, null);
     }
 
     /**
      * The message to send, if the sequence doesn't contain any samples,
-     * e.g. for empty responses or acknowledgements.
+     * e.g. for empty responses.
      */
     Message emptyMessage() {
         Long count = first.count() == null ? null : 1L;
@@ -136,7 +141,8 @@ final class MessageSequence {
         return messages;
     }
 
-    record MessageEntry(Path path, Value value, Instant time) { }
+    /** A sample at a path, or a node without samples if the value is `null` */
+    record MessageEntry(Path path, @Nullable Value value, @Nullable Instant time) { }
 
     record CountAndId(Long count, Long id) { }
 }
@@ -148,8 +154,9 @@ final class MessageSequence {
  * The splitter splits these complex messages into multiple smaller messages only containing a single value,
  * to support message encodings that can't handle these fields.
  * <br>
- * For trees already split into multiple messages, it waits until all are received,
+ * For responses that are split into multiple messages, it waits until all are received,
  * and then sets the total count with the same request id for all simple messages.
+ * Data that is not a response is split into independent messages without an id.
  */
 public class DataMessageSplitter extends Actor implements MessageConnection, MessageReceiver {
 
@@ -207,7 +214,7 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
      */
     private CompletableFuture<Void> sendSequence(MessageSequence sequence) {
         if (sequence.getMessages().isEmpty()) {
-            // Empty responses and acknowledgements must still be sent
+            // Empty responses must still be sent
             return connection.send(sequence.emptyMessage());
         }
 
@@ -216,7 +223,9 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
         CompletableFuture<Void> result = CompletableFuture.completedFuture(null);
 
         for (MessageSequence.MessageEntry message : sequence.getMessages()) {
-            Message out = Message.value(
+            Message out = message.value() == null
+                    ? Message.tree(SampleTree.empty(), message.path(), info.id(), info.count())
+                    : Message.value(
                     message.value(),
                     message.path(),
                     message.time(),

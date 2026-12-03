@@ -83,8 +83,9 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
             switch (message.type()) {
                 case DATA -> {
                     Long id = message.id();
-                    if (id != null && storage.hasPendingRequest(id)) {
-                        // Responses to own requests are not subscription data
+                    if (id != null) {
+                        // Messages with an id are responses, which are not subscription data.
+                        // The storage drops the responses that don't belong to an outstanding request
                         storage.accept(message);
                     } else {
                         storage.accept(message);

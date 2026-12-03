@@ -132,8 +132,15 @@ public final class DataRequest {
     }
 
     private void insert(SampleTree tree, Path path) {
+        // Only accept the data that matches the request
+        if (!matches(path)) {
+            return;
+        }
         if (!tree.samples().isEmpty()) {
             insert(tree.samples(), path);
+        } else if (tree.children.isEmpty()) {
+            // Nodes without samples are kept (e.g. the response to a count of 0)
+            this.tree.getOrCreateTree(path.removingPrefix(this.path));
         }
         for (Map.Entry<String, SampleTree> entry : tree.children.entrySet()) {
             insert(entry.getValue(), path.appending(entry.getKey()));

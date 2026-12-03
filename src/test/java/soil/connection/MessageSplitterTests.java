@@ -52,67 +52,9 @@ public class MessageSplitterTests {
     }
 
     @Test
-    void sendMultipleMessages() {
-        SampleTree tree = new SampleTree(
-                List.of(new Sample(Value.of("a"), Timestamp.fromUnix(1))),
-                Map.of("b", new SampleTree(
-                                List.of(new Sample(Value.of("b"), Timestamp.fromUnix(2))),
-                                Map.of("c", new SampleTree(
-                                                Value.of("c"),
-                                                Timestamp.fromUnix(3)
-                                        )
-                                )
-                        ),
-                        "d", new SampleTree(Value.of("d"), Timestamp.fromUnix(4))
-                )
-        );
-
-        BidirectionalConnection connections = new BidirectionalConnection();
-
-        // Create the connection that sends the batched messages
-        MessageConnection connection = connections.one.apply(new JsonEncoding());
-        DataMessageSplitter splitter = new DataMessageSplitter(connection);
-
-        // Create the receiver that recombines them
-        MessageConnection receivingConnection = connections.two.apply(new JsonEncoding());
-        TestReceiver receiver = new TestReceiver();
-        RemoteTransmitter combiner = new RemoteTransmitter(receiver, receivingConnection, 1.5);
-        combiner.setReceiver(receiver).join();
-
-        Path path = Path.of("xyz");
-
-        // Send the samples of A
-        SampleTree treeA = new SampleTree(tree.samples());
-        splitter.send(Message.tree(treeA, path, 123L, 3L)).join();
-
-        // Send the tree at B, including C
-        splitter.send(
-                Message.tree(tree.children.get("b"), path.appending("b"), 123L, 3L)
-        ).join();
-
-        // Send D
-        splitter.send(
-                Message.tree(
-                        tree.children.get("d"),
-                        path.appending("d"),
-                        123L,
-                        3L
-                )
-        ).join();
-
-        assertEquals(1, receiver.getCount().join());
-
-        SubTree<SampleTree> received = receiver.getLast().join();
-        assertNotNull(received);
-
-        assertEquals(tree, received.tree());
-        assertEquals(path, received.path());
-        splitter.shutdown();
-        receiver.shutdown();
-    }
-
-    @Test
-    void recombineMessages() {
+    void splitDataIsSentAsIndependentMessages() {
+        // Data that is not a response is split into messages without an id or count,
+        // which are processed independently of each other
         SampleTree tree = new SampleTree(
                 List.of(new Sample(Value.of("a"), Timestamp.fromUnix(1))),
                 Map.of("b", new SampleTree(
@@ -124,30 +66,19 @@ public class MessageSplitterTests {
         );
 
         BidirectionalConnection connections = new BidirectionalConnection();
-
-        // Create the connection that sends the batched messages
         MessageConnection connection = connections.one.apply(new JsonEncoding());
         DataMessageSplitter splitter = new DataMessageSplitter(connection);
 
-        // Create the receiver that recombines them
         MessageConnection receivingConnection = connections.two.apply(new JsonEncoding());
         TestReceiver receiver = new TestReceiver();
-        RemoteTransmitter combiner = new RemoteTransmitter(receiver, receivingConnection, 1.5);
-        combiner.setReceiver(receiver).join();
+        RemoteTransmitter transmitter = new RemoteTransmitter(receiver, receivingConnection);
 
         Path path = Path.of("xyz");
-
         splitter.send(Message.tree(tree, path)).join();
 
-        assertEquals(1, receiver.getCount().join());
-
-        SubTree<SampleTree> received = receiver.getLast().join();
-        assertNotNull(received);
-
-        assertEquals(path, received.path());
-        assertEquals(received.tree(), tree);
-
+        assertEquals(4, receiver.getCount().join());
         splitter.shutdown();
         receiver.shutdown();
+        transmitter.shutdown();
     }
 }

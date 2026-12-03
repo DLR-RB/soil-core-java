@@ -15,7 +15,6 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import soil.components.Storage;
 import soil.connection.DataRequest;
-import soil.connection.IncompleteReceivedTree;
 import soil.encoding.binary.BinaryEncoding;
 import soil.encoding.json.CompactJsonEncoding;
 import soil.encoding.json.JsonEncoding;
@@ -177,14 +176,4 @@ class UniqueTimestampTests {
         assertEquals(List.of(2L), values(result.join().samples()));
     }
 
-    @Test
-    void groupsAreCombinedWithUniqueTimestamps() {
-        CompletableFuture<SampleTree> result = new CompletableFuture<>();
-        IncompleteReceivedTree group = new IncompleteReceivedTree(new CompletableFuture<>(),
-                (tree, path) -> result.complete(tree));
-        group.update(Message.tree(new SampleTree(s(1, t(10))), PATH, 1L, 2L));
-        group.update(Message.tree(new SampleTree(s(2, t(10))), PATH, 1L, 2L));
-        group.finish();
-        assertEquals(List.of(2L), values(result.join().samples()));
-    }
 }

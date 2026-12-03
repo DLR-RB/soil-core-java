@@ -22,27 +22,22 @@ public final class RemoteTransmitter implements Receiver, Distributor {
     private final MessageConnection connection;
 
     /**
-     * The object managing active message batches
+     * The object managing active message forwarder
      */
-    private final RemoteDataCollector batches;
+    private final RemoteDataForwarder forwarder;
 
     /**
      * Create an interface to a remote transmitter.
      *
      * @param receiver       the receiver to get data from the remote
      * @param connection     the connection to the component via transport layer
-     * @param batchTimeout   timeout in seconds for incoming batches
      */
-    public RemoteTransmitter(
-        Receiver receiver,
-        MessageConnection connection,
-        double batchTimeout
-    ) {
+    public RemoteTransmitter(Receiver receiver, MessageConnection connection) {
         this.connection = connection;
-        this.batches = new RemoteDataCollector(receiver, batchTimeout);
+        this.forwarder = new RemoteDataForwarder(receiver);
 
         // Register to receive messages from the component
-        connection.setReceiver(batches).join();
+        connection.setReceiver(forwarder).join();
     }
 
     /**
@@ -50,17 +45,7 @@ public final class RemoteTransmitter implements Receiver, Distributor {
      * Call this function before releasing the object.
      */
     public void shutdown() {
-        batches.shutdown();
-    }
-
-    /**
-     * Create an interface to a remote transmitter with the default timeout of 30 seconds.
-     *
-     * @param receiver       the receiver to get data from the remote
-     * @param connection     the connection to the component via transport layer
-     */
-    public RemoteTransmitter(Receiver receiver, MessageConnection connection) {
-        this(receiver, connection, 30);
+        forwarder.shutdown();
     }
 
     /**
@@ -68,14 +53,14 @@ public final class RemoteTransmitter implements Receiver, Distributor {
      */
     @Override
     public @NotNull CompletableFuture<Void> setReceiver(Receiver receiver) {
-        return batches.setReceiver(receiver);
+        return forwarder.setReceiver(receiver);
     }
 
     /**
      * Get the receiver of incoming messages.
      */
     public  @NotNull CompletableFuture<@Nullable Receiver> getReceiver() {
-        return batches.getReceiver();
+        return forwarder.getReceiver();
     }
 
     /**

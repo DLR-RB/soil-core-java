@@ -19,22 +19,22 @@ public final class RemoteDataRequests implements Distributor {
     /** The currently active requests, indexed by their ID */
     private final ConcurrentMap<Long, DataRequest> activeRequests = new ConcurrentHashMap<>();
 
-    /** The collector for messages received outside of requests */
-    private @Nullable RemoteDataCollector collector;
+    /** The forwarder for messages received outside of requests */
+    private @Nullable RemoteDataForwarder forwarder;
 
     /** Create a handler to manage requests. */
     public RemoteDataRequests() {
     }
 
     /**
-     * Stop the execution of the contained collector.
+     * Stop the execution of the contained forwarder.
      * Call this function before releasing the object.
      * This will prevent any further data from reaching the receiver.
      */
     public void shutdown() {
-        if (this.collector != null) {
-            collector.shutdown();
-            collector = null;
+        if (this.forwarder != null) {
+            forwarder.shutdown();
+            forwarder = null;
         }
     }
 
@@ -46,25 +46,25 @@ public final class RemoteDataRequests implements Distributor {
     @Override
     public @NotNull CompletableFuture<Void> setReceiver(@Nullable Receiver receiver) {
         if (receiver == null) {
-            if (this.collector != null) {
-                this.collector.shutdown();
-                this.collector = null;
+            if (this.forwarder != null) {
+                this.forwarder.shutdown();
+                this.forwarder = null;
             }
             return CompletableFuture.completedFuture(null);
         }
-        if (collector != null) {
-            return collector.setReceiver(receiver);
+        if (forwarder != null) {
+            return forwarder.setReceiver(receiver);
         } else {
-            collector = new RemoteDataCollector(receiver);
+            forwarder = new RemoteDataForwarder(receiver);
             return CompletableFuture.completedFuture(null);
         }
     }
 
     public @NotNull CompletableFuture<@Nullable Receiver> getReceiver() {
-        if (collector == null) {
+        if (forwarder == null) {
             return CompletableFuture.completedFuture(null);
         }
-        return collector.getReceiver();
+        return forwarder.getReceiver();
     }
 
     /**
@@ -99,8 +99,8 @@ public final class RemoteDataRequests implements Distributor {
 
         DataRequest request = activeRequests.get(id);
         if (request == null) {
-            forwardToReceiver(response);
-            return false; // No active request
+            // Late or unexpected responses are dropped
+            return false;
         }
 
         request.update(response);
@@ -115,10 +115,10 @@ public final class RemoteDataRequests implements Distributor {
     }
 
     private void forwardToReceiver(Message message) {
-        if (collector == null) {
+        if (forwarder == null) {
             return;
         }
-        collector.accept(message);
+        forwarder.accept(message);
     }
 
     /**

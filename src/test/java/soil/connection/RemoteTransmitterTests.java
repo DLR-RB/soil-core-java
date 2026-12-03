@@ -44,7 +44,27 @@ public class RemoteTransmitterTests {
     }
 
     @Test
-    void joinSeparateMessages() {
+    void separateMessagesAreForwardedIndependently() {
+        TestReceiver receiver = new TestReceiver();
+
+        BidirectionalConnection connection = new BidirectionalConnection();
+        MessageConnection one = connection.one.apply(new JsonEncoding());
+        MessageConnection two = connection.two.apply(new JsonEncoding());
+
+        RemoteTransmitter transmitter = new RemoteTransmitter(receiver, one);
+        transmitter.setReceiver(receiver).join();
+
+        two.send(Message.tree(new SampleTree(Value.of(1)), Path.of("a", "b"))).join();
+        two.send(Message.tree(new SampleTree(Value.of(2)), Path.of("a", "c"))).join();
+
+        waitForCount(receiver, 2);
+        transmitter.shutdown();
+        receiver.shutdown();
+    }
+
+    @Test
+    void messagesWithIdAreNotForwarded() throws InterruptedException {
+        // Only requests have responses, so a transmitter doesn't expect messages with an id
         TestReceiver receiver = new TestReceiver();
 
         BidirectionalConnection connection = new BidirectionalConnection();
@@ -56,18 +76,24 @@ public class RemoteTransmitterTests {
 
         two.send(Message.tree(new SampleTree(Value.of(1)), Path.of("a", "b"), 123L, 2L)).join();
         two.send(Message.tree(new SampleTree(Value.of(2)), Path.of("a", "c"), 123L, 2L)).join();
+        two.send(Message.tree(new SampleTree(Value.of(3)), Path.of("a", "d"), 124L, null)).join();
 
-        assertEquals(1, receiver.getCount().join());
-        SubTree<SampleTree> received = receiver.getLast().join();
-        assertEquals(received.path(), Path.of("a"));
-
-        SampleTree expectedTree = new SampleTree(Map.of(
-            "b", new SampleTree(Value.of(1)),
-            "c", new SampleTree(Value.of(2))
-        ));
-        assertEquals(expectedTree, received.tree());
+        Thread.sleep(200);
+        assertEquals(0, receiver.getCount().join());
 
         transmitter.shutdown();
         receiver.shutdown();
+    }
+
+    private static void waitForCount(TestReceiver receiver, int count) {
+        long deadline = System.currentTimeMillis() + 5000;
+        while (receiver.getCount().join() < count && System.currentTimeMillis() < deadline) {
+            try {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        assertEquals(count, receiver.getCount().join());
     }
 }

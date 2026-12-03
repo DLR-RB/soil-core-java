@@ -101,45 +101,6 @@ public record Message(
         return result + ")";
     }
 
-    // MARK: Acknowledgement messages
-
-    /**
-     * Create an empty acknowledgement message.
-     * <br>
-     * The message type is set to DATA.
-     *
-     * @param request   The id of the original request
-     * @param path      The path of the original request
-     * @param timestamp Optional processing timestamp
-     * @return The message with the data set
-     */
-    public static Message acknowledge(
-        long request,
-        @NotNull Path path,
-        @Nullable Instant timestamp
-    ) {
-        return new Message(
-            MessageType.DATA,
-            path,
-            SampleTree.empty(),
-            timestamp,
-            null,
-            null,
-            null,
-            request
-        );
-    }
-
-    /**
-     * Create an acknowledgement message that doesn't contain data
-     * @param request The id of the request to acknowledge
-     * @param path The path of the message
-     * @return The message with the data set
-     */
-    public static Message acknowledge(long request, @NotNull Path path) {
-        return acknowledge(request, path, null);
-    }
-
     // MARK: Data messages
 
 
