@@ -93,8 +93,8 @@ class LogStorage implements Storage {
         if (limitPerNode == null || limitPerNode != 1) {
             return false;
         }
-        // A current value request contains only and end date (the current time)
-        if (start != null || end == null) {
+        // A current value request has neither a start nor an end
+        if (start != null || end != null) {
             return false;
         }
 

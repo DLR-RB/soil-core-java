@@ -143,27 +143,32 @@ public interface Provider {
 
     /**
      * Get the current value for a path.
+     * <br>
+     * The current value is the newest sample, requested with a count of 1 and neither start nor end.
+     * It doesn't depend on the clock of this component, since SOIL doesn't define which time is used for timestamps.
      * @param path The path for which to get the value
-     * @return The past value closest to the current time
+     * @return The newest sample at the path, or `null` if there is none
      */
     default @NotNull CompletableFuture<@Nullable Sample> currentSample(@NotNull Path path) {
-        return sample(path, Instant.now());
+        return sample(path, null);
     }
 
     /**
      * Get the current values of a path, including sub-paths.
+     * <br>
+     * The current value of each node is its newest sample, see {@link #currentSample(Path)}.
      * @param path The path of the subtree root
      * @param depth The maximum depth of the subtree to include
-     * @return The specified subtree at the current point in time.
+     * @return The specified subtree with the newest sample of each node.
      */
     default @NotNull CompletableFuture<@NotNull SampleTree> currentTree(@NotNull Path path, @Nullable Long depth) {
-        return tree(path, null, Instant.now(), depth, 1L);
+        return tree(path, null, null, depth, 1L);
     }
 
     /**
      * Get the current values of a path, including all sub-paths.
      * @param path The path for which to get the tree.
-     * @return The full subtree at the current point in time.
+     * @return The full subtree with the newest sample of each node.
      */
     default @NotNull CompletableFuture<@NotNull SampleTree> currentTree(@NotNull Path path) {
         return currentTree(path, null);

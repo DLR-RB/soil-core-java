@@ -84,10 +84,10 @@ public interface ProviderNode extends TreeNode {
     /**
      * Get the current values of a path, including sub-paths.
      * @param depth The maximum depth of the subtree to include
-     * @return The specified subtree at the current point in time.
+     * @return The specified subtree with the newest sample of each node.
      */
     default @NotNull CompletableFuture<@NotNull SampleTree> currentTree(@Nullable Long depth) {
-        return provider().tree(path(), null, Instant.now(), depth, 1L);
+        return provider().currentTree(path(), depth);
     }
 
     /**

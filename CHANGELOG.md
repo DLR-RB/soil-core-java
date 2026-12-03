@@ -21,6 +21,8 @@
   Data that is not a response is split into independent messages, so `RemoteDataCollector` and
   `IncompleteReceivedTree` were replaced by `RemoteDataForwarder`, and `RemoteTransmitter` has no batch timeout
 - Path components, child names and map keys that are Unicode-equivalent are treated as equal
+- `currentSample`, `currentTree` and the current value of nodes return the newest sample (a `count` of 1 without
+  start and end), independent of the clock of the component
 - Fixed requests to a remote storage blocking a thread of the common pool until their timeout
 - Fixed deletion and request depth handling in storages and subscriptions
 - Fixed subscription rule evaluation with multiple depths
