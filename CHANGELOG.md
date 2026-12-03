@@ -2,6 +2,8 @@
 
 ## 1.6.0
 
+- **Breaking:** Java packages moved from `soil.*` to `de.dlr.soil.*`; imports of existing code must be updated
+- Maven coordinates are now `de.dlr.gsoc.mcds.soil:soil-core`, and the project metadata required for Maven Central was added
 - New binary encoding (`BinaryEncoding`)
 - New value encodings (`ValueEncoding`) for JSON, compact JSON and binary
 - Rewritten JSON decoding following the specification (UTF-8, unknown fields, NaN/infinity,

@@ -11,36 +11,36 @@
 //
 // Run it after building the project:
 //   ./mvnw -q compile
-//   java -cp "target/classes:$(find ~/.m2 -name 'annotations-*.jar' | head -1)" soil.examples.SensorNetwork
+//   java -cp "target/classes:$(find ~/.m2 -name 'annotations-*.jar' | head -1)" de.dlr.soil.examples.SensorNetwork
 //
 // The example supports switching between transport protocols and encodings:
 // - Transport.TCP / Transport.UDP  (line 68)
 // - Encoding.JSON / Encoding.COMPACT_JSON  (line 72)
 
-package soil.examples;
+package de.dlr.soil.examples;
 
-import soil.components.Connection;
-import soil.components.Receiver;
-import soil.connection.HostedObservableStorage;
-import soil.connection.RemoteObservableStorage;
-import soil.connection.RemoteStorage;
-import soil.storage.ObservingStorage;
-import soil.encoding.MessageEncoding;
-import soil.encoding.json.CompactJsonEncoding;
-import soil.encoding.json.JsonEncoding;
-import soil.data.Path;
-import soil.data.Sample;
-import soil.data.SampleTree;
-import soil.data.Value;
-import soil.framing.FrameConnection;
-import soil.framing.SyncByteLengthFraming;
-import soil.interfaces.udp.UdpSocket;
-import soil.interfaces.tcp.TcpSocketClient;
-import soil.interfaces.tcp.TcpSocketServer;
-import soil.messaging.Message;
-import soil.messaging.MessageConnection;
-import soil.storage.InMemoryStorage;
-import soil.stream.StreamConnection;
+import de.dlr.soil.components.Connection;
+import de.dlr.soil.components.Receiver;
+import de.dlr.soil.connection.HostedObservableStorage;
+import de.dlr.soil.connection.RemoteObservableStorage;
+import de.dlr.soil.connection.RemoteStorage;
+import de.dlr.soil.storage.ObservingStorage;
+import de.dlr.soil.encoding.MessageEncoding;
+import de.dlr.soil.encoding.json.CompactJsonEncoding;
+import de.dlr.soil.encoding.json.JsonEncoding;
+import de.dlr.soil.data.Path;
+import de.dlr.soil.data.Sample;
+import de.dlr.soil.data.SampleTree;
+import de.dlr.soil.data.Value;
+import de.dlr.soil.framing.FrameConnection;
+import de.dlr.soil.framing.SyncByteLengthFraming;
+import de.dlr.soil.interfaces.udp.UdpSocket;
+import de.dlr.soil.interfaces.tcp.TcpSocketClient;
+import de.dlr.soil.interfaces.tcp.TcpSocketServer;
+import de.dlr.soil.messaging.Message;
+import de.dlr.soil.messaging.MessageConnection;
+import de.dlr.soil.storage.InMemoryStorage;
+import de.dlr.soil.stream.StreamConnection;
 
 import java.time.Duration;
 import java.time.Instant;

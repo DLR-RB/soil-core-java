@@ -103,7 +103,7 @@ SampleTree location = new SampleTree();
 location.addChild("city", Value.of("Berlin"));
 location.addChild("latitude", Value.of(52.52));
 
-station.merge(location, soil.data.Path.of("location"));  // nest under "location"
+station.merge(location, de.dlr.soil.data.Path.of("location"));  // nest under "location"
 
 // History: multiple samples on the same path, each with its own time.
 Instant t0 = Instant.parse("2020-01-01T00:00:00Z");
@@ -139,14 +139,14 @@ See the full example: **`WeatherStation.java`**.
 InMemoryStorage storage = new InMemoryStorage();
 
 Instant t0 = Instant.parse("2020-01-01T00:00:00Z");
-storage.accept(new Value.DoubleValue(21.5), soil.data.Path.of("temperature"), t0);
-storage.accept(new Value.DoubleValue(22.1), soil.data.Path.of("temperature"), t0.plusSeconds(60));
+storage.accept(new Value.DoubleValue(21.5), de.dlr.soil.data.Path.of("temperature"), t0);
+storage.accept(new Value.DoubleValue(22.1), de.dlr.soil.data.Path.of("temperature"), t0.plusSeconds(60));
 
 // Read the latest value of a path.
-Sample latest = storage.tree(soil.data.Path.of("temperature"), null, null, null, null).join().newestSample();
+Sample latest = storage.tree(de.dlr.soil.data.Path.of("temperature"), null, null, null, null).join().newestSample();
 
 // Read the whole history of a path.
-List<Sample> history = storage.samples(soil.data.Path.of("temperature"), null, null).join();
+List<Sample> history = storage.samples(de.dlr.soil.data.Path.of("temperature"), null, null).join();
 
 storage.shutdown();  // InMemoryStorage runs a background thread; release it when done.
 ```

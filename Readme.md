@@ -38,7 +38,7 @@ To run an example, build the project first, then e.g.:
 
 ```bash
 ./mvnw -q -o compile
-java -cp "target/classes:$(find ~/.m2 -name 'annotations-*.jar' | head -1)" soil.examples.Library
+java -cp "target/classes:$(find ~/.m2 -name 'annotations-*.jar' | head -1)" de.dlr.soil.examples.Library
 ```
 
 For `SensorNetwork.java`, compile and run directly:
@@ -47,7 +47,7 @@ For `SensorNetwork.java`, compile and run directly:
 javac -cp "target/classes:$(find ~/.m2 -name 'annotations-*.jar' | head -1)" \
   -d target/examples-classes src/documentation/examples/SensorNetwork.java
 java -cp "target/examples-classes:target/classes:$(find ~/.m2 -name 'annotations-*.jar' | head -1)" \
-  soil.examples.SensorNetwork
+  de.dlr.soil.examples.SensorNetwork
 ```
 
 The `SensorNetwork` example demonstrates a complete multi-client sensor network:

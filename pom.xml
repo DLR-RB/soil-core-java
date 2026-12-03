@@ -5,12 +5,47 @@
 
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>de.dlr.soil</groupId>
+    <groupId>de.dlr.gsoc.mcds.soil</groupId>
     <artifactId>soil-core</artifactId>
     <version>1.6.0-SNAPSHOT</version>
     <packaging>bundle</packaging>
     <name>SOIL Core</name>
     <description>Core API, interfaces, and primitives for SOIL</description>
+    <url>https://github.com/DLR-RB/soil-core-java</url>
+    <inceptionYear>2026</inceptionYear>
+
+    <organization>
+        <name>DLR - Deutsches Zentrum für Luft- und Raumfahrt e.V.</name>
+        <url>https://www.dlr.de/</url>
+    </organization>
+
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/licenses/MIT</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <name>Christoph Hagen</name>
+            <organization>German Space Operations Center, DLR</organization>
+            <organizationUrl>https://www.dlr.de/</organizationUrl>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/DLR-RB/soil-core-java.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/DLR-RB/soil-core-java.git</developerConnection>
+        <url>https://github.com/DLR-RB/soil-core-java</url>
+        <tag>HEAD</tag>
+    </scm>
+
+    <issueManagement>
+        <system>GitHub</system>
+        <url>https://github.com/DLR-RB/soil-core-java/issues</url>
+    </issueManagement>
 
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
@@ -59,9 +94,9 @@
                         <!-- Symbolic name of the bundle -->
                         <Bundle-SymbolicName>${project.artifactId}</Bundle-SymbolicName>
                         <!-- Packages exported for OSGi consumers -->
-                        <Export-Package>soil.*</Export-Package>
+                        <Export-Package>de.dlr.soil.*</Export-Package>
                         <!-- Import all other packages automatically, except own packages -->
-                        <Import-Package>!soil.*,* </Import-Package>
+                        <Import-Package>!de.dlr.soil.*,* </Import-Package>
                     </instructions>
                 </configuration>
             </plugin>
@@ -104,4 +139,40 @@
 
         </plugins>
     </build>
+
+    <profiles>
+        <!-- Release to Maven Central: mvn -Prelease clean deploy
+             Requires a GPG key and Central Portal credentials (server id "central") in settings.xml -->
+        <profile>
+            <id>release</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.8</version>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals>
+                                    <goal>sign</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.12.0</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <autoPublish>false</autoPublish>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

@@ -5,13 +5,13 @@
 // Run it after building the project:
 //   ./mvnw -q compile
 //   java -cp "target/classes:$(find ~/.m2 -name 'annotations-*.jar' | head -1)" \
-//        soil.examples.Library
+//        de.dlr.soil.examples.Library
 
-package soil.examples;
+package de.dlr.soil.examples;
 
-import soil.data.Sample;
-import soil.data.SampleTree;
-import soil.data.Value;
+import de.dlr.soil.data.Sample;
+import de.dlr.soil.data.SampleTree;
+import de.dlr.soil.data.Value;
 
 import java.util.List;
 import java.util.Map;
