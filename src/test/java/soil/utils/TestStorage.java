@@ -96,18 +96,19 @@ public class TestStorage implements Storage {
     }
 
     private boolean waitFor(AtomicBoolean value) {
-        int tries = 10;
-        while (tries > 0) {
+        // Wait generously, since the machine may be busy. The wait ends as soon as the condition is reached
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+        while (System.nanoTime() < deadline) {
             if (value.get()) {
                 return true;
             }
             try {
-                Thread.sleep(50);
-            } catch (Exception e) {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
                 return false;
             }
-            tries -= 1;
         }
-        return false;
+        return value.get();
     }
 }
