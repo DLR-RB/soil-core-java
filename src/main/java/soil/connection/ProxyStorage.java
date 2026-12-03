@@ -73,8 +73,9 @@ public class ProxyStorage implements Storage {
             @NotNull Path path,
             @Nullable Instant start,
             @Nullable Instant end,
-            @Nullable Long depth) {
-        return delete(path, start, end, depth, deletion);
+            @Nullable Long depth,
+            @Nullable Long limitPerNode) {
+        return delete(path, start, end, depth, limitPerNode, deletion);
     }
 
     private CompletableFuture<Void> delete(
@@ -82,12 +83,13 @@ public class ProxyStorage implements Storage {
             @Nullable Instant start,
             @Nullable Instant end,
             @Nullable Long depth,
+            @Nullable Long limitPerNode,
             @NotNull Tree<Storage> handlers) {
 
         List<CompletableFuture<Void>> futures = new ArrayList<>();
 
         if (handlers.value != null) {
-            futures.add(handlers.value.delete(path, start, end, depth));
+            futures.add(handlers.value.delete(path, start, end, depth, limitPerNode));
         }
 
         if (!handlers.hasChildren() || (depth != null && depth <= 0)) {
@@ -102,7 +104,7 @@ public class ProxyStorage implements Storage {
             Tree<Storage> child = handlers.getChild(name);
 
             if (child != null) {
-                futures.add(delete(path.dropFirst(), start, end, childDepth, child));
+                futures.add(delete(path.dropFirst(), start, end, childDepth, limitPerNode, child));
             }
 
             return CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new));
@@ -111,7 +113,7 @@ public class ProxyStorage implements Storage {
         // reducing the depth by one.
         // This means that a storage at a.b.c will also be matched if "a" is deleted with depth 2
         for (Map.Entry<String, Tree<Storage>> entry : handlers.children.entrySet()) {
-            futures.add(delete(Path.empty(), start, end, childDepth, entry.getValue()));
+            futures.add(delete(Path.empty(), start, end, childDepth, limitPerNode, entry.getValue()));
         }
 
         return CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new));

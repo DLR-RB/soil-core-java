@@ -39,8 +39,8 @@ class SampleTreeQueryTest {
     // MARK: Interval table (Messages.md "Range intervals and limiting")
 
     @Test
-    void allSamplesAscendingWithoutBounds() {
-        assertEquals(List.of(1L, 2L, 3L, 4L, 5L), values(fiveSamples().samples(null, null, null)));
+    void allSamplesDescendingWithoutBounds() {
+        assertEquals(List.of(5L, 4L, 3L, 2L, 1L), values(fiveSamples().samples(null, null, null)));
     }
 
     @Test
@@ -72,8 +72,9 @@ class SampleTreeQueryTest {
     // MARK: Count limit
 
     @Test
-    void countWithoutBoundsTakesOldest() {
-        assertEquals(List.of(1L, 2L), values(fiveSamples().samples(null, null, 2L)));
+    void countWithoutBoundsTakesNewest() {
+        // "The current value is requested with count = 1, and neither time nor end"
+        assertEquals(List.of(5L, 4L), values(fiveSamples().samples(null, null, 2L)));
     }
 
     @Test

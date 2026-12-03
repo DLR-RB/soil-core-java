@@ -20,7 +20,7 @@ import soil.data.Value;
  * @param path The path targeted by the message content
  * @param tree The data of a data message
  * @param time The timestamp of a sample or the start of an interval
- * @param count The maximum number of samples, or the total number of messages
+ * @param count The maximum number of samples (requests and deletions), or the total number of messages (responses)
  * @param depth The depth of a request
  * @param end The end of an interval
  * @param id The id of a request
@@ -291,28 +291,28 @@ public record Message(
     /**
      * Create a deletion request message.
      * @param path The path at which to delete
-     * @param start The start of the requested interval
-     * @param end The end of the requested interval
+     * @param start The start of the interval to delete (exclusive)
+     * @param end The end of the interval to delete (inclusive)
+     * @param limit The maximum number of samples to delete for each node, selected in the order of requests
      * @param depth The depth beneath the path to delete
-     * @param id The id of the request
      * @return The message with the data set
      */
     public static Message delete(
         @NotNull Path path,
         @Nullable Instant start,
         @Nullable Instant end,
-        @Nullable Long depth,
-        @Nullable Long id
+        @Nullable Long limit,
+        @Nullable Long depth
     ) {
         return new Message(
             MessageType.DELETION_REQUEST,
             path,
             SampleTree.empty(),
             start,
-            null,
+            limit,
             depth,
             end,
-            id
+            null
         );
     }
 

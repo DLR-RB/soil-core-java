@@ -229,7 +229,7 @@ public final class RemoteObservableStorage implements MessageReceiver, Observabl
      * @return A future that can be awaited for completion.
      */
     @Override
-    public @NotNull CompletableFuture<Void> delete(@NotNull Path path, Instant start, Instant end, Long depth) {
-        return storage.delete(path, start, end, depth);
+    public @NotNull CompletableFuture<Void> delete(@NotNull Path path, Instant start, Instant end, Long depth, @Nullable Long limitPerNode) {
+        return storage.delete(path, start, end, depth, limitPerNode);
     }
 }

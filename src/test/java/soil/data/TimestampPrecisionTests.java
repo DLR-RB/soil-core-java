@@ -122,7 +122,8 @@ class TimestampPrecisionTests {
      */
     private static List<Long> page(MessageEncoding encoding, Storage storage, boolean ascending) throws IOException {
         List<Long> values = new ArrayList<>();
-        Instant time = null;
+        // Without a start, the samples would be returned in descending order
+        Instant time = ascending ? Instant.MIN : null;
         Instant end = ascending ? null : Instant.ofEpochSecond(1_800_000_000L);
         for (int i = 0; i < 1_000; i++) {
             Message request = roundTrip(encoding, Message.request(PATH, time, end, 1L, 0L, 1L));

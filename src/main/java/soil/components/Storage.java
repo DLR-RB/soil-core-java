@@ -34,9 +34,23 @@ public interface Storage extends Provider, Receiver {
      * @param start The start of the interval to delete (exclusive, `null` indicates from beginning of time)
      * @param end The end of the interval to delete (inclusive, `null` indicates to end of time)
      * @param depth The number of levels to include for deletion below the given path, `null` means the full subtree.
+     * @param limitPerNode The maximum number of samples to delete for each node, selected in the same order as for
+     *                     requests (see {@link Provider#tree}). `null` deletes all samples in the interval.
      * @return A future that can be awaited for completion.
      */
-    @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth);
+    @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode);
+
+    /**
+     * Delete all samples in an interval from storage.
+     * @param path The path of the node targeted for the deletion.
+     * @param start The start of the interval to delete (exclusive, `null` indicates from beginning of time)
+     * @param end The end of the interval to delete (inclusive, `null` indicates to end of time)
+     * @param depth The number of levels to include for deletion below the given path, `null` means the full subtree.
+     * @return A future that can be awaited for completion.
+     */
+    default @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
+        return delete(path, start, end, depth, null);
+    }
 
     /**
      * Delete all data

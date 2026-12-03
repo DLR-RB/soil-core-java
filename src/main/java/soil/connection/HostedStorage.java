@@ -194,7 +194,7 @@ public class HostedStorage implements MessageReceiver, Receiver {
     private void handleDeletion(@NotNull Message message) {
         Path path = message.path();
 
-        CompletableFuture<Void> request = storage.delete(path, message.time(), message.end(), message.depth());
+        CompletableFuture<Void> request = storage.delete(path, message.time(), message.end(), message.depth(), message.count());
 
         Long id = message.id();
         if (id == null) {

@@ -70,11 +70,11 @@ public class CurrentStateStorage extends Actor implements Storage {
         });
     }
 
-    public @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
+    public @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
         return run(() -> {
             Tree<Sample> node = root.existingTree(path);
             if (node != null) {
-                delete(node, start, end, depth);
+                delete(node, start, end, depth, limitPerNode);
             }
         });
     }
@@ -115,7 +115,8 @@ public class CurrentStateStorage extends Actor implements Storage {
         Long newDepth = depth != null ? depth - 1 : null;
         for (Map.Entry<String, Tree<Sample>> e : tree.children.entrySet()) {
             SampleTree childTree = sampleTree(e.getValue(), start, end, newDepth, limitPerNode);
-            if (childTree.isEmpty()) {
+            // With a limit of zero, the nodes without samples are requested
+            if (childTree.isEmpty() && (limitPerNode == null || limitPerNode > 0)) {
                 continue;
             }
             childTrees.put(e.getKey(), childTree);
@@ -134,8 +135,10 @@ public class CurrentStateStorage extends Actor implements Storage {
         return Collections.emptyList();
     }
 
-    private static void delete(@NotNull Tree<Sample> tree, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
-        if (sampleIsInInterval(tree.value, start, end)) {
+    private static void delete(@NotNull Tree<Sample> tree, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
+        // A node holds at most one sample, so a limit of zero deletes nothing, and any other limit deletes the sample
+        boolean mayDelete = limitPerNode == null || limitPerNode > 0;
+        if (mayDelete && sampleIsInInterval(tree.value, start, end)) {
             tree.value = null;
         }
         if (depth != null && depth <= 0) {
@@ -143,7 +146,7 @@ public class CurrentStateStorage extends Actor implements Storage {
         }
         Long newDepth = depth != null ? depth - 1 : null;
         for (Tree<Sample> child : tree.children.values()) {
-            delete(child, start, end, newDepth);
+            delete(child, start, end, newDepth, limitPerNode);
         }
     }
 

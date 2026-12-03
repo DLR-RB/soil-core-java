@@ -164,8 +164,8 @@ public class RemoteStorage implements MessageReceiver, Storage, Distributor {
     }
 
     @Override
-    public @NotNull CompletableFuture<Void> delete(@NotNull Path path, Instant start, Instant end, Long depth) {
-        Message message = Message.delete(path, start, end, depth, null);
+    public @NotNull CompletableFuture<Void> delete(@NotNull Path path, Instant start, Instant end, Long depth, Long limitPerNode) {
+        Message message = Message.delete(path, start, end, limitPerNode, depth);
         return connection.send(message);
     }
 }

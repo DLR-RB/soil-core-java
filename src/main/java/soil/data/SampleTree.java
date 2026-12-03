@@ -426,8 +426,8 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
      * The tree must be sorted for the retrieval to work as expected.
      * <br>
      * The sort order of the result is:
-     * - ascending, if `end = nil`
-     * - descending, if `end != nil` and `start = nil`
+     * - descending, if `start = nil`
+     * - ascending, if `start` is set and `end = nil`
      * - ascending, if `start` is smaller than `end`
      * - descending, if `start` is larger than `end`
      * @param start The start of the requested interval (exclusive, `null` indicates from beginning of time)
@@ -456,8 +456,8 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
      * The samples must be sorted.
      * <br>
      * The sort order of the result is:
-     * - ascending, if `end = nil`
-     * - descending, if `end != nil` and `start = nil`
+     * - descending, if `start = nil`
+     * - ascending, if `start` is set and `end = nil`
      * - ascending, if `start` is smaller than `end`
      * - descending, if `start` is larger than `end`
      *
@@ -474,33 +474,46 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
             // Negative counts are treated as zero
             return new ArrayList<>();
         }
+        Range range = range(start, end);
+        if (range.descending()) {
+            return selectDescending(range.lower(), range.upper(), limit);
+        }
+        return selectAscending(range.lower(), range.upper(), limit);
+    }
+
+    /**
+     * The indices of the selected samples, and the order in which they are selected.
+     * @param lower The index of the first sample in the range (inclusive)
+     * @param upper The index after the last sample in the range (exclusive)
+     * @param descending `true`, if the samples are selected from the upper end (newest first)
+     */
+    private record Range(int lower, int upper, boolean descending) {}
+
+    /**
+     * Select the samples of an interval, according to the table in the specification (Messages.md):
+     * - No start: Descending, up to `end` (inclusive), or all samples if `end` is also missing
+     * - Only start: Ascending, after `start` (exclusive)
+     * - `start` before `end`: Ascending, after `start` (exclusive) up to `end` (inclusive)
+     * - `start` after `end`: Descending, from `end` (inclusive) to `start` (exclusive)
+     * - `start` equal to `end`: No samples
+     */
+    private @NotNull Range range(@Nullable Instant start, @Nullable Instant end) {
         start = Timestamp.withPrecision(start);
         end = Timestamp.withPrecision(end);
+        int size = value == null ? 0 : value.size();
         if (start == null) {
-            // No start provided, so use beginning of time
             if (end == null) {
-                // No start or end, so return the (limited) full history in ascending order
-                return selectAscending(0, value.size(), limit);
+                return new Range(0, size, true);
             }
-            // No start, but end provided: descending order, end inclusive
-            int endIndex = firstIndexAfter(end);
-            return selectDescending(0, endIndex, limit);
+            return new Range(0, firstIndexAfter(end), true);
         }
-
         if (end == null) {
-            // Start, but no end, so return in ascending order
-            int startIndex = firstIndexAfter(start);
-            return selectAscending(startIndex, value.size(), limit);
+            return new Range(firstIndexAfter(start), size, false);
         }
         if (end.isBefore(start)) {
-            // Reverse order requested
-            // This case needs to be treated differently, due to start being exclusive and end inclusive
-            return selectDescending(end, start, limit);
+            return new Range(firstIndexAtOrAfter(end), firstIndexAtOrAfter(start), true);
         }
-        // Both start and end given in "correct" order, so return ascending
-        int startIndex = firstIndexAfter(start);
-        int endIndex = firstIndexAfter(end);
-        return selectAscending(startIndex, endIndex, limit);
+        return new Range(firstIndexAfter(start), firstIndexAfter(end), false);
     }
 
     /**
@@ -543,23 +556,6 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
         return result;
     }
 
-    /**
-     Select samples in the history in a date range in descending order, optionally limited to a maximum count.
-     - Parameter start: The lower bound of the interval (inclusive)
-     - Parameter end: The upper bound of the interval (exclusive)
-     - Parameter limit: The optional count limit to apply, returning only the `limit` number of newest samples.
-     */
-    private @NotNull List<Sample> selectDescending(@NotNull Instant start, @NotNull Instant end, @Nullable Long limit) {
-        // The lower index of the subsequence is given by `start`
-        // Start is inclusive, so we find the first index larger than or equal to `start`
-        int lowerIndex = firstIndexAtOrAfter(start);
-        // The higher index is given by `end`, but exclusive.
-        // Since we need the index after the last included element, we select the first index larger than or equal to `end`
-        int higherIndex = firstIndexAtOrAfter(end);
-        // Now we select the subrange in descending order, with the limit applied from the higher index
-        return selectDescending(lowerIndex, higherIndex, limit);
-    }
-
     private int firstIndexAfter(@NotNull Instant timestamp) {
         if (value == null) {
             return 0;
@@ -595,19 +591,39 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
     // MARK: Deletion
 
     /**
-     * Delete samples in an interval up to a given depth
+     * Delete all samples in an interval up to a given depth
      * @param start The start of the interval to delete (exclusive, null indicates beginning of time)
      * @param end The end of the interval to delete (inclusive, null indicates end of time)
      * @param depth The number of levels to descend into the tree for deletion
      */
     public void delete(@Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
-        deleteSamples(start, end);
+        delete(start, end, depth, null);
+    }
+
+    /**
+     * Delete all samples at this node within an interval.
+     * @param start The start of the interval to delete (exclusive, null indicates beginning of time)
+     * @param end The end of the interval to delete (inclusive, null indicates end of time)
+     */
+    public void deleteSamples(@Nullable Instant start, @Nullable Instant end) {
+        deleteSamples(start, end, null);
+    }
+
+    /**
+     * Delete samples in an interval up to a given depth
+     * @param start The start of the interval to delete (exclusive, null indicates beginning of time)
+     * @param end The end of the interval to delete (inclusive, null indicates end of time)
+     * @param depth The number of levels to descend into the tree for deletion
+     * @param limit The maximum number of samples to delete at each node, in the order of a request (null deletes all samples in the interval)
+     */
+    public void delete(@Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limit) {
+        deleteSamples(start, end, limit);
         if (depth != null && depth <= 0) {
             return;
         }
         Long newDepth = depth != null ? depth - 1 : null;
         for (SampleTree child : children.values()) {
-            child.delete(start, end, newDepth);
+            child.delete(start, end, newDepth, limit);
         }
     }
 
@@ -616,38 +632,26 @@ public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
      * The samples must be sorted, otherwise the deletion may miss samples or delete the wrong samples.
      * @param start The start of the interval to delete (exclusive, null indicates beginning of time)
      * @param end The end of the interval to delete (inclusive, null indicates end of time)
+     * @param limit The maximum number of samples to delete, selected in the same order as for requests (null deletes all samples in the interval)
      */
-    public void deleteSamples(@Nullable Instant start, @Nullable Instant end) {
+    public void deleteSamples(@Nullable Instant start, @Nullable Instant end, @Nullable Long limit) {
         if (value == null) {
             return;
         }
-        int from = 0, to = value.size();
-        start = Timestamp.withPrecision(start);
-        end = Timestamp.withPrecision(end);
-
-        if (isReverseOrder(start, end)) {
-            if (end != null) {
-                from = firstIndexAtOrAfter(end); // End is inclusive
-            }
-            if (start != null) {
-                to = firstIndexAtOrAfter(start); // Start is exclusive
-            }
-        } else {
-            if (start != null) {
-                from = firstIndexAfter(start); // Start is exclusive
-            }
-            if (end != null) {
-                to = firstIndexAfter(end); // End is inclusive
+        if (limit != null && limit <= 0) {
+            // Negative counts are treated as zero
+            return;
+        }
+        Range range = range(start, end);
+        int from = range.lower();
+        int to = range.upper();
+        if (limit != null && limit < to - from) {
+            if (range.descending()) {
+                from = to - limit.intValue();
+            } else {
+                to = from + limit.intValue();
             }
         }
-
         value.subList(from, to).clear();
-    }
-
-    private boolean isReverseOrder(@Nullable Instant start, @Nullable Instant end) {
-        if (start == null || end == null) {
-            return false;
-        }
-        return start.isAfter(end);
     }
 }

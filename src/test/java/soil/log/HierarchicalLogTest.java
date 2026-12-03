@@ -71,7 +71,7 @@ class LogStorage implements Storage {
 
     @Override
     public @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end,
-            @Nullable Long depth) {
+            @Nullable Long depth, @Nullable Long limitPerNode) {
         throw new UnsupportedOperationException("Unimplemented method 'delete'");
     }
 

@@ -47,7 +47,8 @@ class UniqueTimestampTests {
     }
 
     private static List<Sample> stored(Storage storage, Path path) {
-        return storage.tree(path, null, null, null, null).join().samples();
+        // Without a start, the newest sample is first, so start before all samples to get them in ascending order
+        return storage.tree(path, Instant.MIN, null, null, null).join().samples();
     }
 
     private static List<Object> values(List<Sample> samples) {

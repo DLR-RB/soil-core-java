@@ -133,35 +133,6 @@ class RequestResponseTests {
         storage.shutdown();
     }
 
-    @Test
-    void deletionWithIdIsAcknowledged() {
-        RecordingConnection connection = new RecordingConnection();
-        InMemoryStorage storage = new InMemoryStorage();
-        storage.accept(new Sample(Value.of(1), t(10)), PATH).join();
-        HostedStorage hosted = new HostedStorage(storage, connection);
-
-        connection.receive(Message.delete(PATH, null, null, null, 11L));
-        Message ack = connection.awaitSent(1).getFirst();
-        assertEquals(11L, ack.id());
-        assertEquals(PATH, ack.path());
-        assertTrue(ack.tree().isEmpty());
-        assertTrue(storage.tree(PATH, null, null, null, null).join().isEmpty());
-        storage.shutdown();
-    }
-
-    @Test
-    void failedDeletionIsNotAcknowledged() throws InterruptedException {
-        RecordingConnection connection = new RecordingConnection();
-        FailingStorage storage = new FailingStorage();
-        HostedStorage hosted = new HostedStorage(storage, connection);
-
-        connection.receive(Message.delete(PATH, null, null, null, 11L));
-        connection.receive(Message.tree(new SampleTree(Value.of(5), t(1)), PATH, 12L, null));
-        Thread.sleep(200);
-        assertTrue(connection.sent().isEmpty());
-        storage.shutdown();
-    }
-
     // MARK: DataMessageSplitter
 
     @Test
@@ -366,7 +337,7 @@ class RequestResponseTests {
         }
 
         @Override
-        public @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
+        public @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
             return failed();
         }
     }

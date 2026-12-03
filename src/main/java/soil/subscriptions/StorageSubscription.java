@@ -137,8 +137,8 @@ public final class StorageSubscription implements ObservableStorage {
     // MARK: Storage
 
     @Override
-    public @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
-        return storage.delete(path, start, end, depth);
+    public @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
+        return storage.delete(path, start, end, depth, limitPerNode);
     }
 
     @Override

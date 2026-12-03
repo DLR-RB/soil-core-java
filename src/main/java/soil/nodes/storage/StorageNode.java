@@ -69,7 +69,19 @@ public interface StorageNode extends ProviderNode, ReceiverNode {
      * @return A future that can be awaited for completion.
      */
     default @NotNull CompletableFuture<Void> delete(@Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
-        return storage().delete(path(), start, end, depth);
+        return delete(start, end, depth, null);
+    }
+
+    /**
+     * Delete a limited number of samples in an interval.
+     * @param start The start of the interval to delete (exclusive, `null` indicates from beginning of time)
+     * @param end The end of the interval to delete (inclusive, `null` indicates to end of time)
+     * @param depth The number of levels to include for deletion below the given path, `null` means the full sub-tree.
+     * @param limitPerNode The maximum number of samples to delete for each node, selected in the order of requests (`null` deletes all)
+     * @return A future that can be awaited for completion.
+     */
+    default @NotNull CompletableFuture<Void> delete(@Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
+        return storage().delete(path(), start, end, depth, limitPerNode);
     }
 
     /**

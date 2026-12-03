@@ -67,13 +67,13 @@ public class InMemoryStorage extends Actor implements Storage {
 
     // MARK: Storage
 
-    public @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth) {
+    public @NotNull CompletableFuture<Void> delete(@NotNull Path path, @Nullable Instant start, @Nullable Instant end, @Nullable Long depth, @Nullable Long limitPerNode) {
         return run(() -> {
             SampleTree node = root.existingTree(path);
             if (node == null) {
                 return;
             }
-            node.delete(start, end, depth);
+            node.delete(start, end, depth, limitPerNode);
         });
     }
 }

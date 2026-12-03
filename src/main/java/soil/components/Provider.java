@@ -78,8 +78,8 @@ public interface Provider {
      * Provides the values in a date range for a path.
      * <br>
      * The sort order of the result is:
-     * - ascending, if `end = nil`
-     * - descending, if `end != nil` and `start = nil`
+     * - descending, if `start = nil`
+     * - ascending, if `start != nil` and `end = nil`
      * - ascending, if `start` smaller `end`
      * - descending, if `start` larger `end`
      *
@@ -112,8 +112,8 @@ public interface Provider {
      * Provides the values in a date range for a path.
      * <br>
      * The sort order of the result is:
-     * - ascending, if `end = nil`
-     * - descending, if `end != nil` and `start = nil`
+     * - descending, if `start = nil`
+     * - ascending, if `start != nil` and `end = nil`
      * - ascending, if `start` is earlier than `end`
      * - descending, if `start` is later than `end`
      *
