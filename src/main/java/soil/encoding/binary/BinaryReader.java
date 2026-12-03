@@ -12,6 +12,7 @@ import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import soil.data.Names;
 import soil.data.Path;
 import soil.data.Sample;
 import soil.data.SampleTree;
@@ -81,7 +82,7 @@ final class BinaryReader {
         for (long i = 0; i < childCount; i++) {
             String name = readString();
             // If a name appears multiple times, then the last child is used
-            children.put(name, readTree());
+            children.put(Names.normalize(name), readTree());
         }
         leaveNested();
         return new SampleTree(samples, children);
@@ -128,7 +129,7 @@ final class BinaryReader {
                 for (long i = 0; i < count; i++) {
                     String key = readString();
                     // If a key appears multiple times, then the last entry is used
-                    map.put(key, readTaggedValue());
+                    map.put(Names.normalize(key), readTaggedValue());
                 }
                 leaveNested();
                 yield Value.of(map);

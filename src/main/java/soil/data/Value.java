@@ -233,6 +233,13 @@ public sealed interface Value
      */
     record MapValue(Map<String, Value> value) implements Value {
 
+        /**
+         * Create a map value. Keys that are equivalent (see {@link Names}) are the same key, the last entry is used.
+         */
+        public MapValue {
+            value = Names.normalizeKeys(value);
+        }
+
         @Override
         public @NotNull Object rawValue() {
             return value;

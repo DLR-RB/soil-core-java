@@ -1,6 +1,7 @@
 package soil.data;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -39,7 +40,7 @@ public final class Path implements Comparable<Path> {
         for (String s: components) {
             Objects.requireNonNull(s, "path component cannot be null");
         }
-        this.components = components;
+        this.components = Names.normalize(components);
     }
 
     /**
@@ -51,7 +52,7 @@ public final class Path implements Comparable<Path> {
         for (String s: components) {
             Objects.requireNonNull(s, "path component cannot be null");
         }
-        this.components = List.of(components);
+        this.components = Names.normalize(List.of(components));
     }
 
     /**
@@ -62,7 +63,7 @@ public final class Path implements Comparable<Path> {
     private Path(List<String> original, String component) {
         components = new ArrayList<>(original.size() + 1);
         components.addAll(original);
-        components.add(component);
+        components.add(Names.normalize(component));
     }
 
     /**
@@ -73,7 +74,7 @@ public final class Path implements Comparable<Path> {
     private Path(List<String> original, List<String> suffix) {
         components = new ArrayList<>(original.size() + suffix.size());
         components.addAll(original);
-        components.addAll(suffix);
+        components.addAll(Names.normalize(suffix));
     }
 
     /**
@@ -84,7 +85,7 @@ public final class Path implements Comparable<Path> {
     private Path(List<String> original, String[] suffix) {
         components = new ArrayList<>(original.size() + suffix.length);
         components.addAll(original);
-        Collections.addAll(components, suffix);
+        Collections.addAll(components, Names.normalize(Arrays.asList(suffix)).toArray(String[]::new));
     }
 
     /**

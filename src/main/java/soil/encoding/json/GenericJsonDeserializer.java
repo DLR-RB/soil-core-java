@@ -11,6 +11,7 @@ import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import soil.data.Names;
 import soil.data.Path;
 import soil.data.Sample;
 import soil.data.SampleTree;
@@ -131,7 +132,7 @@ final class GenericJsonDeserializer {
                     if (!(child.getValue() instanceof JsonNode.JsonObject childObject)) {
                         throw new DecodingException("Child '" + child.getKey() + "' must be an object");
                     }
-                    children.put(child.getKey(), readNode(childObject).tree);
+                    children.put(Names.normalize(child.getKey()), readNode(childObject).tree);
                 }
             }
         }
@@ -288,7 +289,7 @@ final class GenericJsonDeserializer {
             }
             ValueType type = converter.decodeValueType(elements.get(i + 1));
             // The last entry for a key is used
-            result.put(key, decodeValue(elements.get(i + 2), type));
+            result.put(Names.normalize(key), decodeValue(elements.get(i + 2), type));
         }
         return result;
     }

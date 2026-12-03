@@ -25,7 +25,7 @@ public abstract class BaseTree<T, Self extends BaseTree<T, Self>> {
      */
     protected BaseTree(@Nullable T value, @NotNull Map<String, Self> children) {
         this.value = value;
-        this.children = children;
+        this.children = Names.normalizeKeys(children);
     }
 
     // MARK: Subclass requirements
@@ -83,7 +83,7 @@ public abstract class BaseTree<T, Self extends BaseTree<T, Self>> {
      * @return The child, or null
      */
     public @Nullable Self getChild(String name) {
-        return children.get(name);
+        return children.get(Names.normalize(name));
     }
 
     /**
@@ -141,7 +141,7 @@ public abstract class BaseTree<T, Self extends BaseTree<T, Self>> {
      */
     public @NotNull Self createChild(String name, @Nullable T value, @NotNull Map<String, Self> children) {
         Self child = create(value, children);
-        this.children.put(name, child);
+        this.children.put(Names.normalize(name), child);
         return child;
     }
 
@@ -331,10 +331,10 @@ public abstract class BaseTree<T, Self extends BaseTree<T, Self>> {
         for (NamedTree<Self> child : children) {
             Self childTree = child.tree();
             if (childTree.isEmpty()) {
-                this.children.remove(child.name());
+                this.children.remove(Names.normalize(child.name()));
                 continue;
             }
-            this.children.put(child.name(), childTree);
+            this.children.put(Names.normalize(child.name()), childTree);
         }
     }
 
@@ -346,9 +346,9 @@ public abstract class BaseTree<T, Self extends BaseTree<T, Self>> {
      */
     public void replace(String name, Self child) {
         if (child.isEmpty()) {
-            children.remove(name);
+            children.remove(Names.normalize(name));
         } else {
-            children.put(name, child);
+            children.put(Names.normalize(name), child);
         }
     }
 
