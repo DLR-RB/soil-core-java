@@ -7,7 +7,7 @@
 
     <groupId>de.dlr.gsoc.mcds.soil</groupId>
     <artifactId>soil-core</artifactId>
-    <version>1.6.0-SNAPSHOT</version>
+    <version>1.6.0</version>
     <packaging>bundle</packaging>
     <name>SOIL Core</name>
     <description>Core API, interfaces, and primitives for SOIL</description>
@@ -142,7 +142,7 @@
 
     <profiles>
         <!-- Release to Maven Central: mvn -Prelease clean deploy
-             Requires a GPG key and Central Portal credentials (server id "central") in settings.xml -->
+             Requires a GPG key and Central Portal credentials (server id "central-portal") in settings.xml -->
         <profile>
             <id>release</id>
             <build>
@@ -167,7 +167,7 @@
                         <version>0.12.0</version>
                         <extensions>true</extensions>
                         <configuration>
-                            <publishingServerId>central</publishingServerId>
+                            <publishingServerId>central-portal</publishingServerId>
                             <autoPublish>false</autoPublish>
                         </configuration>
                     </plugin>
