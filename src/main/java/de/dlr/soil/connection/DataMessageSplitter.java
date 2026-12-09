@@ -176,6 +176,13 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
     /// An internal flag to only once create a log message if no receiver is present
     private boolean shouldWarnAboutMissingReceiver = true;
 
+    /// The maximum number of messages to keep while no receiver is set
+    private static final int MAX_PENDING_MESSAGES = 1024;
+
+    /// Messages received before a receiver was set (e.g. while a server attaches its layers to a new connection),
+    /// kept until a receiver is set. Only accessed on the actor.
+    private final List<Message> pendingMessages = new ArrayList<>();
+
     /**
      * Wrap a connection to only transmit simple data messages.
      *
@@ -308,7 +315,22 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
      */
     @Override
     public @NotNull CompletableFuture<Void> setReceiver(@Nullable MessageReceiver receiver) {
-        return run(() -> { this.receiver = receiver; });
+        return run(() -> {
+            this.receiver = receiver;
+            if (receiver != null && !pendingMessages.isEmpty()) {
+                // Deliver the messages received before the receiver was set, in order of reception
+                List<Message> messages = new ArrayList<>(pendingMessages);
+                pendingMessages.clear();
+                for (Message message : messages) {
+                    receiver.accept(message).exceptionally(error -> {
+                        if (log != null) {
+                            log.error("Failed to process received message: " + error);
+                        }
+                        return null;
+                    });
+                }
+            }
+        });
     }
 
     public @NotNull CompletableFuture<@Nullable MessageReceiver> getReceiver() {
@@ -361,10 +383,20 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
      */
     @Override
     public @NotNull CompletableFuture<Void> accept(@NotNull Message message) {
-        if (receiver == null) {
-            if (shouldWarnAboutMissingReceiver) {
+        // Handle on the actor, so that the order relative to setReceiver() is preserved.
+        // The actor doesn't wait for the receiver, so it can send messages while processing.
+        return run(() -> forward(message)).thenCompose(future -> future);
+    }
+
+    private CompletableFuture<Void> forward(Message message) {
+        MessageReceiver localReceiver = receiver;
+        if (localReceiver == null) {
+            // Keep the message until a receiver is set, it may be sent while the connection is set up
+            if (pendingMessages.size() < MAX_PENDING_MESSAGES) {
+                pendingMessages.add(message);
+            } else if (shouldWarnAboutMissingReceiver) {
                 if (log != null) {
-                    log.warn("No receiver for message");
+                    log.warn("No receiver for message, discarding");
                 }
                 shouldWarnAboutMissingReceiver = false;
             }
@@ -372,6 +404,6 @@ public class DataMessageSplitter extends Actor implements MessageConnection, Mes
         }
 
         shouldWarnAboutMissingReceiver = true; // Reset flag
-        return receiver.accept(message);
+        return localReceiver.accept(message);
     }
 }
