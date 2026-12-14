@@ -5,10 +5,8 @@
 // Storage here is `InMemoryStorage`: a real component that acts as both a
 // Provider (you can read from it) and a Receiver (you can write to it).
 //
-// Run it after building the project:
-//   ./mvnw -q compile
-//   java -cp "target/classes:$(find ~/.m2 -name 'annotations-*.jar' | head -1)" \
-//        de.dlr.soil.examples.DeviceManager
+// Run it from the repository root:
+//   mvn -q test-compile exec:java -Dexec.mainClass=de.dlr.soil.examples.DeviceManager
 
 package de.dlr.soil.examples;
 
@@ -44,6 +42,7 @@ public class DeviceManager {
         System.out.println(newest.value() + " @ " + newest.timestamp());
 
         // 4. Read the whole history of a path (all samples).
+        //    Without a start time, a storage returns the newest sample first.
         System.out.println("\n=== Full temperature history ===");
         for (Sample sample : storage.samples(Path.of("temperature"), null, null).join()) {
             System.out.println(sample.value() + " @ " + sample.timestamp());

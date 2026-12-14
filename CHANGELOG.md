@@ -5,6 +5,10 @@
 - Protobuf encoding of messages and values (`de.dlr.soil.encoding.protobuf.ProtobufEncoding`)
 - The JSON and binary encodings clamp timestamps outside of the range of `Instant`, instead of rejecting them
 - `Timestamp.fromUnixClamped()` to decode timestamps in other encodings
+- New `Quickstart` and `OwnComponent` examples, and a restructured guide
+- The examples are compiled and run as part of the tests, and can be run with `mvn test-compile exec:java`
+- Fixed examples: `Library` hid samples without timestamps, `SensorNetwork` shared one subscription between
+  all connections, and didn't wait for all updates
 
 ## 1.6.0
 

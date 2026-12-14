@@ -10,6 +10,11 @@ import org.jetbrains.annotations.Nullable;
  * A tree structure containing timestamped values (samples).
  * <p>
  * Each node stores a list of samples and a map of child nodes indexed by path component.
+ * <p>
+ * A tree is a plain container: Methods like {@code add}, {@code addChild} and {@code append} keep the
+ * samples in the order in which they are added, and don't check their timestamps.
+ * A node should hold only one sample per timestamp (samples without a timestamp count as having the same one).
+ * Storages and decoders ensure this, and {@link #removeDuplicateSamples()} can be used to do so explicitly.
  */
 public class SampleTree extends BaseTree<List<Sample>, SampleTree> {
 

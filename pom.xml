@@ -7,7 +7,7 @@
 
     <groupId>de.dlr.gsoc.mcds.soil</groupId>
     <artifactId>soil-core</artifactId>
-    <version>1.6.0</version>
+    <version>1.7.0-SNAPSHOT</version>
     <packaging>bundle</packaging>
     <name>SOIL Core</name>
     <description>Core API, interfaces, and primitives for SOIL</description>
@@ -105,6 +105,37 @@
                         <!-- Import all other packages automatically, except own packages -->
                         <Import-Package>!de.dlr.soil.*,* </Import-Package>
                     </instructions>
+                </configuration>
+            </plugin>
+
+            <!-- Compile the examples with the tests, so that they can't break unnoticed. They are not part of the jar -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.6.1</version>
+                <executions>
+                    <execution>
+                        <id>add-examples</id>
+                        <phase>generate-test-sources</phase>
+                        <goals>
+                            <goal>add-test-source</goal>
+                        </goals>
+                        <configuration>
+                            <sources>
+                                <source>src/documentation/examples</source>
+                            </sources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Run an example: mvn test-compile exec:java -Dexec.mainClass=de.dlr.soil.examples.Quickstart -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <classpathScope>test</classpathScope>
                 </configuration>
             </plugin>
 

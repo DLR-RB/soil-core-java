@@ -9,9 +9,8 @@
 // 7. Publish/subscribe for filtering data streams
 // 8. Async data flow with CompletableFuture
 //
-// Run it after building the project:
-//   ./mvnw -q compile
-//   java -cp "target/classes:$(find ~/.m2 -name 'annotations-*.jar' | head -1)" de.dlr.soil.examples.SensorNetwork
+// Run it from the repository root:
+//   mvn -q test-compile exec:java -Dexec.mainClass=de.dlr.soil.examples.SensorNetwork
 //
 // The example supports switching between transport protocols and encodings:
 // - Transport.TCP / Transport.UDP  (line 68)
@@ -24,7 +23,7 @@ import de.dlr.soil.components.Receiver;
 import de.dlr.soil.connection.HostedObservableStorage;
 import de.dlr.soil.connection.RemoteObservableStorage;
 import de.dlr.soil.connection.RemoteStorage;
-import de.dlr.soil.storage.ObservingStorage;
+import de.dlr.soil.storage.MultiSubscriberStorage;
 import de.dlr.soil.encoding.MessageEncoding;
 import de.dlr.soil.encoding.json.CompactJsonEncoding;
 import de.dlr.soil.encoding.json.JsonEncoding;
@@ -41,6 +40,7 @@ import de.dlr.soil.messaging.Message;
 import de.dlr.soil.messaging.MessageConnection;
 import de.dlr.soil.storage.InMemoryStorage;
 import de.dlr.soil.stream.StreamConnection;
+import de.dlr.soil.subscriptions.StorageSubscription;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -48,9 +48,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Data hierarchy:
@@ -86,10 +84,10 @@ public class SensorNetwork {
         Server(Transport transport, Encoding encoding, int port) throws java.net.SocketException {
             this.transport = transport;
             this.encoding = encoding;
-            // A single shared observable storage for all connections.
-            // This allows subscriptions to be shared across all client connections.
+            // A single shared storage for all connections.
             this.sharedStorage = new InMemoryStorage();
-            ObservingStorage sharedObservable = new ObservingStorage(sharedStorage);
+            // Each connection gets its own subscription to the shared storage.
+            MultiSubscriberStorage subscribers = new MultiSubscriberStorage(sharedStorage);
 
             if (transport == Transport.TCP) {
                 // TCP: listen on a fixed port, accept incoming streams.
@@ -104,7 +102,7 @@ public class SensorNetwork {
                 // request/response handling never .join()s its own actor thread.
                 tcpServer.onConnection(stream -> {
                     MessageConnection connection = toMessageConnectionTcp(stream, encoding);
-                    hostSharedObservable(connection, sharedObservable);
+                    hostSharedStorage(connection, subscribers);
                 });
 
                 tcpServer.start();
@@ -117,22 +115,21 @@ public class SensorNetwork {
                 udpServer.onConnection(conn -> {
                     // UdpConnection is already a FrameConnection, so framing is unnecessary.
                     MessageConnection connection = toMessageConnectionUdp(conn, encoding);
-                    hostSharedObservable(connection, sharedObservable);
+                    hostSharedStorage(connection, subscribers);
                 });
                 logMessage("[server] started, listening on port " + port);
             }
         }
 
-        // Attach the shared observable storage over a single connection.
-        private void hostSharedObservable(MessageConnection connection, ObservingStorage sharedObservable) {
-            // Host the shared observable storage over this single connection.
-            // This attaches both a HostedStorage (DATA/REQUEST) and a HostedObservable
-            // (subscribers) to the same connection without a second DecodedConnection,
-            // so nothing blocks its actor thread on .join().
-            HostedObservableStorage hosted = new HostedObservableStorage(sharedObservable, connection);
+        // Attach the shared storage to a single connection, with its own subscription.
+        private void hostSharedStorage(MessageConnection connection, MultiSubscriberStorage subscribers) {
+            // HostedObservableStorage handles data, requests and subscription messages
+            // of the connection.
+            StorageSubscription subscription = subscribers.createSubscription();
+            new HostedObservableStorage(subscription, connection);
 
-            // Handle connection close
-            hosted.getConnection().onClose(() -> {
+            connection.onClose(() -> {
+                subscribers.removeSubscription(subscription);
                 logMessage("[server] connection closed");
             });
             logMessage("[server] connection opened");
@@ -283,40 +280,39 @@ public class SensorNetwork {
         }
     }
 
-    // Test subscriber that counts received data points using AtomicInteger for thread safety
+    // Test subscriber that counts the received updates
     static class DataCounterReceiver implements Receiver {
-        private final AtomicInteger count = new AtomicInteger(0);
+        private int count = 0;
         private final String name;
-        private final boolean countTrees;  // if true, count by trees (not samples)
-        private final CountDownLatch latch;
 
-        DataCounterReceiver(String name, int expectedCount, boolean countTrees) {
+        DataCounterReceiver(String name) {
             this.name = name;
-            this.countTrees = countTrees;
-            this.latch = new CountDownLatch(expectedCount);
         }
 
         @Override
-        public CompletableFuture<Void> accept(SampleTree tree, Path path) {
-            int n = tree.samples().size();
-            int trees = countTrees ? 1 : n;  // count trees or samples based on mode
-            count.addAndGet(trees);
-            System.out.println("[" + name + "] RECEIVED @" + System.nanoTime()
-                + " path=" + path + " samples=" + n + " (total: " + count.get() + ")");
-            latch.countDown();
+        public synchronized CompletableFuture<Void> accept(SampleTree tree, Path path) {
+            count += 1;
+            System.out.println("[" + name + "] received path=" + path
+                + " samples=" + tree.samples().size() + " (total: " + count + ")");
+            notifyAll();
             return CompletableFuture.completedFuture(null);
         }
 
-        int getCount() {
-            return count.get();
+        synchronized int getCount() {
+            return count;
         }
 
-        boolean await(int timeout, TimeUnit unit) throws InterruptedException {
-            return latch.await(timeout, unit);
-        }
-
-        void reset(int expectedCount) {
-            throw new UnsupportedOperationException("Reset not supported - use a new receiver instance per phase");
+        // Wait until at least the expected number of updates was received
+        synchronized void await(int expected, Duration timeout) throws InterruptedException {
+            long end = System.nanoTime() + timeout.toNanos();
+            while (count < expected) {
+                long remaining = (end - System.nanoTime()) / 1_000_000;
+                if (remaining <= 0) {
+                    System.out.println("[WARNING] Timeout waiting for data");
+                    return;
+                }
+                wait(remaining);
+            }
         }
     }
 
@@ -392,9 +388,7 @@ public class SensorNetwork {
             System.out.println("This demonstrates how subscribers can filter data streams");
             System.out.println("by subscribing to specific paths.\n");
 
-            // Create subscriber clients - one for temperature (expects 2 trees), one for full data (expects 3 trees)
-            DataCounterReceiver receiverTemp = new DataCounterReceiver("subscriber-temp", 2, true);
-            DataCounterReceiver receiverFull = new DataCounterReceiver("subscriber-full", 3, true);
+            DataCounterReceiver receiverTemp = new DataCounterReceiver("subscriber-temp");
 
             subscriber = new SubscriberClient("subscriber-temp", transport, encoding, HOST, PORT, receiverTemp);
 
@@ -415,13 +409,9 @@ public class SensorNetwork {
             );
             tempFutures.join();
 
-            // Wait for subscriber to receive with timeout check
-            boolean tempReceived = receiverTemp.await(2, TimeUnit.SECONDS);
-            if (!tempReceived) {
-                System.out.println("[WARNING] Timeout waiting for temperature data");
-            }
+            receiverTemp.await(2, Duration.ofSeconds(2));
 
-            // The subscriber should have received these readings (2 temperature trees)
+            // The subscriber should have received these readings (2 temperature updates)
             int tempCount = receiverTemp.getCount();
             System.out.println("\n[subscriber-temp] Total readings received: " + tempCount);
 
@@ -429,11 +419,7 @@ public class SensorNetwork {
             System.out.println("\n[server] Sending humidity data @ " + System.nanoTime() + "...");
             sensors.get(2).sendTemperature(Path.of("sensors", "basement", "humidity"), 55.0, t1.plus(Duration.ofMinutes(15))).join();
 
-            // Wait for subscriber to receive
-            boolean humidityReceived = receiverTemp.await(2, TimeUnit.SECONDS);
-            if (!humidityReceived) {
-                System.out.println("[WARNING] Timeout waiting for humidity data");
-            }
+            receiverTemp.await(3, Duration.ofSeconds(2));
 
             int finalCount = receiverTemp.getCount();
             System.out.println("[subscriber-temp] Total readings after humidity send: " + finalCount);

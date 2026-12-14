@@ -1,10 +1,8 @@
 // This example shows hierarchical data in SOIL Core: a SampleTree can hold not only
 // values, but also nested trees and a *history* of samples at the same path.
 //
-// Run it after building the project:
-//   ./mvnw -q compile
-//   java -cp "target/classes:$(find ~/.m2 -name 'annotations-*.jar' | head -1)" \
-//        de.dlr.soil.examples.WeatherStation
+// Run it from the repository root:
+//   mvn -q test-compile exec:java -Dexec.mainClass=de.dlr.soil.examples.WeatherStation
 
 package de.dlr.soil.examples;
 
@@ -78,7 +76,8 @@ public class WeatherStation {
         String unit = m.get("unit").rawValue().toString();
         System.out.println(temp + unit);
 
-        // 4. Read a whole history: all samples at a path, oldest first.
+        // 4. Read a whole history: all samples at a path.
+        //    A tree keeps them in the order in which they were added.
         List<Sample> allHumidity = station.getChild("humidity").samples();
         System.out.println("\n=== Humidity readings (" + allHumidity.size() + ") ===");
         for (Sample s : allHumidity) {

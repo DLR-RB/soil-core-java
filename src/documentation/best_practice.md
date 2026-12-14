@@ -1,237 +1,247 @@
-# SOIL Core in Java - Quickstart
+# SOIL Core in Java - Guide
 
-A hands-on introduction to the core concepts of SOIL Core in Java. The runnable examples in
-[src/documentation/examples/](../examples/) back every concept shown below.
+A hands-on introduction to SOIL with Java. It starts with two components talking to each other,
+and then explains the parts. The concepts themselves are described in the
+[SOIL documentation](https://github.com/DLR-RB/soil-documentation).
 
+- [1. First program](#1-first-program)
+- [2. Data](#2-data)
+- [3. Components](#3-components)
+- [4. Remote components](#4-remote-components)
+- [5. Your own components](#5-your-own-components)
+- [6. Transports and encodings](#6-transports-and-encodings)
+- [7. Messages](#7-messages)
 
-## Core concepts at a glance
+## 1. First program
 
-These building blocks are used constantly:
+[`Quickstart.java`](examples/Quickstart.java) runs a server, which hosts a storage, and a client, which uses it.
+Run it from the repository root:
 
-| Concept | What it is | Analogy |
-|---------|------------|---------|
-| `Value` | A single piece of data (number, string, map, list, …) | a JSON value |
-| `Sample` | A `Value` plus a timestamp | a value "at a point in time" |
-| `SampleTree` | A tree of samples, addressed by paths | a folder structure that stores history |
-| `Message` | A command or event for remote communication | a JSON-RPC request/response |
-| Connection | `TcpSocketConnection` (stream) or `UdpConnection` (frames) | how data is delivered over the network |
-| `MessageEncoding` | `JsonEncoding`, `CompactJsonEncoding` or `BinaryEncoding` | how messages are serialized to bytes |
-
-Paths address data like file paths:
-- `new Path("temperature")` or `new Path("device", "sensors", "0", "temp")`
-- `Path.of("temperature")` or `Path.of("device", "sensors", "0", "temp")`
-
----
-
-## 1. Values, Samples, SampleTrees, Messages
-
-The `SampleTree` is the heart of the data model. Children are addressed by name, and a single path can hold *many* samples over time.
-
-`Value` has no public constructor; it is a sealed interface. Use the record types directly:
-
-```java
-// A MAP value, like a JSON object.
-Value book = new Value.MapValue(Map.of(
-    "title",  new Value.StringValue("1984"),
-    "author", new Value.StringValue("George Orwell"),
-    "year",   new Value.IntegerValue(1949)
-));
-
-SampleTree tree = new SampleTree();
-tree.addChild("books", book);   // add a value under the path "books"
-tree.addChild("books", book);   // a second value -> now "books" has two samples (a history)
-
-Sample newest = tree.getChild("books").newestSample();
+```bash
+mvn -q test-compile exec:java -Dexec.mainClass=de.dlr.soil.examples.Quickstart
 ```
 
-A few things worth remembering:
+```
+Update for [room, temperature]: 21.5 (double)
+Current value: 21.5 (double) (2026-01-01T12:00:00Z)
+```
 
-- `addChild(name, value)` appends to the samples at that path.
-- `getChild(name)` returns the node.
-- `newestSample()` gives the most recent sample.
-- `samples()` returns **all** samples at a path, oldest first - the full history.
-- `Value.of(long)` / `Value.of(String)` create simple values; nested data uses `MapValue` / `ListValue`.
-
-See the full example: **`Library.java`**.
-
-
-
-### Messages for remote communication
-
-At the heart of SOIL's communication is the `Message` type. Messages are what get sent over the wire between `Provider` and `Receiver`.
+The client does three things with the storage of the server:
 
 ```java
-// A DATA message carries a SampleTree to the receiver.
-Message data = Message.tree(sampleTree, Path.of("temperature"));
+// Subscribe: the receiver is called for every new value below "room"
+remote.setReceiver(receiver).join();
+remote.subscribe(Path.of("room"), null).join();
 
-// A REQUEST asks for data from the remote side.
+// Write a value with the current time
+remote.acceptCurrent(Value.of(21.5), Path.of("room", "temperature")).join();
+
+// Read the current value
+SampleTree result = remote.currentTree(Path.of("room", "temperature"), 0L).join();
+```
+
+`remote` behaves like a local storage, but sends messages over a connection.
+The rest of this guide explains these parts.
+
+## 2. Data
+
+| Concept      | What it is                                                             |
+|:-------------|:-----------------------------------------------------------------------|
+| `Path`       | A list of names which identifies a node, e.g. `Path.of("room", "temperature")` |
+| `Value`      | A single piece of data: integer, double, string, binary data, path, list, map or null |
+| `Sample`     | A `Value` with an optional timestamp                                   |
+| `SampleTree` | A tree of nodes, where each node holds samples and child nodes         |
+
+`Value` is a sealed interface. Create simple values with `Value.of(...)`, and maps and lists
+with `Value.MapValue` and `Value.ListValue`:
+
+```java
+Value book = new Value.MapValue(Map.of(
+    "title", Value.of("1984"),
+    "year", Value.of(1949)
+));
+
+Instant t0 = Instant.parse("2020-01-01T00:00:00Z");
+SampleTree library = new SampleTree();
+library.addChild("visitors", Value.of(1200), t0);
+library.addChild("visitors", Value.of(1350), t0.plusSeconds(86400));
+
+Sample newest = library.getChild("visitors").newestSample();   // 1350
+List<Sample> history = library.getChild("visitors").samples(); // in the order added
+```
+
+A node holds **at most one sample per timestamp**, and samples without a timestamp count as having the same one.
+Storages and decoders replace the older sample. A `SampleTree` is a plain container which doesn't check this,
+so give the samples that you add yourself different timestamps.
+
+See [`Library.java`](examples/Library.java) and [`WeatherStation.java`](examples/WeatherStation.java).
+
+## 3. Components
+
+A component takes one or more roles, each of which is an interface:
+
+| Interface           | Operations                             | Use it for                                   |
+|:--------------------|:---------------------------------------|:---------------------------------------------|
+| `Receiver`          | `accept`                               | Actuators, displays, anything that takes data |
+| `Provider`          | `tree`, `samples`, `currentSample`     | Sensors which are read on request            |
+| `Storage`           | Both, and `delete`                     | Databases and buffers                        |
+| `Observable`        | `subscribe`, `unsubscribe`, `setReceiver` | Sources of updates                        |
+| `ObservableStorage` | Storage and observable                 | A storage which reports changes              |
+
+`InMemoryStorage` is the simplest storage:
+
+```java
+InMemoryStorage storage = new InMemoryStorage();
+storage.accept(Value.of(21.5), Path.of("temperature"), t0).join();
+storage.accept(Value.of(22.1), Path.of("temperature"), t0.plusSeconds(60)).join();
+
+// The current value
+Sample current = storage.currentSample(Path.of("temperature")).join();
+
+// The history, newest first
+List<Sample> history = storage.samples(Path.of("temperature")).join();
+
+storage.shutdown(); // InMemoryStorage runs a background thread
+```
+
+All operations return a `CompletableFuture`, and may complete in any order.
+Wait for an operation (e.g. with `join()`) if the next one depends on it.
+
+See [`DeviceManager.java`](examples/DeviceManager.java).
+
+## 4. Remote components
+
+To use a component over a connection, one side **hosts** it, and the other side uses a **remote** component:
+
+| Host side                 | Other side                | Purpose                     |
+|:--------------------------|:--------------------------|:----------------------------|
+| `HostedStorage`           | `RemoteStorage`           | Write, read and delete      |
+| `HostedObservable`        | `RemoteObservable`        | Subscribe to updates        |
+| `HostedObservableStorage` | `RemoteObservableStorage` | Both                        |
+
+Both sides start with a `MessageConnection`, which is built from layers:
+
+```java
+MessageConnection messages(StreamConnection stream) {
+    return stream.apply(new SyncByteLengthFraming()).apply(new JsonEncoding());
+}
+```
+
+The server creates the hosted component for each new connection:
+
+```java
+InMemoryStorage data = new InMemoryStorage();
+MultiSubscriberStorage shared = new MultiSubscriberStorage(data);
+
+TcpSocketServer server = new TcpSocketServer(9999);
+server.onConnection(stream -> {
+    MessageConnection connection = messages(stream);
+    // Each connection needs its own subscription
+    StorageSubscription subscription = shared.createSubscription();
+    new HostedObservableStorage(subscription, connection);
+    connection.onClose(() -> shared.removeSubscription(subscription));
+});
+server.start();
+```
+
+The client wraps its connection:
+
+```java
+MessageConnection connection = messages(new TcpSocketClient("localhost", 9999).connect());
+RemoteObservableStorage remote = new RemoteObservableStorage(connection);
+```
+
+Things to keep in mind:
+
+- **No acknowledgements.** Only requests are answered. The future of a write or subscription completes
+  once the message is sent, not once the other side has processed it.
+- **No ordering.** Messages may be processed in a different order than they were sent. To read data back
+  after writing it, wait for an update which contains it, or request it again.
+- **Echoes.** A client which writes below a path it is subscribed to receives its own data.
+- **Timeouts.** A request completes after a timeout (30 seconds by default) with the data received until then.
+
+See [`SensorNetwork.java`](examples/SensorNetwork.java) for several clients and subscription exclusions.
+
+## 5. Your own components
+
+Implement the interface of the role which your device has.
+A receiver only needs `accept`:
+
+```java
+class Heater implements Receiver {
+    @Override
+    public CompletableFuture<Void> accept(SampleTree tree, Path path) {
+        Sample newest = tree.newestSample();
+        if (path.isEmpty() && newest != null && newest.value() instanceof Value.DoubleValue target) {
+            System.out.println("Heater target set to " + target.value() + " °C");
+        }
+        return CompletableFuture.completedFuture(null);
+    }
+}
+```
+
+A component only sees paths relative to itself. Mount components at paths to combine them into one tree:
+
+```java
+ProxyReceiver outputs = new ProxyReceiver();
+outputs.registerReceiver(new Heater(), Path.of("room", "heater"));
+
+outputs.accept(Value.of(23.0), Path.of("room", "heater")).join();
+```
+
+[`OwnComponent.java`](examples/OwnComponent.java) also shows a sensor which implements `Provider`, mounted with a `ProxyProvider`.
+
+To use your component remotely, implement `Storage` (accept, read and delete) and pass it to
+`HostedStorage`, or to `new MultiSubscriberStorage(...)` in the server above.
+`ProxyStorage` combines several storages into one tree.
+
+## 6. Transports and encodings
+
+The transport and the encoding are independent, and both sides must use the same ones.
+
+| Transport | Connection                                 | Characteristics                                      |
+|:----------|:-------------------------------------------|:-----------------------------------------------------|
+| TCP       | `TcpSocketServer`, `TcpSocketClient`       | A byte stream, which needs a framing                 |
+| UDP       | `UdpSocket`                                | Keeps message boundaries, but messages can get lost  |
+
+SOIL assumes that no messages are lost, so only use UDP if losses are rare or acceptable.
+
+| Encoding              | Characteristics                                   |
+|:----------------------|:--------------------------------------------------|
+| `JsonEncoding`        | Readable, good for development, largest messages  |
+| `CompactJsonEncoding` | Readable, with short keys and type codes          |
+| `BinaryEncoding`      | Compact binary format                             |
+| `ProtobufEncoding`    | Protocol Buffers, see [details](protobuf.md)      |
+
+With UDP, only the encoding is applied:
+
+```java
+UdpSocket socket = new UdpSocket(0);
+MessageConnection udp = socket.connect("localhost", 9999).apply(new BinaryEncoding());
+```
+
+All encodings also implement `ValueEncoding`, to store single values, e.g. in files or databases.
+Data which can't be decoded is rejected with a `DecodingException`.
+
+## 7. Messages
+
+Remote and hosted components create and process messages, so you usually don't need to.
+You do if you implement a component which talks to a connection directly:
+
+```java
+SampleTree tree = new SampleTree(Value.of(21.5));
+Message data = Message.tree(tree, Path.of("temperature"));
+
 Message request = Message.request(
     Path.of("sensors"),  // path to read
-    null, null,          // start/end time (null = all time)
-    null,                // limit per node
-    null,                // depth (null = full subtree)
-    42L                  // request ID for matching responses
-);
+    null, null,          // start and end time
+    null,                // maximum number of samples per node
+    null,                // depth (null: the full subtree)
+    42L);                // id to match the responses
 
-// A SUBSCRIPTION tells the remote which data you want to receive.
-// Inclusion (subscribe) and exclusion (unsubscribe) are separate methods.
 Message include = Message.subscribe(Path.of("sensors"), null);
 Message exclude = Message.unsubscribe(Path.of("sensors", "basement"), null);
 ```
 
-Every message has:
-- a `type` - `DATA`, `REQUEST`, `DELETION_REQUEST`, `SUBSCRIPTION_INCLUSION`, `SUBSCRIPTION_EXCLUSION` or `SUBSCRIPTION_DELETION`
-- a `path` - where the data lives
-- an optional `id` - for matching requests to responses (async communication)
-- optional fields - time range, depth, limit, etc.
-
-Note: Data messages are created with `Message.tree(tree, path)` or `Message.samples(samples, path)`.
-
-See the full example: **`SensorNetwork.java`** (uses messages implicitly through `RemoteStorage` and `RemoteObservable`).
-
----
-
-## 2. Hierarchical data and histories
-
-A `SampleTree` can hold nested trees as well as sample histories. Combine both to model a real thing - for example, a weather station with a location and a history of readings:
-
-```java
-SampleTree station = new SampleTree();
-station.addChild("name", Value.of("Berlin-Central"));
-
-SampleTree location = new SampleTree();
-location.addChild("city", Value.of("Berlin"));
-location.addChild("latitude", Value.of(52.52));
-
-station.merge(location, de.dlr.soil.data.Path.of("location"));  // nest under "location"
-
-// History: multiple samples on the same path, each with its own time.
-Instant t0 = Instant.parse("2020-01-01T00:00:00Z");
-Value sensor = new Value.MapValue(Map.of(
-    "value", new Value.DoubleValue(21.5),
-    "unit",  new Value.StringValue("C")
-));
-station.addChild("temperature", sensor, t0);
-station.addChild("temperature", sensor, t0.plusSeconds(60));
-
-// Read just the latest reading.
-Sample latest = station.getChild("temperature").newestSample();
-```
-
-Nested nodes are read through their full path:
-
-```java
-String city = station.getChild("location").getChild("city").newestSample().value().toString();
-```
-
-See the full example: **`WeatherStation.java`**.
-
----
-
-## 3. Storage: reading and writing components
-
-`InMemoryStorage` stores data in memory and implements both roles at once:
-
-- as a **Provider**, you can read from it (`tree(...)`, `samples(...)`),
-- as a **Receiver**, you can write to it (`accept(...)`).
-
-```java
-InMemoryStorage storage = new InMemoryStorage();
-
-Instant t0 = Instant.parse("2020-01-01T00:00:00Z");
-storage.accept(new Value.DoubleValue(21.5), de.dlr.soil.data.Path.of("temperature"), t0);
-storage.accept(new Value.DoubleValue(22.1), de.dlr.soil.data.Path.of("temperature"), t0.plusSeconds(60));
-
-// Read the latest value of a path.
-Sample latest = storage.tree(de.dlr.soil.data.Path.of("temperature"), null, null, null, null).join().newestSample();
-
-// Read the whole history of a path.
-List<Sample> history = storage.samples(de.dlr.soil.data.Path.of("temperature"), null, null).join();
-
-storage.shutdown();  // InMemoryStorage runs a background thread; release it when done.
-```
-
-The same `accept` / `tree` / `samples` calls work with any other storage - swap the in-memory implementation for a database or remote storage without changing your code. That is the point of SOIL's layering: your data access stays the same, the transport changes.
-
-See the full example: **`DeviceManager.java`**.
-
----
-
-## 4. Transport and Encoding
-
-SOIL's communication is built on two independent layers:
-
-### 4.1. Transport protocols: TCP vs UDP
-
-| Protocol | When to use | Characteristics |
-|----------|-------------|-----------------|
-| **TCP** | Reliable delivery required | Stream-oriented, guarantees order and delivery, requires framing for message boundaries |
-| **UDP** | Low latency, local networks | Message-oriented, no delivery guarantees, no framing needed |
-
-Note that SOIL assumes lossless delivery of messages (see the transport layer requirements in the specification),
-so UDP is only suitable if messages are rarely lost, or if losing messages is acceptable for the application.
-
-The choice of transport affects how you build your connection chain:
-
-```java
-// TCP: StreamConnection + framing + encoding
-TcpSocketConnection rawTcp = new TcpSocketClient(host, port).connect();
-MessageConnection tcpConn = rawTcp
-    .apply(new SyncByteLengthFraming())  // add message boundaries
-    .apply(new JsonEncoding());           // add encoding
-
-// UDP: FrameConnection + encoding (framing already done by UDP)
-UdpConnection rawUdp = new UdpSocket(0).connect(host, port);
-MessageConnection udpConn = rawUdp
-    .apply(new JsonEncoding());           // encoding only
-```
-
-### 4.2. Message encodings: JSON, compact JSON and binary
-
-| Encoding | When to use | Characteristics |
-|----------|-------------|-----------------|
-| **JsonEncoding** | Development, debugging, integration | Human-readable, self-documenting, largest payload |
-| **CompactJsonEncoding** | Bandwidth-sensitive, still readable | 1-character keys, integer type codes, smaller payload |
-| **BinaryEncoding** | Production, constrained links | Compact binary format, smallest payload |
-
-```java
-// `frames` is a FrameConnection, e.g. a UdpConnection or a TCP connection with framing applied
-
-// JSON: readable, good for development
-MessageConnection jsonConn = frames.apply(new JsonEncoding());
-
-// Compact: smaller, still readable
-MessageConnection compactConn = frames.apply(new CompactJsonEncoding());
-
-// Binary: smallest
-MessageConnection binaryConn = frames.apply(new BinaryEncoding());
-```
-
-All encodings also implement `ValueEncoding`, to store single values (e.g. in files or databases)
-either with their type (`encodeValue`/`decodeValue`) or as content only (`encodeValueContent`/`decodeValueContent`).
-Data that can't be decoded is rejected with a `DecodingException`.
-
-### 4.3. Combining transport and encoding
-
-The transport protocol and message encoding are independent choices.
-
-The [`SensorNetwork.java`](../examples/SensorNetwork.java) example demonstrates switching between both options with simple enum flags:
-
-```java
-public enum Transport { TCP, UDP }
-public enum Encoding { JSON, COMPACT_JSON }
-
-// In main():
-Transport transport = Transport.TCP;
-Encoding encoding = Encoding.COMPACT_JSON;
-
-// The same connection chain builder works for all combinations:
-Connection raw = transport == Transport.TCP
-    ? new TcpSocketClient(host, port).connect()
-    : new UdpSocket(0).connect(host, port);
-MessageConnection conn = transport == Transport.TCP
-    ? toMessageConnectionTcp((StreamConnection) raw, encoding)
-    : toMessageConnectionUdp((FrameConnection) raw, encoding);
-```
-
----
+The meaning of each field is described in
+[Messages](https://github.com/DLR-RB/soil-documentation/blob/main/Docs/Messages.md).
