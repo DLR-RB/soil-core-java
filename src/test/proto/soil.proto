@@ -1,0 +1,134 @@
+syntax = "proto3";
+
+package soil;
+
+// The type of the transmitted message
+enum PbMessageType {
+
+    // Transmit a tree for a path (default if absent)
+    DATA = 0;
+
+    // Request a tree, including history
+    REQUEST = 1;
+
+    // Delete parts of a tree, including history
+    DELETE = 2;
+
+    // Request future updates for a path or tree
+    SUBSCRIPTION_INCLUDE = 3;
+
+    // Stop future updates for a path or tree
+    SUBSCRIPTION_EXCLUDE = 4;
+
+    // Clear subscription rules for a path or tree
+    SUBSCRIPTION_CLEAR = 5;
+}
+
+// The marker for a SOIL null value
+enum PbNull {
+
+    // The only possible value
+    NULL_VALUE = 0;
+}
+
+// A SOIL path
+message PbPath {
+    // The components of the path
+    repeated string components = 1;
+}
+
+// A value, identical to the definition in PbSample, used in PbList and PbMap
+message PbValue {
+    oneof value {
+        sint64 integer = 2;
+        double double = 3;
+        string string = 4;
+        bytes data = 5;
+        PbPath path = 6;
+        PbList list = 7;
+        PbMap map = 8;
+        PbNull null = 9;
+    }
+}
+
+// A list of recursively nested values
+message PbList {
+    repeated PbValue values = 1;
+}
+
+// A map of string keys to recursively nested values
+message PbMap {
+    map<string, PbValue> values = 1;
+}
+
+// A sample assigned to a tree node
+message PbSample {
+
+    // The UTC timestamp of the sample (seconds since 1970)
+    optional double time = 1;
+
+    // The value of the sample (exactly one field must be set)
+    oneof value {
+        // An integer value
+        sint64 integer = 2;
+
+        // A double value
+        double double = 3;
+
+        // A string value
+        string string = 4;
+
+        // A binary value
+        bytes data = 5;
+
+        // A path value
+        PbPath path = 6;
+
+        // A list value
+        PbList list = 7;
+
+        // A map value
+        PbMap map = 8;
+
+        // A null value
+        PbNull null = 9;
+    }
+}
+
+// A tree with samples and children
+message PbTree {
+
+    // The samples at the node
+    repeated PbSample samples = 8;
+
+    // The children of that node
+    map<string, PbTree> children = 9;
+}
+
+// A message transmitted using SOIL
+message PbMessage {
+
+    // The type of the message
+    PbMessageType type = 1;
+
+    // The top-level path
+    repeated string path = 2;
+
+    // The timestamp of a data message, or the start time for requests and deletions (UTC seconds since 1970)
+    optional double start_time = 3;
+
+    // The end time for requests and deletions (UTC seconds since 1970)
+    optional double end_time = 4;
+
+    // The number of messages, or a maximum count
+    optional uint64 count = 5;
+
+    // The number of levels to target
+    optional uint64 depth = 6;
+
+    // The id of the message
+    optional int64 id = 7;
+
+    // The data transmitted for the path
+    optional PbTree data = 8;
+}
