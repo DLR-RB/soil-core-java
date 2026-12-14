@@ -1,5 +1,6 @@
 package de.dlr.soil.data;
 
+import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.Instant;
 
@@ -30,6 +31,27 @@ public final class Timestamp {
         double secs = Math.floor(unixSeconds);
         long micros = Math.round((unixSeconds - secs) * 1_000_000);
         return Instant.ofEpochSecond((long) secs, micros * 1_000);
+    }
+
+    /**
+     * Create an Instant from a Unix timestamp, limited to the supported range.
+     * <br>
+     * Values outside of the range of Instant (including infinity) result in its earliest or latest timestamp
+     * with a precision of one microsecond. This is used to decode timestamps received from other components.
+     *
+     * @param unixSeconds seconds since 1970-01-01T00:00:00Z
+     * @return the corresponding Instant
+     * @throws IllegalArgumentException if the value is NaN
+     */
+    public static @NotNull Instant fromUnixClamped(double unixSeconds) {
+        if (Double.isNaN(unixSeconds)) {
+            throw new IllegalArgumentException("Timestamp is NaN");
+        }
+        try {
+            return fromUnix(unixSeconds);
+        } catch (DateTimeException e) {
+            return unixSeconds < 0 ? Instant.MIN : withPrecision(Instant.MAX);
+        }
     }
 
     /**

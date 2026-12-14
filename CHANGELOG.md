@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## Unreleased
+
+- The JSON and binary encodings clamp timestamps outside of the range of `Instant`, instead of rejecting them
+- `Timestamp.fromUnixClamped()` to decode timestamps in other encodings
+
 ## 1.6.0
 
 - **Breaking:** Java packages moved from `soil.*` to `de.dlr.soil.*`; imports of existing code must be updated

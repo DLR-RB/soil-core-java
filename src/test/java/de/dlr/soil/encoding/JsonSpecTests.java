@@ -1,5 +1,6 @@
 package de.dlr.soil.encoding;
 
+import de.dlr.soil.data.Timestamp;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -303,7 +304,17 @@ class JsonSpecTests {
     void nonNumericTimeIsRejected() {
         assertRejected("{\"time\":\"10\"}");
         assertRejected("{\"end\":[1]}");
-        assertRejected("{\"time\":1e400}");
+    }
+
+    @Test
+    void timesOutOfRangeAreClamped() {
+        Instant latest = Timestamp.withPrecision(Instant.MAX);
+        for (String huge : new String[]{"1e20", "1e400"}) {
+            Message m = decode("{\"message\":\"read\",\"time\":-" + huge + ",\"end\":" + huge + "}");
+            assertEquals(Instant.MIN, m.time());
+            assertEquals(latest, m.end());
+        }
+        assertEquals(latest, decode("{\"value\":1,\"time\":1e400}").sample().timestamp());
     }
 
     // MARK: Samples

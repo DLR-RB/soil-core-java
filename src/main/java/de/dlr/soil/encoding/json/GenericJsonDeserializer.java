@@ -345,14 +345,8 @@ final class GenericJsonDeserializer {
             throw new DecodingException("Field '" + name + "' must be a number, found " + node.typeName());
         }
         double seconds = JsonNumbers.toDouble(number);
-        if (!Double.isFinite(seconds)) {
-            throw new DecodingException("Field '" + name + "' must be a finite timestamp");
-        }
-        try {
-            return Timestamp.fromUnix(seconds);
-        } catch (java.time.DateTimeException e) {
-            throw new DecodingException("Timestamp out of range: " + number.text(), e);
-        }
+        // JSON has no infinity, so an infinite value is a number which is too large
+        return Timestamp.fromUnixClamped(seconds);
     }
 
     private static @Nullable Long readInteger(@NotNull JsonNode node, String name) throws DecodingException {

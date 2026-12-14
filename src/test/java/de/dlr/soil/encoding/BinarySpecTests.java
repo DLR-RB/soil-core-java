@@ -30,6 +30,14 @@ class BinarySpecTests {
 
     private final BinaryEncoding encoding = new BinaryEncoding();
 
+    @Test
+    void timestampsOutOfRangeAreClamped() {
+        // A request with a start time of -1e300 and an end time of 1e300
+        Message message = encoding.decode(HexFormat.of().parseHex("23FE37E43C8800759C7E37E43C8800759C00"));
+        assertEquals(Instant.MIN, message.time());
+        assertEquals(Timestamp.withPrecision(Instant.MAX), message.end());
+    }
+
     private static byte[] hex(String text) {
         return HexFormat.of().parseHex(text.replace(" ", ""));
     }

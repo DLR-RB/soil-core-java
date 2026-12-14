@@ -1,7 +1,6 @@
 package de.dlr.soil.encoding.binary;
 
 import java.nio.charset.StandardCharsets;
-import java.time.DateTimeException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -167,11 +166,7 @@ final class BinaryReader {
         if (!Double.isFinite(seconds)) {
             throw new DecodingException("Non-finite timestamp");
         }
-        try {
-            return Timestamp.fromUnix(seconds);
-        } catch (DateTimeException e) {
-            throw new DecodingException("Timestamp out of range: " + seconds, e);
-        }
+        return Timestamp.fromUnixClamped(seconds);
     }
 
     private double readDouble() throws DecodingException {
