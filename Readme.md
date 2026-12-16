@@ -5,9 +5,9 @@ It contains the primitives, interfaces, and definitions required to write your o
 components and connect them. It also provides some implementations of transport layers,
 including JSON, binary and protobuf encodings and TCP and UDP connections.
 
-## Start here
+## Overview
 
-`SOIL` is a concept for exchanging data between systems:
+`SOIL` is a concept to exchange data between systems:
 
 - Data is a **tree**. Each node is addressed by a **path** like `["room", "temperature"]`,
   and holds **samples**: values with timestamps.
@@ -21,13 +21,7 @@ The concepts are described independently of Java in the
 [components](https://github.com/DLR-RB/soil-documentation/blob/main/Docs/Components.md) and
 [messages](https://github.com/DLR-RB/soil-documentation/blob/main/Docs/Messages.md).
 
-To see two components talk to each other, run the quickstart example:
-
-```bash
-mvn -q test-compile exec:java -Dexec.mainClass=de.dlr.soil.examples.Quickstart
-```
-
-Then read the [guide](src/documentation/best_practice.md), which explains it step by step.
+To directly get started with code, see the [examples](#examples).
 
 ## Requirements
 
@@ -67,21 +61,13 @@ This also compiles and runs the examples.
 
 ## Examples
 
-Runnable examples are in [src/documentation/examples/](src/documentation/examples/):
-
-| Example               | Shows                                                                     |
-|:----------------------|:--------------------------------------------------------------------------|
-| `Quickstart.java`     | A server and a client: write, read and subscribe over TCP                 |
-| `OwnComponent.java`   | Your own sensor (provider) and actuator (receiver)                        |
-| `Library.java`        | The data model: values, samples and trees                                 |
-| `WeatherStation.java` | Hierarchical data: nested trees and sample histories                      |
-| `DeviceManager.java`  | Writing to and reading from `InMemoryStorage`                             |
-| `SensorNetwork.java`  | Several clients, TCP or UDP, JSON encodings, subscriptions and exclusions |
-
-Run any of them with the command above, replacing the class name.
+Runnable examples, and how to run them, are in [src/documentation/examples/](src/documentation/examples/Readme.md).
 
 ## Documentation
 
+See the [documentation overview](src/documentation/Readme.md).
+
+- [Quick start](src/documentation/quickstart.md): send and receive your first value
 - [Guide](src/documentation/best_practice.md): a hands-on introduction to the core concepts
 - [Protobuf encoding](src/documentation/protobuf.md): usage, limitations and interoperability tests
 

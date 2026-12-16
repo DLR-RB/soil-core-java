@@ -34,6 +34,12 @@ class ExamplesTests {
     }
 
     @Test
+    void helloSoil() throws Exception {
+        String output = output(() -> HelloSoil.main(new String[0]));
+        assertContains(output, "Received at [room, temperature]: 21.5");
+    }
+
+    @Test
     void quickstart() throws Exception {
         String output = output(() -> Quickstart.main(new String[0]));
         assertContains(output, "Update for [room, temperature]: 21.5");

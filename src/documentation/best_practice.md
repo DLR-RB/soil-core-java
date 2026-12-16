@@ -14,6 +14,9 @@ and then explains the parts. The concepts themselves are described in the
 
 ## 1. First program
 
+If you are new to SOIL, first run [`HelloSoil.java`](examples/HelloSoil.java), which only sends and receives one value
+(see the [quick start](quickstart.md)).
+
 [`Quickstart.java`](examples/Quickstart.java) runs a server, which hosts a storage, and a client, which uses it.
 Run it from the repository root:
 
