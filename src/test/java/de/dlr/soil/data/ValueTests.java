@@ -62,4 +62,12 @@ public class ValueTests {
         assertEquals(Value.nullValue(), Value.ofRaw(List.of(1, 2)));
         assertEquals(Value.nullValue(), Value.ofRaw(Map.of(1, Value.of(1))));
     }
+
+    @Test
+    void testEqualDataHasEqualHashCode() {
+        Value first = Value.of(new byte[]{1, 2});
+        Value second = Value.of(new byte[]{1, 2});
+        assertEquals(first, second);
+        assertEquals(first.hashCode(), second.hashCode());
+    }
 }

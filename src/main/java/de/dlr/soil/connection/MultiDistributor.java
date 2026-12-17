@@ -1,11 +1,11 @@
 package de.dlr.soil.connection;
 
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.jetbrains.annotations.NotNull;
 import de.dlr.soil.components.Receiver;
 import de.dlr.soil.data.Path;
 import de.dlr.soil.data.SampleTree;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -15,21 +15,21 @@ import java.util.concurrent.CompletableFuture;
  */
 public class MultiDistributor implements Receiver {
 
-    private final List<Receiver> receivers;
+    private final CopyOnWriteArrayList<Receiver> receivers;
 
     /**
      * Create an empty distributor
      */
     public MultiDistributor() {
-        this(new ArrayList<>());
+        this(List.of());
     }
 
     /**
      * Create a distributor with receivers
-     * @param receivers The receivers of all data
+     * @param receivers The receivers of all data. The list is copied
      */
     public MultiDistributor(List<Receiver> receivers) {
-        this.receivers = receivers;
+        this.receivers = new CopyOnWriteArrayList<>(receivers);
     }
 
     /**
@@ -45,10 +45,7 @@ public class MultiDistributor implements Receiver {
      * @param receiver The receiver to add
      */
     public void addReceiver(Receiver receiver) {
-        if (receivers.contains(receiver)) {
-            return;
-        }
-        receivers.add(receiver);
+        receivers.addIfAbsent(receiver);
     }
 
     /**

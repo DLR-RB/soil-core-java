@@ -1,5 +1,7 @@
 package de.dlr.soil.subscriptions;
 
+import java.util.stream.IntStream;
+import de.dlr.soil.storage.InMemoryStorage;
 import org.junit.jupiter.api.Test;
 import de.dlr.soil.data.Path;
 
@@ -251,5 +253,20 @@ class SubscriptionSpecTests {
         assertNull(rules.isIncluded(3));
         rules.include(1L);
         assertNull(rules.isIncluded(2));
+    }
+
+    @Test
+    void testRulesCanBeAddedConcurrently() {
+        InMemoryStorage storage = new InMemoryStorage();
+        for (int run = 0; run < 20; run++) {
+            StorageSubscription subscription = new StorageSubscription(storage);
+            IntStream.range(0, 2000).parallel()
+                    .forEach(i -> subscription.subscribe(Path.of("node" + i), null).join());
+            long missing = IntStream.range(0, 2000)
+                    .filter(i -> !subscription.isSubscribed(Path.of("node" + i)))
+                    .count();
+            assertEquals(0, missing);
+        }
+        storage.shutdown();
     }
 }

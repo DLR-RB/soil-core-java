@@ -14,6 +14,8 @@ import de.dlr.soil.data.SampleTree;
  * A class to manage a single subscription.
  * <br>
  * Data is organized in a tree of nodes, each storing inclusions and exclusions.
+ * <br>
+ * The tree is not thread-safe, the owner must synchronize access.
  */
 public final class SubscriptionTree extends BaseTree<SubscriptionRules, SubscriptionTree> {
 

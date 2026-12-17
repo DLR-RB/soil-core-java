@@ -233,7 +233,13 @@ final class GenericJsonDeserializer {
                 }
                 throw mismatch(node, type);
             }
-            case PATH -> Value.of(readPath(node));
+            case PATH -> {
+                // A missing path field is an empty path, but null is not a path value
+                if (node instanceof JsonNode.JsonNull) {
+                    throw mismatch(node, type);
+                }
+                yield Value.of(readPath(node));
+            }
             case LIST -> Value.of(decodeList(node));
             case MAP -> Value.of(decodeMap(node));
         };

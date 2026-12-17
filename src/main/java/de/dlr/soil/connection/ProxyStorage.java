@@ -10,7 +10,6 @@ import de.dlr.soil.data.Tree;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -92,28 +91,20 @@ public class ProxyStorage implements Storage {
             futures.add(handlers.value.delete(path, start, end, depth, limitPerNode));
         }
 
-        if (!handlers.hasChildren() || (depth != null && depth <= 0)) {
-            return CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new));
-        }
-
-        Long childDepth = depth == null ? null : depth - 1;
-
-        // If the path is not empty, then traverse the tree further to find matching storages
+        // Follow the requested path to find matching storages.
+        // The depth is relative to the end of the path, so it isn't reduced here
         if (!path.isEmpty()) {
-            String name = path.getFirst();
-            Tree<Storage> child = handlers.getChild(name);
-
+            Tree<Storage> child = handlers.getChild(path.getFirst());
             if (child != null) {
-                futures.add(delete(path.dropFirst(), start, end, childDepth, limitPerNode, child));
+                futures.add(delete(path.dropFirst(), start, end, depth, limitPerNode, child));
             }
-
-            return CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new));
-        }
-        // If the path is empty, then we traverse the full subtree,
-        // reducing the depth by one.
-        // This means that a storage at a.b.c will also be matched if "a" is deleted with depth 2
-        for (Map.Entry<String, Tree<Storage>> entry : handlers.children.entrySet()) {
-            futures.add(delete(Path.empty(), start, end, childDepth, limitPerNode, entry.getValue()));
+        } else if (depth == null || depth > 0) {
+            // Below the path, each level reduces the depth by one.
+            // This means that a storage at a.b.c will be matched if "a" is deleted with depth 2
+            Long childDepth = depth == null ? null : depth - 1;
+            for (Tree<Storage> child : handlers.children.values()) {
+                futures.add(delete(Path.empty(), start, end, childDepth, limitPerNode, child));
+            }
         }
 
         return CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new));

@@ -46,7 +46,7 @@ class SubscriptionManager implements Receiver {
      * @param receiver The receiver of the subscription data
      * @return The subscription to manage the rules
      */
-    public Subscription createSubscription(@Nullable Receiver receiver) {
+    public synchronized Subscription createSubscription(@Nullable Receiver receiver) {
         Subscription subscription = new Subscription(this, receiver);
         subscriptions.put(subscription.getId(), subscription);
         rules.put(subscription.getId(), new SubscriptionTree());
@@ -58,7 +58,7 @@ class SubscriptionManager implements Receiver {
      * @param subscription The subscription to remove
      * @return A future to wait for completion of the updated rules
      */
-    public @NotNull CompletableFuture<Void> removeSubscription(@NotNull Subscription subscription) {
+    public synchronized @NotNull CompletableFuture<Void> removeSubscription(@NotNull Subscription subscription) {
         subscriptions.remove(subscription.getId());
         rules.remove(subscription.getId());
 
@@ -91,7 +91,7 @@ class SubscriptionManager implements Receiver {
      * @param depth the depth of the inclusion; null indicates the full subtree
      * @return a request handle that can be used to wait until inclusion is complete
      */
-    public @NotNull CompletableFuture<Void> subscribe(int subscription, @NotNull Path path, Long depth) {
+    public synchronized @NotNull CompletableFuture<Void> subscribe(int subscription, @NotNull Path path, Long depth) {
         // Add the rule to the subscription rules
         SubscriptionTree subscriptionTree = rules.get(subscription);
         if (subscriptionTree == null) {
@@ -161,7 +161,7 @@ class SubscriptionManager implements Receiver {
      * @param depth the depth of the exclusion; null indicates the full subtree
      * @return a request handle that can be used to wait until exclusion is complete
      */
-    public @NotNull CompletableFuture<Void> unsubscribe(int subscription, @NotNull Path path, Long depth) {
+    public synchronized @NotNull CompletableFuture<Void> unsubscribe(int subscription, @NotNull Path path, Long depth) {
         // Add the rule to the subscription rules
         SubscriptionTree subscriptionTree = rules.get(subscription);
         if (subscriptionTree == null) {
@@ -188,7 +188,7 @@ class SubscriptionManager implements Receiver {
      * @param depth the depth of the deletion
      * @return a request handle that can be used to wait until the deletion is complete
      */
-    public @NotNull CompletableFuture<Void> deleteRules(int subscription, @NotNull Path path, Long depth) {
+    public synchronized @NotNull CompletableFuture<Void> deleteRules(int subscription, @NotNull Path path, Long depth) {
         // Add the rule to the subscription rules
         SubscriptionTree subscriptionTree = rules.get(subscription);
         if (subscriptionTree == null) {
@@ -208,7 +208,7 @@ class SubscriptionManager implements Receiver {
      * @param path The path to check against the subscription rules
      * @return `true`, if the path matches
      */
-    public boolean isSubscribed(int subscription, Path path) {
+    public synchronized boolean isSubscribed(int subscription, Path path) {
         SubscriptionTree tree = rules.get(subscription);
         if (tree == null) {
             return false;
@@ -223,7 +223,7 @@ class SubscriptionManager implements Receiver {
      * @param path The path of the tree in relation to the subscription tree
      * @return The reduced tree, if any inclusion rules match, otherwise `null`
      */
-    public @Nullable SampleTree reduce(int subscription, @NotNull SampleTree tree, @NotNull Path path) {
+    public synchronized @Nullable SampleTree reduce(int subscription, @NotNull SampleTree tree, @NotNull Path path) {
         SubscriptionTree node = rules.get(subscription);
         if (node == null) {
             return null;

@@ -1,5 +1,7 @@
 package de.dlr.soil.log;
 
+import java.util.Locale;
+
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -43,17 +45,19 @@ public enum LogLevel {
 
     @Override
     public @NotNull String toString() {
-        return name().toLowerCase();
+        return this == WARN ? "warning" : name().toLowerCase(Locale.ROOT);
     }
 
     /**
      * Create a log level from a raw string
      * @param raw The raw string of the level
+     * The name "warn", which was used by version 1.6.0 and earlier, is also accepted.
      * @return The matching log level, or null
      */
     public static @Nullable LogLevel from(@NotNull String raw) {
         try {
-            return LogLevel.valueOf(raw.toUpperCase());
+            String name = raw.toUpperCase(Locale.ROOT);
+            return name.equals("WARNING") ? WARN : LogLevel.valueOf(name);
         } catch (IllegalArgumentException e) {
             return null;
         }

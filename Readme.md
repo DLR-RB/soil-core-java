@@ -69,6 +69,8 @@ See the [documentation overview](src/documentation/Readme.md).
 
 - [Quick start](src/documentation/quickstart.md): send and receive your first value
 - [Guide](src/documentation/best_practice.md): a hands-on introduction to the core concepts
+- [Packages and features](src/documentation/packages.md): what the library contains
+- [Implementation notes](src/documentation/implementation.md): behavior and limits
 - [Protobuf encoding](src/documentation/protobuf.md): usage, limitations and interoperability tests
 
 ## Copyright and license

@@ -21,7 +21,7 @@ public final class StorageSubscription implements ObservableStorage {
     private final @NotNull Storage storage;
 
     /** The receiver of updates that match the subscription */
-    private @Nullable Receiver receiver;
+    private volatile @Nullable Receiver receiver;
 
     /** Root of the subscription tree */
     private final SubscriptionTree root = new SubscriptionTree();
@@ -83,8 +83,10 @@ public final class StorageSubscription implements ObservableStorage {
      */
     @Override
     public @NotNull CompletableFuture<Void> subscribe(@NotNull Path path, Long depth) {
-        root.include(path, depth);
-        return CompletableFuture.completedFuture(null);
+        synchronized (root) {
+            root.include(path, depth);
+            return CompletableFuture.completedFuture(null);
+        }
     }
 
     /**
@@ -96,8 +98,10 @@ public final class StorageSubscription implements ObservableStorage {
      */
     @Override
     public @NotNull CompletableFuture<Void> unsubscribe(@NotNull Path path, Long depth) {
-        root.exclude(path, depth);
-        return CompletableFuture.completedFuture(null);
+        synchronized (root) {
+            root.exclude(path, depth);
+            return CompletableFuture.completedFuture(null);
+        }
     }
 
     /**
@@ -109,8 +113,10 @@ public final class StorageSubscription implements ObservableStorage {
      */
     @Override
     public @NotNull CompletableFuture<Void> deleteRules(@NotNull Path path, Long depth) {
-        root.deleteRulesAt(path, depth);
-        return CompletableFuture.completedFuture(null);
+        synchronized (root) {
+            root.deleteRulesAt(path, depth);
+            return CompletableFuture.completedFuture(null);
+        }
     }
 
     /**
@@ -120,7 +126,9 @@ public final class StorageSubscription implements ObservableStorage {
      */
     @Override
     public boolean isSubscribed(Path path) {
-        return root.isSubscribed(path);
+        synchronized (root) {
+            return root.isSubscribed(path);
+        }
     }
 
     /**
@@ -131,7 +139,9 @@ public final class StorageSubscription implements ObservableStorage {
      */
     @Override
     public @Nullable SampleTree reduce(@NotNull SampleTree tree, @NotNull Path path) {
-        return root.reduce(tree, path);
+        synchronized (root) {
+            return root.reduce(tree, path);
+        }
     }
 
     // MARK: Storage

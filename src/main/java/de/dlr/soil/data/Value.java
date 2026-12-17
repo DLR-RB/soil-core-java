@@ -177,6 +177,11 @@ public sealed interface Value
             }
             return false;
         }
+
+        @Override
+        public int hashCode() {
+            return Arrays.hashCode(value);
+        }
     }
 
     /**

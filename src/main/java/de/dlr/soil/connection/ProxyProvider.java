@@ -3,12 +3,13 @@ package de.dlr.soil.connection;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import de.dlr.soil.components.Provider;
-import de.dlr.soil.data.BaseTree;
 import de.dlr.soil.data.Path;
 import de.dlr.soil.data.SampleTree;
+import de.dlr.soil.data.SubTree;
 import de.dlr.soil.data.Tree;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
@@ -48,9 +49,9 @@ public class ProxyProvider implements Provider {
     /**
      * Query the tree for a path.
      * <br>
-     * The proxy will select the deepest provider found for the path,
-     * and then query this provider for the tree.
-     * It will also query all deeper providers as needed according to the provided depth.
+     * The deepest provider at or above the path provides the base of the result.
+     * Each provider registered below the path (within the depth) then replaces the data of the base
+     * at and below the path where it is registered. All other data of the base is kept.
      * @param path The requested path
      * @param start The start of the interval (exclusive). Defaults to beginning of time
      * @param end The end of the interval (inclusive). Defaults to end of time
@@ -65,160 +66,90 @@ public class ProxyProvider implements Provider {
             @Nullable Instant end,
             @Nullable Long depth,
             @Nullable Long limitPerNode) {
-        // First we need to find the deepest node along the path that has a provider,
-        // which will be the one that is queried. All higher providers are ignored and not queries,
-        // since all of their data would be overwritten by the deeper provider anyway.
-        List<Tree<Provider>> nodes = providers.existingNodesAlongPath(path);
-        @NotNull Tree<Provider> provider = providers;
-        int indexOfDeepestProvider = 0; // The index of the provider, and the number of path components to drop
-        for (int index = nodes.size() - 1; index >= 0; index -= 1) {
-            if (nodes.get(index).value != null) {
-                provider = nodes.get(index);
-                indexOfDeepestProvider = index;
-                break;
-            }
+        CompletableFuture<SampleTree> base = baseTree(path, start, end, depth, limitPerNode);
+
+        Tree<Provider> node = providers.existingTree(path);
+        if (node == null) {
+            return base;
         }
-        @NotNull Path remainingPath = path.dropFirst(indexOfDeepestProvider);
-        // Here we know that there are no providers along the remaining path,
-        // but there may still be providers below the remaining path.
-        // We have to query those as well, depending on the depth, since they may overwrite
-        // data from the provider we just found.
-
-        // We compute the tree at the found provider, since it's the base for additional modifications
-        // with data from nested providers
-        CompletableFuture<SampleTree> rootTree = treeOfProviderNode(remainingPath, start, end, depth, limitPerNode, provider);
-
-        // Move to the tree node corresponding the path.
-        // We will replace parts of the data from there original tree with
-        // data from deeper providers, if there are any
-        if (!remainingPath.isEmpty()) {
-            Tree<Provider> nodeAtPath = provider.existingTree(remainingPath);
-            if (nodeAtPath == null) {
-                // There are no providers deeper than the provider we found earlier,
-                // so we can just return that data
-                return rootTree;
-            }
-            provider = nodeAtPath;
+        List<SubTree<Provider>> mounted = new ArrayList<>();
+        collectProvidersBelow(node, Path.empty(), depth, mounted);
+        if (mounted.isEmpty()) {
+            return base;
         }
-        // At this point, we have the root tree as the base of the result
-        // We now need to recursively traverse into the tree,
-        // and replace any trees we can find from other providers
-        // A provider at a node will replace all data at that node in the original tree
 
-        // We know that there may be other providers deeper in the tree,
-        // but we don't know if they are actually used, because that depends on the depth
-        // We want to avoid unnecessarily copying the tree, if we can
-        if (!hasProviderBelow(provider, depth)) {
-            // There are no applicable providers deeper than the provider, so we can just return that data
-            return rootTree;
-        }
-        final Tree<Provider> providerAtPath = provider;
-        // Since other providers will be called, we have to copy the tree (it may be immutable)
-        // Then we pass the mutable tree to the function to have some of its data replaced
-        return rootTree.thenApply(BaseTree::copy).thenCompose(root ->
-                treeWithReplacementsByDeeperProviders(root, start, end, depth, limitPerNode, providerAtPath)
-        );
-    }
-
-    private @NotNull CompletableFuture<@NotNull SampleTree> treeWithReplacementsByDeeperProviders(
-            @NotNull SampleTree root,
-            @Nullable Instant start,
-            @Nullable Instant end,
-            @Nullable Long depth,
-            @Nullable Long limitPerNode,
-            @NotNull Tree<Provider> node) {
-        if (!hasProviderBelow(node, depth)) {
-            // There are no applicable providers deeper than the provider, so we can just return that data
-            return CompletableFuture.completedFuture(root);
-        }
-        // Override the tree if there is a provider
-        CompletableFuture<SampleTree> result = CompletableFuture.completedFuture(root);
-
-        // For each child provider, we get the tree, convert it to a (name, tree) tuple,
-        // and then replace that part in the tree returned by the root
-        Long childDepth = depth == null ? null : depth - 1;
-        for (var e : node.children.entrySet()) {
-            result = result.thenCompose(tree -> {
-                @Nullable CompletableFuture<SampleTree> child = childTree(start, end, childDepth, limitPerNode, e.getValue());
-                if (child == null) {
-                    return CompletableFuture.completedFuture(tree);
+        // The base is copied, since the provider may return a tree that it still uses
+        CompletableFuture<SampleTree> result = base.thenApply(SampleTree::copy);
+        // Providers are ordered from higher to deeper paths, so that deeper providers take precedence
+        for (SubTree<Provider> provider : mounted) {
+            Long remaining = depth == null ? null : depth - provider.path().size();
+            CompletableFuture<SampleTree> data = provider.tree()
+                    .tree(Path.empty(), start, end, remaining, limitPerNode);
+            // Nodes without samples are only of interest if no samples are requested
+            boolean keepEmptyNodes = limitPerNode != null && limitPerNode <= 0;
+            result = result.thenCombine(data, (tree, subtree) -> {
+                if (keepEmptyNodes || !subtree.isEmpty()) {
+                    insert(tree, provider.path(), subtree.copy());
+                } else {
+                    remove(tree, provider.path());
                 }
-                return child.thenApply(childTree -> {
-                    tree.replace(e.getKey(), childTree);
-                    return tree;
-                });
+                return tree;
             });
         }
         return result;
     }
 
-    private @Nullable CompletableFuture<@NotNull SampleTree> childTree(
-            @Nullable Instant start,
-            @Nullable Instant end,
-            @Nullable Long depth,
-            @Nullable Long limitPerNode,
-            @NotNull Tree<Provider> node) {
-        // Override the tree if there is a provider
-        @Nullable CompletableFuture<SampleTree> result = null;
-        if (node.value != null) {
-            result = node.value.tree(Path.empty(), start, end, depth, limitPerNode);
-        }
-        final Long childDepth;
-        if (depth != null) {
-            if (depth <= 0) {
-                return result;
-            }
-            childDepth = depth - 1;
-        } else {
-            childDepth = null;
-        }
-        if (result == null) {
-            result = CompletableFuture.completedFuture(new SampleTree());
-        }
-
-        // For each child provider, we get the tree, convert it to a (name, tree) tuple,
-        // and then replace that part in the tree returned by the root
-        for (var e : node.children.entrySet()) {
-            result = result.thenCompose(tree -> {
-                @Nullable CompletableFuture<SampleTree> child = childTree(start, end, childDepth, limitPerNode, e.getValue());
-                if (child == null) {
-                    return CompletableFuture.completedFuture(tree);
-                }
-                return child.thenApply(childTree -> {
-                    tree.replace(e.getKey(), childTree);
-                    return tree;
-                });
-            });
-        }
-        return result;
-    }
-
-    private boolean hasProviderBelow(Tree<Provider> node, @Nullable Long depth) {
-        if (!node.hasChildren()) {
-            return false;
-        }
-        Long childDepth = depth == null ? null : depth - 1;
-        for (Tree<Provider> child: node.children.values()) {
-            if (child.value != null) {
-                return true;
-            }
-            if (hasProviderBelow(child, childDepth)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private @NotNull CompletableFuture<@NotNull SampleTree> treeOfProviderNode(
+    /**
+     * Get the data from the deepest provider at or above the path.
+     * Higher providers are not queried, since all of their data at the path is replaced.
+     */
+    private @NotNull CompletableFuture<SampleTree> baseTree(
             @NotNull Path path,
             @Nullable Instant start,
             @Nullable Instant end,
             @Nullable Long depth,
-            @Nullable Long limitPerNode,
-            @NotNull Tree<Provider> provider) {
-        if (provider.value == null) {
-            return CompletableFuture.completedFuture(SampleTree.empty());
+            @Nullable Long limitPerNode) {
+        List<Tree<Provider>> nodes = providers.existingNodesAlongPath(path);
+        for (int index = nodes.size() - 1; index >= 0; index -= 1) {
+            Provider provider = nodes.get(index).value;
+            if (provider != null) {
+                return provider.tree(path.dropFirst(index), start, end, depth, limitPerNode);
+            }
         }
-        return provider.value.tree(path, start, end, depth, limitPerNode);
+        return CompletableFuture.completedFuture(SampleTree.empty());
+    }
+
+    /**
+     * Collect the providers below a node, with their paths relative to the start node.
+     * Higher providers are added before the providers below them.
+     */
+    private static void collectProvidersBelow(
+            @NotNull Tree<Provider> node,
+            @NotNull Path path,
+            @Nullable Long depth,
+            @NotNull List<SubTree<Provider>> result) {
+        if (depth != null && path.size() >= depth) {
+            return;
+        }
+        node.children.forEach((name, child) -> {
+            Path childPath = path.appending(name);
+            if (child.value != null) {
+                result.add(new SubTree<>(childPath, child.value));
+            }
+            collectProvidersBelow(child, childPath, depth, result);
+        });
+    }
+
+    /** Replace the node at a (non-empty) path, and create the nodes leading to it if needed */
+    private static void insert(@NotNull SampleTree tree, @NotNull Path path, @NotNull SampleTree subtree) {
+        tree.getOrCreateTree(path.dropLast()).children.put(path.getLast(), subtree);
+    }
+
+    /** Remove the node at a (non-empty) path, if it exists */
+    private static void remove(@NotNull SampleTree tree, @NotNull Path path) {
+        SampleTree parent = tree.existingTree(path.dropLast());
+        if (parent != null) {
+            parent.children.remove(path.getLast());
+        }
     }
 }

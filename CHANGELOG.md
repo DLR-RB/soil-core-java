@@ -5,6 +5,17 @@
 - Protobuf encoding of messages and values (`de.dlr.soil.encoding.protobuf.ProtobufEncoding`)
 - The JSON and binary encodings clamp timestamps outside of the range of `Instant`, instead of rejecting them
 - `Timestamp.fromUnixClamped()` to decode timestamps in other encodings
+- **Breaking:** The warning log level is named `warning`, as in the specification and other implementations,
+  so log entries are written to the child node `warning` instead of `warn`. `LogLevel.from` still accepts `warn`
+- **Breaking:** `Sample.equals` compares timestamps exactly (with microsecond precision),
+  instead of treating timestamps up to 1 ms apart as equal
+- Fixed `hashCode` of `Sample` and `Value.DataValue` not matching `equals`
+- Fixed `MultiDistributor` not allowing changes to receivers passed to the constructor. The list is now copied
+- The JSON encodings reject `null` as a path value, instead of decoding an empty path
+- Fixed subscription rules getting lost when they are changed concurrently
+- Fixed `ProxyProvider` dropping data between mounted providers, returning data below the requested depth,
+  and missing nodes of mounted providers for a `count` of 0
+- Fixed `ProxyStorage` not forwarding deletions with a depth to storages along the requested path
 - New `HelloSoil` example, a minimal introduction to sending and receiving data
 - New `Quickstart` and `OwnComponent` examples, and a restructured guide
 - The examples are compiled and run as part of the tests, and can be run with `mvn test-compile exec:java`

@@ -8,6 +8,8 @@ Read these in order if you are new to SOIL:
 
 For specific topics:
 
+- [Packages and features](packages.md): what the library contains
+- [Implementation notes](implementation.md): behavior and limits
 - [Protobuf encoding](protobuf.md): usage, limitations and interoperability tests
 
 The concepts are described independently of Java in the

@@ -1,5 +1,7 @@
 package de.dlr.soil.encoding;
 
+import de.dlr.soil.data.ValueType;
+import de.dlr.soil.encoding.DecodingException;
 import de.dlr.soil.data.Timestamp;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -577,5 +579,14 @@ class JsonSpecTests {
     void deeplyNestedInputIsRejected() {
         String nested = "{\"x\":" + "[".repeat(100_000) + "]".repeat(100_000) + "}";
         assertRejected(nested);
+    }
+
+    @Test
+    void testNullIsNotAPathValue() {
+        JsonEncoding encoding = new JsonEncoding();
+        byte[] message = "{\"type\":\"path\",\"value\":null}".getBytes(StandardCharsets.UTF_8);
+        assertThrows(DecodingException.class, () -> encoding.decode(message));
+        byte[] content = "null".getBytes(StandardCharsets.UTF_8);
+        assertThrows(DecodingException.class, () -> encoding.decodeValueContent(content, ValueType.PATH));
     }
 }

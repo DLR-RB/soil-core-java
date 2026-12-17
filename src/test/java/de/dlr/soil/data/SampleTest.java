@@ -26,4 +26,16 @@ class SampleTest {
         assertTrue(older.compareTo(newer) < 0);
         assertTrue(newer.compareTo(older) > 0);
     }
+
+    @Test
+    void testEqualityUsesExactTimestamps() {
+        Instant time = Instant.parse("2026-01-01T00:00:00Z");
+        Sample sample = new Sample(Value.of(1), time);
+        Sample same = new Sample(Value.of(1), time.plusNanos(100)); // same microsecond
+        Sample later = new Sample(Value.of(1), time.plusNanos(1_000));
+
+        assertEquals(sample, same);
+        assertEquals(sample.hashCode(), same.hashCode());
+        assertNotEquals(sample, later);
+    }
 }

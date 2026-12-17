@@ -142,7 +142,10 @@ server.onConnection(stream -> {
     // Each connection needs its own subscription
     StorageSubscription subscription = shared.createSubscription();
     new HostedObservableStorage(subscription, connection);
-    connection.onClose(() -> shared.removeSubscription(subscription));
+    connection.onClose(() -> {
+        shared.removeSubscription(subscription);
+        connection.close(); // release the resources of the connection
+    });
 });
 server.start();
 ```
@@ -163,7 +166,8 @@ Things to keep in mind:
 - **Echoes.** A client which writes below a path it is subscribed to receives its own data.
 - **Timeouts.** A request completes after a timeout (30 seconds by default) with the data received until then.
 
-See [`SensorNetwork.java`](examples/SensorNetwork.java) for several clients and subscription exclusions.
+See [`SensorNetwork.java`](examples/SensorNetwork.java) for several clients and subscription exclusions,
+and the [implementation notes](implementation.md) for timeouts, buffers and limits.
 
 ## 5. Your own components
 

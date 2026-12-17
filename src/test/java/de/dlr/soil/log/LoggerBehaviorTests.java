@@ -57,4 +57,13 @@ class LoggerBehaviorTests {
         assertEquals(LogLevel.INFO, logger.getLevel().join());
         storage.shutdown();
     }
+
+    @Test
+    void testWarningLevelName() {
+        assertEquals("warning", LogLevel.WARN.toString());
+        assertEquals(LogLevel.WARN, LogLevel.from("warning"));
+        // Written by version 1.6.0 and earlier
+        assertEquals(LogLevel.WARN, LogLevel.from("warn"));
+        assertNull(LogLevel.from("unknown"));
+    }
 }

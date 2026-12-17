@@ -19,7 +19,7 @@ public final class Subscription implements Observable {
     private final @NotNull SubscriptionManager manager;
 
     /** The receiver of updates that match the subscription */
-    private @Nullable Receiver receiver;
+    private volatile @Nullable Receiver receiver;
 
     /** The identifier of the subscription (random number) */
     private final int id;

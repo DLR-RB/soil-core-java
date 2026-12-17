@@ -24,7 +24,7 @@ public final class RemoteObservable implements MessageReceiver, Observable {
     private final boolean limitReceptionToSubscription;
 
     /** The receiver of remote data */
-    private @Nullable Receiver receiver;
+    private volatile @Nullable Receiver receiver;
 
     /**
      * Treat a connected remote as observable
@@ -103,7 +103,9 @@ public final class RemoteObservable implements MessageReceiver, Observable {
      */
     @Override
     public @NotNull CompletableFuture<Void> subscribe(@NotNull Path path,@Nullable Long depth) {
-        rules.include(path, depth);
+        synchronized (rules) {
+            rules.include(path, depth);
+        }
         return send(Message.subscribe(path, depth));
     }
 
@@ -116,7 +118,9 @@ public final class RemoteObservable implements MessageReceiver, Observable {
      */
     @Override
     public @NotNull CompletableFuture<Void> unsubscribe(@NotNull Path path, @Nullable Long depth) {
-        rules.exclude(path, depth);
+        synchronized (rules) {
+            rules.exclude(path, depth);
+        }
         return send(Message.unsubscribe(path, depth));
     }
 
@@ -129,7 +133,9 @@ public final class RemoteObservable implements MessageReceiver, Observable {
      */
     @Override
     public @NotNull CompletableFuture<Void> deleteRules(@NotNull Path path, @Nullable Long depth) {
-        rules.deleteRulesAt(path, depth);
+        synchronized (rules) {
+            rules.deleteRulesAt(path, depth);
+        }
         return send(Message.deleteRules(path, depth));
     }
 
@@ -140,7 +146,9 @@ public final class RemoteObservable implements MessageReceiver, Observable {
      */
     @Override
     public boolean isSubscribed(Path path) {
-        return rules.isSubscribed(path);
+        synchronized (rules) {
+            return rules.isSubscribed(path);
+        }
     }
 
     /**
@@ -151,7 +159,9 @@ public final class RemoteObservable implements MessageReceiver, Observable {
      */
     @Override
     public @Nullable SampleTree reduce(@NotNull SampleTree tree, @NotNull Path path) {
-        return rules.reduce(tree, path);
+        synchronized (rules) {
+            return rules.reduce(tree, path);
+        }
     }
 
     // MARK: MessageReceiver

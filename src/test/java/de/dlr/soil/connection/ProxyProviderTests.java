@@ -1,5 +1,6 @@
 package de.dlr.soil.connection;
 
+import de.dlr.soil.storage.InMemoryStorage;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -101,5 +102,90 @@ public class ProxyProviderTests {
 
         a.shutdown();
         ab.shutdown();
+    }
+
+    private static final Instant TIME = Instant.parse("2026-01-01T00:00:00Z");
+
+    private static InMemoryStorage storage(long value, Path... paths) {
+        InMemoryStorage storage = new InMemoryStorage();
+        for (Path path : paths) {
+            storage.accept(Value.of(value), path, TIME).join();
+        }
+        return storage;
+    }
+
+    private static SampleTree leaf(long value) {
+        return new SampleTree(Value.of(value), TIME);
+    }
+
+    private static SampleTree node(Map<String, SampleTree> children) {
+        return new SampleTree(children);
+    }
+
+    @Test
+    void testNodesBetweenProvidersKeepUpperData() {
+        InMemoryStorage upper = storage(1, Path.of("a"), Path.of("a", "c"));
+        InMemoryStorage lower = storage(2, Path.of());
+        ProxyProvider proxy = new ProxyProvider();
+        proxy.registerProvider(upper, Path.of());
+        proxy.registerProvider(lower, Path.of("a", "b"));
+
+        SampleTree expected = node(Map.of("a",
+                new SampleTree(Value.of(1), TIME, Map.of("b", leaf(2), "c", leaf(1)))));
+        assertEquals(expected, proxy.tree(Path.of(), null, null, null, null).join());
+
+        // The result of the upper provider must not be modified
+        assertNull(upper.tree(Path.of(), null, null, null, null).join().getChild("a").getChild("b"));
+
+        upper.shutdown();
+        lower.shutdown();
+    }
+
+    @Test
+    void testDeeperProviderShadowsUpperData() {
+        InMemoryStorage upper = storage(1, Path.of("a", "b"), Path.of("a", "b", "x"), Path.of("a", "c"));
+        InMemoryStorage empty = new InMemoryStorage();
+        ProxyProvider proxy = new ProxyProvider();
+        proxy.registerProvider(upper, Path.of());
+        proxy.registerProvider(empty, Path.of("a", "b"));
+
+        SampleTree expected = node(Map.of("a", node(Map.of("c", leaf(1)))));
+        assertEquals(expected, proxy.tree(Path.of(), null, null, null, null).join());
+
+        upper.shutdown();
+        empty.shutdown();
+    }
+
+    @Test
+    void testDepthLimitsMountedProviders() {
+        InMemoryStorage upper = storage(1, Path.of("a"));
+        InMemoryStorage lower = storage(2, Path.of(), Path.of("x"));
+        ProxyProvider proxy = new ProxyProvider();
+        proxy.registerProvider(upper, Path.of());
+        proxy.registerProvider(lower, Path.of("a", "b"));
+
+        assertEquals(leaf(1), proxy.tree(Path.of("a"), null, null, 0L, null).join());
+        assertEquals(new SampleTree(Value.of(1), TIME, Map.of("b", leaf(2))),
+                proxy.tree(Path.of("a"), null, null, 1L, null).join());
+
+        upper.shutdown();
+        lower.shutdown();
+    }
+
+    @Test
+    void testCountZeroContainsMountedNodes() {
+        InMemoryStorage upper = storage(1, Path.of("c"));
+        InMemoryStorage lower = storage(2, Path.of());
+        ProxyProvider proxy = new ProxyProvider();
+        proxy.registerProvider(upper, Path.of());
+        proxy.registerProvider(lower, Path.of("a", "b"));
+
+        SampleTree expected = node(Map.of(
+                "a", node(Map.of("b", new SampleTree())),
+                "c", new SampleTree()));
+        assertEquals(expected, proxy.tree(Path.of(), null, null, null, 0L).join());
+
+        upper.shutdown();
+        lower.shutdown();
     }
 }

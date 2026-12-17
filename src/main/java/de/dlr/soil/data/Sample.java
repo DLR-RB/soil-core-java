@@ -9,6 +9,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * A timestamped value in the system.
+ * <br>
+ * Samples are equal if their values and their timestamps (with microsecond precision) are equal.
  * @param value The value associated with the timestamp
  * @param timestamp The timestamp of the value, rounded to microseconds
  */
@@ -146,31 +148,5 @@ public record Sample(@NotNull Value value, @Nullable Instant timestamp) implemen
      */
     public boolean isBefore(@Nullable Instant other) {
         return Timestamp.isBefore(timestamp, other);
-    }
-
-    /**
-     * Compare this sample to another sample.
-     *
-     * Samples are equal if their values are equal,
-     * and if their timestamps match up to the millisecond.
-     */
-    @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
-        }
-        if ((obj instanceof Sample other)) {
-            if (!value.equals(other.value)) {
-                return false;
-            }
-            if (timestamp == null) {
-                return other.timestamp == null;
-            }
-            if (other.timestamp == null) {
-                return false;
-            }
-            return Timestamp.areEssentiallyEqual(timestamp, other.timestamp);
-        }
-        return false;
     }
 }
